@@ -1,13 +1,29 @@
 import Link from 'next/link';
 
-export default function Logo({ type, className }: { type?: "light" | "dark", className?: string }) {
+export default function Logo({ type = "dark", className }: { type?: "light" | "dark", className?: string }) {
+  const isLight = type === "light";
+
   return (
     <Link
       href="/"
-      className={`flex items-center group transition-colors ${className || ''}`}
+      className={`flex items-center group outline-none focus-visible:ring-2 focus-visible:ring-accent rounded-full transition-transform ${className || ''}`}
     >
-      <div className={`w-14 h-14 md:w-15 md:h-15 ${type === "light" ? "bg-background group-hover:bg-background/80" : "bg-primary group-hover:bg-primary/80"} rounded-full flex items-center justify-center transition-colors shadow-sm`}>
-        <span className={`font-black text-2xl md:text-3xl ${type === "light" ? "text-primary" : "text-background"}`}>K</span>
+      <div
+        className={`w-14 h-14 md:w-15 md:h-15 rounded-full flex items-center justify-center transition-all duration-200 shadow-sm active:scale-95 border ${
+          isLight
+            ? "bg-background border-primary/10 group-hover:bg-primary group-hover:border-primary"
+            : "bg-primary border-transparent group-hover:bg-background group-hover:border-primary/10"
+        }`}
+      >
+        <span
+          className={`font-black text-2xl md:text-3xl transition-colors duration-200 select-none ${
+            isLight
+              ? "text-primary group-hover:text-background"
+              : "text-background group-hover:text-primary"
+          }`}
+        >
+          K
+        </span>
       </div>
     </Link>
   );

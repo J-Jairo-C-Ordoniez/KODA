@@ -48,40 +48,51 @@ export default function Menu({ navLinks, setIsMenuOpen, isOpen }: { navLinks: { 
     return (
         <div
             ref={menuRef}
-            className="fixed inset-0 overflow-y-auto overscroll-contain bg-background pt-30 md:pt-40"
+            className="fixed inset-0 overflow-y-auto overscroll-contain bg-background/95 backdrop-blur-xl pt-24 sm:pt-28 md:pt-32"
         >
             <nav
-                className="flex min-h-full flex-col gap-8 px-6 pb-8 sm:gap-10 sm:px-12 sm:pb-10 lg:px-40 lg:pb-14"
-                aria-label="Navegación"
+                className="max-w-4xl mx-auto flex min-h-[calc(100vh-8rem)] flex-col justify-between px-6 pb-10 sm:px-10 sm:pb-12 lg:px-16"
+                aria-label="Navegación principal"
             >
-                {navLinks.map((link) => (
-                    <div key={link.name} className="menu-link invisible">
-                        <Link
-                            href={link.href}
-                            onClick={(e) => handleLinkClick(e, link.href)}
-                            className="relative text-xs md:text-sm font-medium tracking-widest uppercase text-secondary hover:text-primary transition-colors duration-200 group w-fit"
-                        >
-                            {link.name}
-                            <span className="absolute -bottom-0.5 left-0 h-[1.5px] w-0 bg-primary rounded-full transition-all duration-300 group-hover:w-full" />
-                        </Link>
-                    </div>
-                ))}
+                <div className="flex flex-col gap-2 w-full py-4">
+                    {navLinks.map((link) => (
+                        <div key={link.name} className="menu-link invisible">
+                            <Link
+                                href={link.href}
+                                onClick={(e) => handleLinkClick(e, link.href)}
+                                className="group flex items-center w-fit rounded-full px-6 py-3.5 text-primary/80 hover:text-primary hover:bg-primary/10 transition-colors duration-200 outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                            >
+                                <span className="text-xl sm:text-2xl md:text-3xl font-bold tracking-tight leading-tight">
+                                    {link.name}
+                                </span>
+                            </Link>
+                        </div>
+                    ))}
+                </div>
 
-                <div className="mt-auto flex flex-col items-start gap-4 pt-12 sm:flex-row sm:pt-16">
-                    <div className="menu-action invisible">
+                <div className="mt-auto border-t border-primary/10 pt-8 sm:pt-10 flex flex-col sm:flex-row items-center gap-3 sm:gap-4 w-full">
+                    <div className="menu-action invisible w-full sm:w-auto">
                         <Button
                             href="/auth/login"
-                            variant="secondary"
+                            variant="outline"
+                            shape="pill"
+                            size="xl"
+                            fullWidth
+                            className="sm:w-auto"
                             onClick={() => setIsMenuOpen(false)}
                         >
                             Iniciar Sesión
                         </Button>
                     </div>
 
-                    <div className="menu-action invisible">
+                    <div className="menu-action invisible w-full sm:w-auto">
                         <Button
                             href="/auth/register"
-                            variant="primary"
+                            variant="dark"
+                            shape="pill"
+                            size="xl"
+                            fullWidth
+                            className="sm:w-auto"
                             onClick={() => setIsMenuOpen(false)}
                         >
                             Comenzar

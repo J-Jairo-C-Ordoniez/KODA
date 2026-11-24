@@ -40,13 +40,12 @@ export default function Header() {
 
   useGSAP(() => {
     const tl = gsap.timeline({
-      defaults: { ease: 'power3.out', duration: 1 },
+      defaults: { ease: 'power2.out' },
     });
 
     tl
-      .from('.logo', { autoAlpha: 0, x: -60, scale: 0 })
-      .from('.menu-content', { autoAlpha: 0, x: 60, scale: 0 })
-      .from('.menu-button', { autoAlpha: 0, scale: 0 }, '-=0.5');
+      .from('.logo', { autoAlpha: 0, y: -18, duration: 0.6 })
+      .from('.menu-content', { autoAlpha: 0, y: -18, duration: 0.6 }, '-=0.35');
   }, { scope: containerRef });
 
   const navLinks = [
@@ -60,46 +59,42 @@ export default function Header() {
   return (
     <header
       ref={containerRef}
-      className="relative z-1001 flex w-full items-center justify-center px-4 sm:px-6 md:px-8 pt-5 pb-4 md:pt-10 md:pb-6 bg-transparent"
+      className="relative z-1001 flex w-full items-center justify-center px-4 sm:px-6 md:px-8 py-4 sm:py-5 md:py-6 bg-transparent"
     >
-      <div className="relative z-1002 flex w-full items-center justify-between gap-3 sm:gap-4 lg:w-auto lg:justify-center lg:gap-6">
-        <div className="logo flex shrink-0 items-center drop-shadow-md">
-          <Logo />
+      <div className="relative z-1002 flex w-full max-w-7xl items-center justify-between gap-3 sm:gap-4 lg:w-auto lg:justify-center lg:gap-6">
+        <div className="logo flex shrink-0 items-center">
+          <Logo type="light" />
         </div>
 
-        <div className="menu-content flex h-12 sm:h-14 md:h-15 items-center rounded-full gap-1 md:gap-2 bg-primary p-1.5 shadow-lg shrink-0">
+        <div className="menu-content flex h-14 md:h-15 items-center rounded-full gap-1.5 sm:gap-2 bg-primary p-1.5 shadow-md shrink-0">
           <Button
-            variant="primary"
-            className="menu-button h-full px-3 sm:px-4 md:px-6 bg-transparent hover:bg-background/20 rounded-l-full"
+            variant="ghost"
+            shape="pill"
+            size="xl"
+            leftIcon={
+              isMenuOpen ? (
+                <XIcon size={24} weight="bold" className="shrink-0" />
+              ) : (
+                <ListIcon size={24} weight="bold" className="shrink-0" />
+              )
+            }
             onClick={() => setIsMenuOpen(!isMenuOpen)}
             aria-expanded={isMenuOpen}
             aria-controls="mobile-menu"
             aria-label={isMenuOpen ? "Cerrar menú" : "Abrir menú"}
+            className="menu-button h-full py-0 text-background hover:bg-background/10 gap-2.5 sm:gap-3 flex items-center justify-center leading-none"
           >
-            {isMenuOpen
-              ? <XIcon
-                size={18}
-                weight="bold"
-                className="text-background sm:w-5 sm:h-5 md:w-6 md:h-6"
-                aria-label="Cerrar menú"
-              />
-              : <ListIcon
-                size={18}
-                weight="bold"
-                className="text-background sm:w-5 sm:h-5 md:w-6 md:h-6"
-                aria-label="Abrir menú"
-              />
-            }
-            <span className="text-background text-xs sm:text-sm font-semibold tracking-wide">Menú</span>
+            Menú
           </Button>
 
           <Button
             href="/auth/register"
-            variant="secondary"
-            className="menu-button h-full px-4 sm:px-6 md:px-8 bg-background rounded-full text-sm"
+            variant="light"
+            shape="pill"
+            size="xl"
+            className="menu-button h-full py-0 flex items-center justify-center leading-none"
             aria-expanded={isMenuOpen}
             aria-controls="mobile-menu"
-            aria-label={isMenuOpen ? "Cerrar menú" : "Abrir menú"}
           >
             Comenzar
           </Button>

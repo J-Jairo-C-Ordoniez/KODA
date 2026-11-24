@@ -38,7 +38,7 @@ export default function Hero() {
   const containerRef = useRef<HTMLDivElement>(null);
 
   useGSAP(() => {
-    const tl = gsap.timeline({ delay: 2.2 });
+    const tl = gsap.timeline({ delay: 0.6 });
     tl.fadeDownPop('.hero-badge')
       .fadeUp('.hero-fade-up', { stagger: 0.2 }, '-=0.3');
   }, { scope: containerRef });

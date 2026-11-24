@@ -1,15 +1,8 @@
 import { CheckIcon, StarIcon } from "@phosphor-icons/react";
-import { formatCurrency } from "@/lib/formatters";
+import { formatCurrency, formatPlanInterval } from "@/lib/formatters";
+import { Plan } from "@/features/landing/api/landing.api";
 
 import Button from "@/shared/components/Button";
-
-interface Plan {
-  planId: string;
-  name: string;
-  description: string;
-  price: number;
-  feature: string[];
-}
 
 export default function PlanCard({ plan, isPopular }: { plan: Plan; isPopular?: boolean }) {
   return (
@@ -44,7 +37,9 @@ export default function PlanCard({ plan, isPopular }: { plan: Plan; isPopular?: 
           <span className="text-5xl font-black tracking-tighter">
             {formatCurrency(Number(plan.price))}
           </span>
-          <span className={`text-sm font-bold ${isPopular ? "text-background/60" : "text-foreground/50"}`}>/mes</span>
+          <span className={`text-sm font-bold ${isPopular ? "text-background/60" : "text-foreground/50"}`}>
+            {formatPlanInterval(plan.interval)}
+          </span>
         </div>
 
         <ul className="mb-8 flex-1 space-y-4">
@@ -67,7 +62,10 @@ export default function PlanCard({ plan, isPopular }: { plan: Plan; isPopular?: 
 
         <Button
           href="/auth/register"
-          variant={isPopular ? "primary" : "secondary"}
+          variant={isPopular ? "light" : "dark"}
+          shape="pill"
+          size="lg"
+          fullWidth
         >
           Elegir {plan.name}
         </Button>

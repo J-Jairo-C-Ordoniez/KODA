@@ -35,3 +35,40 @@ export const dateFormatter = (date: Date): string => {
     day: 'numeric'
   });
 };
+
+export type PlanInterval =
+  | 'mes'
+  | 'mensual'
+  | 'month'
+  | 'monthly'
+  | 'anual'
+  | 'año'
+  | 'year'
+  | 'yearly'
+  | 'semanal'
+  | 'week'
+  | 'weekly'
+  | (string & {});
+
+export const formatPlanInterval = (interval?: string | null): string => {
+  if (!interval) return '/mes';
+  const clean = interval.toLowerCase().trim().replace(/^\//, '');
+  switch (clean) {
+    case 'month':
+    case 'monthly':
+    case 'mes':
+    case 'mensual':
+      return '/mes';
+    case 'year':
+    case 'yearly':
+    case 'anual':
+    case 'año':
+      return '/año';
+    case 'week':
+    case 'weekly':
+    case 'semanal':
+      return '/semana';
+    default:
+      return `/${clean}`;
+  }
+};

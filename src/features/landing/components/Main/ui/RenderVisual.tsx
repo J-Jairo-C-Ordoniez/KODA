@@ -8,15 +8,15 @@ export default function RenderVisual({ id }: { id: string }) {
                     className="relative flex flex-col items-center justify-center gap-3 h-full w-full"
                     aria-hidden="true"
                 >
-                    <div className="anim-element box-item w-16 h-16 bg-primary border border-background/60 rounded-2xl flex items-center justify-center">
+                    <div className="gallery-animation box-item flex h-24 w-24 items-center justify-center rounded-3xl border border-primary/15 bg-primary/8 shadow-sm">
                         <PackageIcon
-                            size={32}
-                            className="text-background"
+                            size={42}
+                            className="text-primary"
                         />
                     </div>
-                    <div className="flex gap-3">
-                        <div className="anim-element box-item w-16 h-16 bg-background/60 border border-background/20 rounded-2xl" />
-                        <div className="anim-element box-item w-16 h-16 bg-background/60 border border-background/20 rounded-2xl" />
+                    <div className="flex gap-4">
+                        <div className="gallery-animation box-item h-20 w-20 rounded-3xl border border-primary/10 bg-primary/5" />
+                        <div className="gallery-animation box-item h-20 w-20 rounded-3xl border border-primary/10 bg-primary/5" />
                     </div>
                 </div>
             );
@@ -26,27 +26,27 @@ export default function RenderVisual({ id }: { id: string }) {
                     className="relative flex flex-col items-center justify-center h-full w-full"
                     aria-hidden="true"
                 >
-                    <div className="anim-element coin-item absolute top-12 text-yellow-400 drop-shadow-xl">
+                    <div className="gallery-animation coin-item absolute top-12 text-amber-600 drop-shadow-sm">
                         <CurrencyDollarIcon
-                            size={56}
+                            size={68}
                             weight="fill"
                         />
                     </div>
-                    <div className="w-28 h-16 bg-primary border border-background/70 rounded-b-3xl mt-24 flex items-end justify-center pb-3 backdrop-blur-sm">
-                        <div className="w-16 h-1.5 bg-background/70 rounded-full" />
+                    <div className="mt-28 flex h-20 w-36 items-end justify-center rounded-b-3xl border border-primary/15 bg-primary/5 pb-4">
+                        <div className="h-2 w-20 rounded-full bg-primary/25" />
                     </div>
                 </div>
             );
         case "whatsapp":
             return (
                 <div
-                    className="relative flex flex-col items-center justify-center gap-4 h-full w-full px-10"
+                    className="relative flex h-full w-full flex-col items-center justify-center gap-7 px-6"
                     aria-hidden="true"
                 >
-                    <div className="anim-element chat-bubble self-start bg-primary px-5 py-3 rounded-2xl rounded-bl-sm border border-background/70 text-background/90 text-sm backdrop-blur-sm">
+                    <div className="gallery-animation chat-bubble w-fit rounded-2xl rounded-bl-sm border border-primary/15 bg-primary/8 px-6 py-4 text-base font-semibold text-primary shadow-sm sm:text-lg">
                         ¿Tienen la talla M?
                     </div>
-                    <div className="anim-element chat-bubble self-end bg-background px-5 py-3 rounded-2xl rounded-br-sm text-primary text-sm font-semibold shadow-lg">
+                    <div className="gallery-animation chat-bubble w-fit rounded-2xl rounded-br-sm border border-emerald-500/20 bg-emerald-500/15 px-6 py-4 text-base font-semibold text-emerald-700 shadow-sm sm:text-lg">
                         ¡Sí! Te aparto una
                     </div>
                 </div>
@@ -57,9 +57,9 @@ export default function RenderVisual({ id }: { id: string }) {
                     className="relative flex items-end justify-center gap-4 h-full w-full pb-0 md:pb-12"
                     aria-hidden="true"
                 >
-                    <div className="anim-element chart-bar w-8 md:w-10 h-16 bg-background/30 rounded-t-lg" />
-                    <div className="anim-element chart-bar w-8 md:w-10 h-28 bg-background/60 rounded-t-lg" />
-                    <div className="anim-element chart-bar w-8 md:w-10 h-36 md:h-40 bg-background rounded-t-lg shadow-xl" />
+                    <div className="gallery-animation chart-bar h-20 w-12 rounded-t-2xl bg-primary/15" />
+                    <div className="gallery-animation chart-bar h-34 w-12 rounded-t-2xl bg-primary/35" />
+                    <div className="gallery-animation chart-bar h-46 w-12 rounded-t-2xl bg-primary shadow-sm" />
                 </div>
             );
         default: return null;

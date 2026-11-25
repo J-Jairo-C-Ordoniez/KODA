@@ -1,4 +1,5 @@
 import Hero from '@/features/landing/components/Main/sections/Hero';
+import Gallery from '@/features/landing/components/Main/sections/Gallery';
 import Problem from '@/features/landing/components/Main/sections/Problem';
 import Migration from '@/features/landing/components/Main/sections/Migration';
 import Features from '@/features/landing/components/Main/sections/Features';
@@ -8,6 +9,7 @@ export default function Main() {
     return (
         <main className="grow">
             <Hero />
+            <Gallery />
             <Problem />
             <Migration />
             <Features />

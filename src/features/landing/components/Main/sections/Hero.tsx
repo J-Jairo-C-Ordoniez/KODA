@@ -5,9 +5,6 @@ import { useGSAP } from '@gsap/react';
 import { MapPinLineIcon } from '@phosphor-icons/react';
 import gsap from 'gsap';
 
-import Button from "@/shared/components/Button";
-import HeroCarousel from "@/features/landing/components/Main/ui/HeroCarousel";
-
 if (typeof window !== 'undefined') {
   gsap.registerEffect({
     name: "fadeDownPop",
@@ -47,50 +44,34 @@ export default function Hero() {
     <section
       id="hero"
       ref={containerRef}
-      className="relative h-fit overflow-hidden"
+      className="relative flex min-h-svh items-center overflow-hidden"
       aria-labelledby="hero-heading"
     >
-      <div className="container mx-auto flex w-full flex-col items-center justify-center text-center gap-10 lg:gap-14 px-4 py-16 sm:px-8 sm:py-18 lg:px-20 lg:py-20">
+      <div className="container mx-auto flex w-full flex-col items-center justify-center gap-6 px-6 py-20 text-center sm:px-8 lg:px-20">
         <address
-          className="hero-badge flex w-fit items-center gap-2 rounded-full text-xs font-bold tracking-[0.15em] uppercase text-foreground/70"
+          className="hero-badge flex w-fit items-center gap-2 rounded-full border border-primary/10 bg-background px-4 py-2 text-xs font-bold tracking-[0.15em] uppercase text-foreground/70"
           aria-label="Desarrollado por La Unión, Nariño"
         >
           <MapPinLineIcon
-            size={20}
+            size={18}
             weight="bold"
-            className="text-foreground/70 md:w-6 md:h-6"
+            className="text-foreground/70"
             aria-label='Ubicación: La Unión, Nariño'
           />
           <span>HECHO EN LA UNIÓN, NARIÑO</span>
         </address>
 
-        <hgroup className="space-y-1 mb-2">
-          <h1 className="hero-fade-up font-heading text-4xl font-black leading-[1.05] tracking-tight text-foreground sm:text-5xl md:text-6xl lg:text-7xl">
+        <hgroup className="space-y-1">
+          <h1 id="hero-heading" className="hero-fade-up text-5xl font-bold leading-none tracking-tight text-foreground sm:text-6xl md:text-7xl lg:text-8xl">
             Tu negocio crece.
           </h1>
           <p
-            className="block hero-fade-up font-heading text-4xl font-black leading-[1.05] tracking-tight text-foreground/50 sm:text-5xl md:text-6xl lg:text-7xl"
+            className="block hero-fade-up text-5xl font-bold leading-none tracking-tight text-foreground/45 sm:text-6xl md:text-7xl lg:text-8xl"
             aria-label="El desorden no."
           >
             El desorden, no.
           </p>
         </hgroup>
-
-        <div className="hero-fade-up w-full">
-          <HeroCarousel />
-        </div>
-
-        <nav
-          className="hero-fade-up mt-6"
-          aria-label="Acciones principales"
-        >
-          <Button
-            href="#features"
-            variant="secondary"
-          >
-            Ver cómo funciona
-          </Button>
-        </nav>
       </div>
     </section>
   );

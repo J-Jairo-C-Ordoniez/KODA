@@ -1,11 +1,12 @@
 import Link from 'next/link';
 
-export default function Logo({ type = "dark", className }: { type?: "light" | "dark", className?: string }) {
+export default function Logo({ type = "dark", className, ariaLabel }: { type?: "light" | "dark", className?: string, ariaLabel?: string }) {
   const isLight = type === "light";
 
   return (
     <Link
       href="/"
+      aria-label={ariaLabel}
       className={`flex items-center group outline-none focus-visible:ring-2 focus-visible:ring-accent rounded-full transition-transform ${className || ''}`}
     >
       <div

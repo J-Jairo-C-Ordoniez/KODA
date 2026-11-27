@@ -1,26 +1,50 @@
 "use client";
 
-import { useEffect, useRef, useState } from 'react';
-import { gsap } from 'gsap';
-import { useGSAP } from '@gsap/react';
-import { ListIcon, XIcon } from '@phosphor-icons/react';
+import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
+import { ListIcon, SignInIcon, XIcon } from "@phosphor-icons/react";
 
-import Logo from '@/shared/components/Logo';
-import Button from '@/shared/components/Button';
-import Nav from '@/features/landing/components/Header/ui/Menu';
+import Logo from "@/shared/components/Logo";
+import Nav from "@/features/landing/components/Header/ui/Menu";
 
-gsap.registerPlugin(useGSAP);
+const navLinks = [
+  { name: "Problema", href: "#problem" },
+  { name: "Migración", href: "#migration" },
+  { name: "Funciones", href: "#features" },
+  { name: "Planes", href: "#plans" },
+];
 
 export default function Header() {
+  const triggerRef = useRef<HTMLDivElement>(null);
   const [isMenuOpen, setIsMenuOpen] = useState(false);
-  const containerRef = useRef<HTMLElement>(null);
+  const [isVisible, setIsVisible] = useState(false);
+
+  useEffect(() => {
+    const updateVisibility = () => {
+      const trigger = triggerRef.current;
+      if (!trigger) return;
+
+      const isDesktop = window.matchMedia("(min-width: 1024px)").matches;
+      const threshold = isDesktop ? 0 : window.innerHeight - 84;
+      const shouldShow = trigger.getBoundingClientRect().top <= threshold;
+
+      setIsVisible(shouldShow);
+      if (!shouldShow) setIsMenuOpen(false);
+    };
+
+    updateVisibility();
+    window.addEventListener("scroll", updateVisibility, { passive: true });
+    window.addEventListener("resize", updateVisibility);
+
+    return () => {
+      window.removeEventListener("scroll", updateVisibility);
+      window.removeEventListener("resize", updateVisibility);
+    };
+  }, []);
 
   useEffect(() => {
     const previousOverflow = document.body.style.overflow;
-
-    if (isMenuOpen) {
-      document.body.style.overflow = 'hidden';
-    }
+    document.body.style.overflow = isMenuOpen ? "hidden" : previousOverflow;
 
     return () => {
       document.body.style.overflow = previousOverflow;
@@ -29,91 +53,81 @@ export default function Header() {
 
   useEffect(() => {
     const closeOnEscape = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        setIsMenuOpen(false);
-      }
+      if (event.key === "Escape") setIsMenuOpen(false);
     };
 
-    window.addEventListener('keydown', closeOnEscape);
-    return () => window.removeEventListener('keydown', closeOnEscape);
+    window.addEventListener("keydown", closeOnEscape);
+    return () => window.removeEventListener("keydown", closeOnEscape);
   }, []);
 
-  useGSAP(() => {
-    const tl = gsap.timeline({
-      defaults: { ease: 'power2.out' },
-    });
-
-    tl
-      .from('.logo', { autoAlpha: 0, y: -18, duration: 0.6 })
-      .from('.menu-content', { autoAlpha: 0, y: -18, duration: 0.6 }, '-=0.35');
-  }, { scope: containerRef });
-
-  const navLinks = [
-    { name: 'Inicio', href: '#hero' },
-    { name: 'Problema', href: '#problem' },
-    { name: 'Migración', href: '#migration' },
-    { name: 'Funcionalidades', href: '#features' },
-    { name: 'Planes', href: '#plans' }
-  ];
-
   return (
-    <header
-      ref={containerRef}
-      className="relative z-1001 flex w-full items-center justify-center px-4 sm:px-6 md:px-8 py-4 sm:py-5 md:py-6 bg-transparent"
-    >
-      <div className="relative z-1002 flex w-full max-w-7xl items-center justify-between gap-3 sm:gap-4 lg:w-auto lg:justify-center lg:gap-6">
-        <div className="logo flex shrink-0 items-center">
-          <Logo type="light" />
-        </div>
+    <>
+      <div ref={triggerRef} aria-hidden="true" className="h-px w-full" />
 
-        <div className="menu-content flex h-14 md:h-15 items-center rounded-full gap-1.5 sm:gap-2 bg-primary p-1.5 shadow-md shrink-0">
-          <Button
-            variant="ghost"
-            shape="pill"
-            size="xl"
-            leftIcon={
-              isMenuOpen ? (
-                <XIcon size={24} weight="bold" className="shrink-0" />
-              ) : (
-                <ListIcon size={24} weight="bold" className="shrink-0" />
-              )
-            }
-            onClick={() => setIsMenuOpen(!isMenuOpen)}
-            aria-expanded={isMenuOpen}
-            aria-controls="mobile-menu"
-            aria-label={isMenuOpen ? "Cerrar menú" : "Abrir menú"}
-            className="menu-button h-full py-0 text-background hover:bg-background/10 gap-2.5 sm:gap-3 flex items-center justify-center leading-none"
-          >
-            Menú
-          </Button>
+      <header
+        aria-label="Navegación de Koda"
+        aria-hidden={!isVisible}
+        inert={!isVisible}
+        className={`fixed inset-x-0 top-0 z-[1001] border-b border-primary/10 bg-background/92 px-4 py-3 backdrop-blur-xl transition-[transform,opacity] duration-500 ease-out sm:px-6 lg:py-4 lg:bottom-auto max-lg:top-auto max-lg:bottom-0 max-lg:border-t max-lg:border-b-0 max-lg:pb-[calc(env(safe-area-inset-bottom)+0.75rem)] max-lg:pt-3 ${
+          isVisible
+            ? "translate-y-0 opacity-100"
+            : "pointer-events-none opacity-0 lg:-translate-y-full max-lg:translate-y-full"
+        }`}
+      >
+        <div className="mx-auto grid w-full max-w-7xl grid-cols-[1fr_auto] items-center gap-4 lg:grid-cols-[1fr_auto_1fr]">
+          <div className="flex items-center justify-self-start">
+            <Logo type="light" ariaLabel="Ir al inicio de Koda" className="scale-[.78] origin-left sm:scale-[.85]" />
+          </div>
 
-          <Button
-            href="/auth/register"
-            variant="light"
-            shape="pill"
-            size="xl"
-            className="menu-button h-full py-0 flex items-center justify-center leading-none"
-            aria-expanded={isMenuOpen}
-            aria-controls="mobile-menu"
-          >
-            Comenzar
-          </Button>
+          <nav className="hidden items-center justify-center gap-1 lg:flex" aria-label="Navegación principal">
+            {navLinks.map((link) => (
+              <Link
+                key={link.href}
+                href={link.href}
+                className="rounded-full px-4 py-2 text-sm font-medium tracking-tight text-primary/65 transition-colors hover:bg-primary/5 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+              >
+                {link.name}
+              </Link>
+            ))}
+          </nav>
+
+          <div className="flex items-center justify-self-end gap-1.5 lg:gap-2">
+            <Link
+              href="/auth/login"
+              className="inline-flex h-11 items-center justify-center gap-2 rounded-full px-3 text-primary/75 transition-colors hover:bg-primary/5 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent lg:px-4"
+              aria-label="Iniciar sesión"
+              title="Iniciar sesión"
+            >
+              <SignInIcon size={21} weight="regular" aria-hidden="true" />
+              <span className="hidden text-sm font-medium lg:inline">Acceder</span>
+            </Link>
+
+            <button
+              type="button"
+              onClick={() => setIsMenuOpen((isOpen) => !isOpen)}
+              aria-expanded={isMenuOpen}
+              aria-controls="mobile-menu"
+              aria-haspopup="dialog"
+              aria-label={isMenuOpen ? "Cerrar menú de navegación" : "Abrir menú de navegación"}
+              className="inline-flex h-11 w-11 items-center justify-center rounded-full text-primary/75 transition-colors hover:bg-primary/5 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent lg:hidden"
+            >
+              {isMenuOpen ? <XIcon size={22} weight="regular" aria-hidden="true" /> : <ListIcon size={22} weight="regular" aria-hidden="true" />}
+            </button>
+          </div>
         </div>
-      </div>
+      </header>
 
       <div
         id="mobile-menu"
         role="dialog"
         aria-modal="true"
-        aria-label="Menú móvil"
-        className={`fixed inset-0 z-900 ${isMenuOpen ? 'pointer-events-auto' : 'pointer-events-none'}`}
+        aria-hidden={!isMenuOpen}
+        inert={!isMenuOpen}
+        aria-label="Menú de navegación"
+        className={`fixed inset-0 z-[1000] lg:hidden ${isMenuOpen ? "pointer-events-auto" : "pointer-events-none"}`}
       >
-        <Nav
-          navLinks={navLinks}
-          setIsMenuOpen={setIsMenuOpen}
-          isOpen={isMenuOpen}
-        />
+        <Nav navLinks={navLinks} setIsMenuOpen={setIsMenuOpen} isOpen={isMenuOpen} />
       </div>
-    </header>
+    </>
   );
 }

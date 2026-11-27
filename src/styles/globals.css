@@ -45,6 +45,14 @@ body {
   line-height: 1.65;
 }
 
+#problem,
+#migration,
+#features,
+#plans {
+  scroll-margin-top: 6rem;
+  scroll-margin-bottom: 6rem;
+}
+
 @layer utilities {
   .pb-nav {
     padding-bottom: calc(var(--bottom-nav-height) + 1rem);

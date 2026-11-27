@@ -1,77 +1,53 @@
 "use client";
 
-import { useRef } from 'react';
-import { useGSAP } from '@gsap/react';
-import { MapPinLineIcon } from '@phosphor-icons/react';
-import gsap from 'gsap';
+import { useRef } from "react";
+import { useGSAP } from "@gsap/react";
+import Link from "next/link";
+import gsap from "gsap";
 
-if (typeof window !== 'undefined') {
-  gsap.registerEffect({
-    name: "fadeDownPop",
-    effect: (targets: any, config: any) => {
-      return gsap.fromTo(targets,
-        { opacity: 0, y: config.y, scale: config.scale },
-        { opacity: 1, y: 0, scale: 1, duration: config.duration, ease: config.ease }
-      );
-    },
-    defaults: { duration: 0.6, y: -30, scale: 0.94, ease: 'power2.out' },
-    extendTimeline: true,
-  });
-
-  gsap.registerEffect({
-    name: "fadeUp",
-    effect: (targets: any, config: any) => {
-      return gsap.fromTo(targets,
-        { opacity: 0, y: config.y },
-        { opacity: 1, y: 0, duration: config.duration, stagger: config.stagger, ease: config.ease }
-      );
-    },
-    defaults: { duration: 0.8, y: 30, stagger: 0, ease: 'power3.out' },
-    extendTimeline: true,
-  });
-}
-
-export default function Hero() {
-  const containerRef = useRef<HTMLDivElement>(null);
+export default function Hero({ isReady }: { isReady: boolean }) {
+  const containerRef = useRef<HTMLElement>(null);
 
   useGSAP(() => {
-    const tl = gsap.timeline({ delay: 0.6 });
-    tl.fadeDownPop('.hero-badge')
-      .fadeUp('.hero-fade-up', { stagger: 0.2 }, '-=0.3');
-  }, { scope: containerRef });
+    if (!isReady || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
+    const tl = gsap.timeline({ defaults: { ease: "power2.out" } });
+    tl.fromTo(".hero-title", { autoAlpha: 0, y: 28, scale: 0.99 }, { autoAlpha: 1, y: 0, scale: 1, duration: 0.85 })
+      .fromTo(".hero-description", { autoAlpha: 0, y: 14 }, { autoAlpha: 1, y: 0, duration: 0.65 }, "-=0.48")
+      .fromTo(".hero-action", { autoAlpha: 0, y: 10 }, { autoAlpha: 1, y: 0, duration: 0.55 }, "-=0.4");
+
+    return () => tl.kill();
+  }, { scope: containerRef, dependencies: [isReady] });
 
   return (
     <section
-      id="hero"
       ref={containerRef}
-      className="relative flex min-h-svh items-center overflow-hidden"
+      className="relative flex min-h-svh items-center justify-center overflow-hidden bg-background px-6 sm:px-8 lg:px-20"
       aria-labelledby="hero-heading"
+      aria-describedby="hero-description"
     >
-      <div className="container mx-auto flex w-full flex-col items-center justify-center gap-6 px-6 py-20 text-center sm:px-8 lg:px-20">
-        <address
-          className="hero-badge flex w-fit items-center gap-2 rounded-full border border-primary/10 bg-background px-4 py-2 text-xs font-bold tracking-[0.15em] uppercase text-foreground/70"
-          aria-label="Desarrollado por La Unión, Nariño"
+      <div className="flex w-full max-w-6xl flex-col items-center text-center">
+        <h1
+          id="hero-heading"
+          className="hero-title text-[clamp(3.2rem,8vw,7.5rem)] font-medium leading-[0.92] tracking-tight text-primary"
         >
-          <MapPinLineIcon
-            size={18}
-            weight="bold"
-            className="text-foreground/70"
-            aria-label='Ubicación: La Unión, Nariño'
-          />
-          <span>HECHO EN LA UNIÓN, NARIÑO</span>
-        </address>
+          Tu tienda, en control.
+        </h1>
 
-        <hgroup className="space-y-1">
-          <h1 id="hero-heading" className="hero-fade-up text-5xl font-bold leading-none tracking-tight text-foreground sm:text-6xl md:text-7xl lg:text-8xl">
-            Tu negocio crece.
-          </h1>
-          <p
-            className="block hero-fade-up text-5xl font-bold leading-none tracking-tight text-foreground/45 sm:text-6xl md:text-7xl lg:text-8xl"
-            aria-label="El desorden no."
-          >
-            El desorden, no.
-          </p>
-        </hgroup>
+        <p
+          id="hero-description"
+          className="hero-description mt-20 max-w-xl text-base font-normal leading-relaxed text-foreground/75 sm:mt-28 sm:text-lg md:text-xl"
+        >
+          Gestión para tiendas de ropa. Ventas, inventario y fiados claros para que puedas decidir tranquilo.
+        </p>
+
+        <Link
+          href="/auth/register"
+          className="hero-action mt-2 inline-flex items-center gap-1 text-base font-normal leading-relaxed text-blue-600 transition-colors hover:text-blue-800 hover:underline hover:underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-4 sm:mt-3 sm:text-lg md:text-xl"
+        >
+          Crear mi tienda
+          <span aria-hidden="true">›</span>
+        </Link>
       </div>
     </section>
   );

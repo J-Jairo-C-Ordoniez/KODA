@@ -54,21 +54,21 @@ export default function Menu({ navLinks, setIsMenuOpen, isOpen }: { navLinks: { 
                 className="max-w-4xl mx-auto flex min-h-[calc(100vh-8rem)] flex-col justify-between px-6 pb-10 sm:px-10 sm:pb-12 lg:px-16"
                 aria-label="Navegación principal"
             >
-                <div className="flex flex-col gap-2 w-full py-4">
+                <ul className="flex w-full flex-col gap-2 py-4">
                     {navLinks.map((link) => (
-                        <div key={link.name} className="menu-link invisible">
+                        <li key={link.name} className="menu-link invisible">
                             <Link
                                 href={link.href}
                                 onClick={(e) => handleLinkClick(e, link.href)}
                                 className="group flex items-center w-fit rounded-full px-6 py-3.5 text-primary/80 hover:text-primary hover:bg-primary/10 transition-colors duration-200 outline-none focus-visible:ring-2 focus-visible:ring-accent"
                             >
-                                <span className="text-xl sm:text-2xl md:text-3xl font-bold tracking-tight leading-tight">
+                                <span className="text-xl font-medium tracking-tight leading-tight sm:text-2xl md:text-3xl">
                                     {link.name}
                                 </span>
                             </Link>
-                        </div>
+                        </li>
                     ))}
-                </div>
+                </ul>
 
                 <div className="mt-auto border-t border-primary/10 pt-8 sm:pt-10 flex flex-col sm:flex-row items-center gap-3 sm:gap-4 w-full">
                     <div className="menu-action invisible w-full sm:w-auto">

@@ -1,14 +1,15 @@
-export type GallerySlideId = 'inventory' | 'credit' | 'whatsapp' | 'metrics';
+export type GallerySlideId = 'inventory' | 'sales' | 'credit' | 'whatsapp' | 'sync' | 'team';
 
-export const GALLERY_SLIDE_DURATION = 10_000;
+export const GALLERY_SLIDE_DURATION = 6_000;
 
 export const gallerySlides: Array<{
   id: GallerySlideId;
-  title: string;
-  description: string;
+  message: string;
 }> = [
-  { id: 'inventory', title: 'Inventario al día', description: 'Todo bajo control.' },
-  { id: 'credit', title: 'Cobra con calma', description: 'Tus cuentas siempre claras.' },
-  { id: 'whatsapp', title: 'Vende por WhatsApp', description: 'Convierte conversaciones en ventas.' },
-  { id: 'metrics', title: 'Mide lo importante', description: 'Decide con datos reales.' },
+  { id: 'inventory', message: 'Inventario por talla y color, siempre claro.' },
+  { id: 'sales', message: 'Registra ventas rápidas sin perder el ritmo.' },
+  { id: 'credit', message: 'Fiados y abonos claros para cuidar tu dinero.' },
+  { id: 'whatsapp', message: 'Tu catálogo vende por WhatsApp sin trabajo extra.' },
+  { id: 'sync', message: 'El stock se actualiza con cada venta.' },
+  { id: 'team', message: 'Delega ventas sabiendo quién hizo cada movimiento.' },
 ];

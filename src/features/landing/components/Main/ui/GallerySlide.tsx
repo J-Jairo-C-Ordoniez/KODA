@@ -4,8 +4,7 @@ import { GallerySlideId } from '@/features/landing/components/Main/data/galleryS
 interface GallerySlideProps {
   slide: {
     id: GallerySlideId;
-    title: string;
-    description: string;
+    message: string;
   };
   isActive: boolean;
   onHoverChange: (isHovered: boolean) => void;
@@ -21,13 +20,10 @@ export default function GallerySlide({ slide, isActive, onHoverChange }: Gallery
       onMouseEnter={() => onHoverChange(true)}
       onMouseLeave={() => onHoverChange(false)}
     >
-      <header className="mx-auto max-w-md text-center">
-        <h3 className="text-2xl font-bold leading-tight tracking-tight text-primary sm:text-3xl">
-          {slide.title}
+      <header className="mx-auto max-w-2xl text-center">
+        <h3 className="text-2xl font-medium leading-tight tracking-tight text-primary sm:text-3xl">
+          {slide.message}
         </h3>
-        <p className="mt-1 text-2xl font-bold leading-tight tracking-tight text-foreground/50 sm:text-3xl">
-          {slide.description}
-        </p>
       </header>
 
       <div className="gallery-animation flex min-h-0 flex-1 items-center justify-center pt-4 sm:pt-6">

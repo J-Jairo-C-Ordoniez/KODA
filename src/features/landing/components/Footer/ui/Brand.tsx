@@ -1,12 +1,12 @@
 import Logo from "@/shared/components/Logo";
 
 export default function Brand() {
-    return (
-        <article className="space-y-5">
-            <Logo />
-            <p className="text-base font-normal leading-relaxed text-foreground/80 max-w-xs">
-                Koda es una plataforma integral para administrar negocios, ventas, inventario, fiados y empleados.
-            </p>
-        </article>
-    );
+  return (
+    <div className="space-y-4">
+      <Logo />
+      <p className="max-w-xs text-sm font-normal leading-relaxed text-foreground/70 sm:text-base">
+        Orden, ventas, fiados y catálogo en un solo lugar para tu tienda.
+      </p>
+    </div>
+  );
 }

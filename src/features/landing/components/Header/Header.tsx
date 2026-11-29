@@ -8,6 +8,8 @@ import Nav from "@/features/landing/components/Header/ui/Menu";
 
 const navLinks = [
   { name: "Problema", href: "#problem" },
+  { name: "Acompañamiento", href: "#onboarding" },
+  { name: "Así funciona", href: "#sale-flow" },
   { name: "Planes", href: "#plans" },
 ];
 

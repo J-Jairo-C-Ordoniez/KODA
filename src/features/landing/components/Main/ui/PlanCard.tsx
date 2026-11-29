@@ -1,4 +1,4 @@
-import { CheckIcon, StarIcon } from "@phosphor-icons/react";
+import { CheckIcon } from "@phosphor-icons/react";
 import { formatCurrency, formatPlanInterval } from "@/lib/formatters";
 import { Plan } from "@/features/landing/api/landing.api";
 
@@ -7,69 +7,62 @@ import Button from "@/shared/components/Button";
 export default function PlanCard({ plan, isPopular }: { plan: Plan; isPopular?: boolean }) {
   return (
     <article
-      className={`relative h-full flex flex-col rounded-3xl md:rounded-4xl border p-8 sm:p-10 transition-all duration-300 w-full ${isPopular
-        ? "border-foreground/20 bg-foreground shadow-2xl shadow-foreground/10 text-background"
-        : "border-foreground/10 bg-background shadow-md hover:border-foreground/20 text-foreground"
-        }`}
+      className={`flex h-full w-full flex-col rounded-3xl p-8 transition-colors duration-300 sm:p-10 md:rounded-4xl ${
+        isPopular
+          ? "border-2 border-[#4c83df]/45 bg-background shadow-[0_18px_50px_rgba(9,9,11,0.08)]"
+          : "border border-primary/10 bg-primary/5 hover:border-primary/20"
+      }`}
     >
-      <div className="flex h-full flex-col">
-        <header className="mb-8">
-          <div className="mb-4 flex items-center justify-between">
-            <h3 className="text-2xl font-black uppercase tracking-tight">
-              {plan.name}
-            </h3>
-            {isPopular && (
-              <span className="flex items-center gap-1.5 rounded-full bg-background/15 px-3 py-1 text-[11px] font-bold uppercase tracking-widest text-background">
-                <StarIcon
-                  size={12}
-                  weight="fill"
-                />
-                Popular
-              </span>
-            )}
-          </div>
-          <p className={`text-sm leading-relaxed font-medium ${isPopular ? "text-background/70" : "text-foreground/70"}`}>
-            {plan.description}
-          </p>
-        </header>
-
-        <div className="mb-8 flex items-baseline gap-1">
-          <span className="text-5xl font-black tracking-tighter">
-            {formatCurrency(Number(plan.price))}
-          </span>
-          <span className={`text-sm font-bold ${isPopular ? "text-background/60" : "text-foreground/50"}`}>
-            {formatPlanInterval(plan.interval)}
-          </span>
+      <header>
+        <div className="flex items-center justify-between gap-3">
+          <h3 className="text-2xl font-semibold leading-[1.08] tracking-[-0.03em] text-primary sm:text-3xl">
+            {plan.name}
+          </h3>
+          {isPopular && (
+            <span className="rounded-full bg-[#4c83df]/12 px-3 py-1 text-xs font-semibold text-[#4c83df]">
+              Popular
+            </span>
+          )}
         </div>
+        <p className="mt-2.5 text-pretty text-base font-normal leading-relaxed text-foreground/75 sm:text-lg">
+          {plan.description}
+        </p>
+      </header>
 
-        <ul className="mb-8 flex-1 space-y-4">
-          {plan.feature.map((f) => (
-            <li
-              key={f}
-              className={`flex items-start gap-3 text-sm font-medium ${isPopular ? "text-background/90" : "text-foreground/80"}`}
-            >
-              <div className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full ${isPopular ? "bg-background/15" : "bg-foreground/5"}`}>
-                <CheckIcon
-                  size={12}
-                  className={isPopular ? "text-background" : "text-foreground"}
-                  weight="bold"
-                />
-              </div>
-              <span className="leading-tight">{f}</span>
-            </li>
-          ))}
-        </ul>
+      <p className="mt-6 flex items-baseline gap-1.5">
+        <span className="text-4xl font-semibold tracking-tight text-primary sm:text-5xl">
+          {formatCurrency(Number(plan.price))}
+        </span>
+        <span className="text-base font-normal text-foreground/60">
+          {formatPlanInterval(plan.interval)}
+        </span>
+      </p>
 
-        <Button
-          href="/auth/register"
-          variant={isPopular ? "light" : "dark"}
-          shape="pill"
-          size="lg"
-          fullWidth
-        >
-          Elegir {plan.name}
-        </Button>
-      </div>
+      <ul className="mt-6 mb-8 flex-1 space-y-3 border-t border-primary/10 pt-6">
+        {plan.feature.map((feature) => (
+          <li
+            key={feature}
+            className="flex items-start gap-3 text-base font-normal leading-snug text-foreground/80"
+          >
+            <CheckIcon
+              className="mt-1 size-4 shrink-0 text-[#4c83df]"
+              weight="bold"
+              aria-hidden="true"
+            />
+            <span>{feature}</span>
+          </li>
+        ))}
+      </ul>
+
+      <Button
+        href="/auth/register"
+        variant={isPopular ? "dark" : "outline"}
+        shape="pill"
+        size="lg"
+        fullWidth
+      >
+        Elegir {plan.name}
+      </Button>
     </article>
   );
 }

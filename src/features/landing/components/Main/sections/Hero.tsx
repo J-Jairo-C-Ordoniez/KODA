@@ -45,7 +45,7 @@ export default function Hero({ isReady }: { isReady: boolean }) {
           href="/auth/register"
           className="hero-action mt-2 inline-flex items-center gap-1 text-base font-normal leading-relaxed text-blue-600 transition-colors hover:text-blue-800 hover:underline hover:underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-4 sm:mt-3 sm:text-lg md:text-xl"
         >
-          Crear mi tienda
+          Quiero poner mi tienda en orden
           <span aria-hidden="true">›</span>
         </Link>
       </div>

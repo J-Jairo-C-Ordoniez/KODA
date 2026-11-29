@@ -35,12 +35,12 @@ export default function GalleryCarousel() {
   return (
     <div
       ref={containerRef}
-      className="relative w-full"
+      className="relative mx-auto w-full max-w-6xl"
       role="region"
       aria-roledescription="carousel"
       aria-label="Funciones principales de Koda"
     >
-      <div className="relative h-[58svh] min-h-105 max-h-140 overflow-hidden">
+      <div className="relative h-[68svh] min-h-135 max-h-175 overflow-hidden">
         {gallerySlides.map((slide, index) => (
           <GallerySlide
             key={slide.id}

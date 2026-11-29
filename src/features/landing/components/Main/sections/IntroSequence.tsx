@@ -14,9 +14,23 @@ const hiddenFrame = { opacity: 0, visibility: "hidden" as const };
 
 export default function IntroSequence({ onExitStart, onComplete }: IntroSequenceProps) {
   const root = useRef<HTMLDivElement>(null);
+  const hasSkippedForReducedMotion = useRef(false);
   const [complete, setComplete] = useState(false);
 
   useGSAP(() => {
+    const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    // La presentación es decorativa: quien prefiera menos movimiento llega
+    // directamente al contenido y conserva el mismo punto de entrada.
+    if (prefersReducedMotion) {
+      if (!hasSkippedForReducedMotion.current) {
+        hasSkippedForReducedMotion.current = true;
+        onExitStart();
+        onComplete();
+      }
+      return;
+    }
+
     const select = gsap.utils.selector(root);
     const frames = select<HTMLElement>(".intro-frame");
     const reveal = () => {

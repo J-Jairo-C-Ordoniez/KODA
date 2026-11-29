@@ -7,58 +7,7 @@ import { useGSAP } from "@gsap/react";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import gsap from "gsap";
 
-type SaleStep = {
-  id: "find" | "variant" | "payment" | "update";
-  title: string;
-  description: string;
-  image: {
-    src: string;
-    alt: string;
-  };
-};
-
-const saleSteps: SaleStep[] = [
-  {
-    id: "find",
-    title: "Encuentra la prenda",
-    description:
-      "Busca por nombre y agrega lo que el cliente eligió sin perder el ritmo del mostrador.",
-    image: {
-      src: "/gallerySales.png",
-      alt: "Una pantalla de Koda preparada para registrar una venta.",
-    },
-  },
-  {
-    id: "variant",
-    title: "Elige talla y color",
-    description:
-      "KODA te muestra las variantes disponibles para que vendas justo lo que el cliente se lleva.",
-    image: {
-      src: "/galleryInventory.png",
-      alt: "Una persona organiza el inventario de su tienda desde Koda en un portátil.",
-    },
-  },
-  {
-    id: "payment",
-    title: "Cobra o registra el fiado",
-    description:
-      "Elige efectivo, transferencia o fiado. Si queda pendiente, KODA lo relaciona con el cliente en ese momento.",
-    image: {
-      src: "/gallery3.jpg",
-      alt: "Una persona usa un portátil para gestionar la información de su tienda.",
-    },
-  },
-  {
-    id: "update",
-    title: "Todo queda actualizado",
-    description:
-      "Al confirmar, KODA guarda la venta y descuenta esa talla y color del inventario. Nada queda para anotar después.",
-    image: {
-      src: "/gallery5.jpg",
-      alt: "Una persona revisa la información de su tienda en un portátil.",
-    },
-  },
-];
+import { saleSteps, type SaleStepId } from "@/features/landing/components/Main/data/saleFlowSteps";
 
 if (typeof window !== "undefined") {
   gsap.registerPlugin(ScrollTrigger);
@@ -68,7 +17,7 @@ export default function SaleFlowSteps() {
   const componentRef = useRef<HTMLElement>(null);
   const visualRef = useRef<HTMLDivElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
-  const [activeStepId, setActiveStepId] = useState<SaleStep["id"] | null>(null);
+  const [activeStepId, setActiveStepId] = useState<SaleStepId | null>(null);
   const activeStep = saleSteps.find((step) => step.id === activeStepId) ?? saleSteps[0];
 
   useGSAP(() => {
@@ -152,7 +101,7 @@ export default function SaleFlowSteps() {
                       aria-label={step.title}
                       className="max-w-sm overflow-hidden rounded-3xl bg-primary/7 px-5 py-4 shadow-sm"
                     >
-                      <p className="text-base font-normal leading-relaxed text-foreground/75 sm:text-lg md:text-xl">
+                      <p className="text-lg font-normal leading-relaxed text-foreground/75 sm:text-xl md:text-2xl">
                         <strong className="font-semibold text-primary">{step.title}.</strong>{" "}
                         {step.description}
                       </p>
@@ -174,7 +123,7 @@ export default function SaleFlowSteps() {
             })}
           </div>
 
-          <figure className="sale-flow-steps-visual relative aspect-[4/3] min-h-72 overflow-hidden rounded-3xl bg-background shadow-[0_18px_50px_rgba(9,9,11,0.08)]">
+          <figure className="sale-flow-steps-visual relative aspect-4/3 min-h-72 overflow-hidden rounded-3xl bg-background shadow-[0_18px_50px_rgba(9,9,11,0.08)]">
             <div ref={visualRef} className="absolute inset-0">
               <Image
                 key={activeStep.id}

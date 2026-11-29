@@ -10,7 +10,7 @@ export default function SaleFlowFrame() {
 
       <p
         id="sale-flow-description"
-        className="sale-flow-description mt-4 max-w-2xl text-base font-normal leading-relaxed text-foreground/75 sm:mt-5 sm:text-lg md:text-xl"
+        className="sale-flow-description mt-4 max-w-2xl text-lg font-normal leading-relaxed text-foreground/75 sm:mt-5 sm:text-xl md:text-2xl"
       >
         Cada cliente merece tu atención, no que vuelvas a la libreta después. Eliges la talla y el color, cobras o registras el fiado; KODA actualiza el stock y guarda cada detalle al instante.
       </p>

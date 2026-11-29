@@ -36,14 +36,14 @@ export default function HeroContent({ isReady }: HeroContentProps) {
 
       <p
         id="hero-description"
-        className="hero-description mt-20 max-w-xl text-base font-normal leading-relaxed text-foreground/75 sm:mt-28 sm:text-lg md:text-xl"
+        className="hero-description mt-20 max-w-xl text-lg font-normal leading-relaxed text-foreground/75 sm:mt-28 sm:text-xl md:text-2xl"
       >
         Gestión para tiendas de ropa. Ventas, inventario y fiados claros para que puedas decidir tranquilo.
       </p>
 
       <Link
         href="/auth/register"
-        className="hero-action mt-2 inline-flex items-center gap-1 text-base font-normal leading-relaxed text-blue-600 transition-colors hover:text-blue-800 hover:underline hover:underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-4 sm:mt-3 sm:text-lg md:text-xl"
+        className="hero-action mt-2 inline-flex items-center gap-1 text-lg font-normal leading-relaxed text-blue-600 transition-colors hover:text-blue-800 hover:underline hover:underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-4 sm:mt-3 sm:text-xl md:text-2xl"
       >
         Quiero poner mi tienda en orden
         <span aria-hidden="true">›</span>

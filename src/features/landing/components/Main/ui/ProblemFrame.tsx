@@ -16,7 +16,7 @@ export default function ProblemFrame() {
           </h2>
         </hgroup>
 
-        <p className="problem-description mx-auto mt-5 max-w-xl text-base font-normal leading-relaxed text-foreground/75 sm:mt-6 sm:text-lg md:text-xl">
+        <p className="problem-description mx-auto mt-5 max-w-xl text-lg font-normal leading-relaxed text-foreground/75 sm:mt-6 sm:text-xl md:text-2xl">
           Cada día pasan muchas cosas: entra dinero, salen prendas, alguien queda debiendo,
           llega mercancía y tu equipo atiende clientes.
         </p>

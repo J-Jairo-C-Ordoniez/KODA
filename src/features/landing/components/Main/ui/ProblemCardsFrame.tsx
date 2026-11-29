@@ -172,7 +172,7 @@ export default function ProblemCardsFrame() {
               <h4 className="text-2xl font-semibold leading-[1.08] tracking-[-0.035em] text-primary sm:text-3xl">
                 {slide.title}
               </h4>
-              <p className="mt-3 text-pretty text-base font-normal leading-relaxed text-foreground/75 sm:text-lg md:text-xl">
+              <p className="mt-3 text-pretty text-lg font-normal leading-relaxed text-foreground/75 sm:text-xl md:text-2xl">
                 {slide.description}
               </p>
             </div>

@@ -6,6 +6,7 @@ import { ScrollTrigger } from "gsap/ScrollTrigger";
 import gsap from "gsap";
 
 import ProblemFrame from "@/features/landing/components/Main/ui/ProblemFrame";
+import ProblemCardsFrame from "@/features/landing/components/Main/ui/ProblemCardsFrame";
 
 if (typeof window !== "undefined") {
   gsap.registerPlugin(ScrollTrigger);
@@ -50,10 +51,11 @@ export default function Problem() {
     <section
       ref={sectionRef}
       id="problem"
-      className="relative h-svh overflow-hidden bg-background px-4 sm:px-6 lg:px-12"
+      className="relative bg-background"
       aria-labelledby="problem-heading"
     >
       <ProblemFrame />
+      <ProblemCardsFrame />
     </section>
   );
 }

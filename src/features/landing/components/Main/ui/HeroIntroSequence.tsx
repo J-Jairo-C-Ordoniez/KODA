@@ -1,42 +1,46 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useGSAP } from "@gsap/react";
 import gsap from "gsap";
 
-type IntroSequenceProps = {
+type HeroIntroSequenceProps = {
   onExitStart: () => void;
-  onComplete: () => void;
 };
 
 const frameClass = "intro-frame absolute inset-0 grid place-items-center px-6";
 const hiddenFrame = { opacity: 0, visibility: "hidden" as const };
 
-export default function IntroSequence({ onExitStart, onComplete }: IntroSequenceProps) {
+export default function HeroIntroSequence({ onExitStart }: HeroIntroSequenceProps) {
   const root = useRef<HTMLDivElement>(null);
   const hasSkippedForReducedMotion = useRef(false);
   const [complete, setComplete] = useState(false);
 
+  useEffect(() => {
+    if (complete) return;
+
+    const originalOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+
+    return () => {
+      document.body.style.overflow = originalOverflow;
+    };
+  }, [complete]);
+
   useGSAP(() => {
     const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-
-    // La presentación es decorativa: quien prefiera menos movimiento llega
-    // directamente al contenido y conserva el mismo punto de entrada.
     if (prefersReducedMotion) {
       if (!hasSkippedForReducedMotion.current) {
         hasSkippedForReducedMotion.current = true;
         onExitStart();
-        onComplete();
+        setComplete(true);
       }
       return;
     }
 
     const select = gsap.utils.selector(root);
     const frames = select<HTMLElement>(".intro-frame");
-    const reveal = () => {
-      setComplete(true);
-      onComplete();
-    };
+    const reveal = () => setComplete(true);
 
     gsap.set(frames, { autoAlpha: 0 });
     gsap.set(select(".intro-brand"), { autoAlpha: 1, scale: 1 });
@@ -44,9 +48,10 @@ export default function IntroSequence({ onExitStart, onComplete }: IntroSequence
     gsap.set(select(".intro-promise"), { autoAlpha: 0, y: 18, scale: 0.98 });
     gsap.set(select(".intro-inventory-message"), { autoAlpha: 0, y: 18, scale: 0.98 });
 
-    const tl = gsap.timeline({ defaults: { ease: "power4.out" } });
+    const timeline = gsap.timeline({ defaults: { ease: "power4.out" } });
 
-    tl.to(select(".intro-brand"), { duration: 0.75, autoAlpha: 0, scale: 0.94, ease: "power2.inOut" }, "+=1.45")
+    timeline
+      .to(select(".intro-brand"), { duration: 0.75, autoAlpha: 0, scale: 0.94, ease: "power2.inOut" }, "+=1.45")
       .to(select(".intro-frame--brand"), { duration: 0.25, autoAlpha: 0 }, "<")
       .set(select(".intro-frame--promise"), { autoAlpha: 1 })
       .to(select(".intro-promise"), { duration: 0.7, autoAlpha: 1, y: 0, scale: 1, ease: "power2.out" })
@@ -63,31 +68,25 @@ export default function IntroSequence({ onExitStart, onComplete }: IntroSequence
         onComplete: reveal,
       }, "+=1.8");
 
-    return () => tl.kill();
+    return () => timeline.kill();
   }, { scope: root });
 
   if (complete) return null;
 
   return (
-    <section
+    <div
       ref={root}
       className="fixed inset-0 z-2000 overflow-hidden bg-background text-primary"
       aria-label="Presentación de Koda"
       role="presentation"
     >
-      <div
-        className={`${frameClass} intro-frame--brand`}
-        style={{ opacity: 1, visibility: "visible" }}
-      >
+      <div className={`${frameClass} intro-frame--brand`} style={{ opacity: 1, visibility: "visible" }}>
         <span className="intro-brand text-[clamp(3.25rem,6.8vw,5.75rem)] font-medium leading-none tracking-tight">
           Koda
         </span>
       </div>
 
-      <div
-        className={`${frameClass} intro-frame--promise`}
-        style={hiddenFrame}
-      >
+      <div className={`${frameClass} intro-frame--promise`} style={hiddenFrame}>
         <span
           className="intro-promise whitespace-nowrap text-center text-[clamp(2.15rem,5.8vw,5rem)] font-medium leading-none tracking-tight"
           style={{
@@ -102,14 +101,11 @@ export default function IntroSequence({ onExitStart, onComplete }: IntroSequence
         </span>
       </div>
 
-      <div
-        className={`${frameClass} intro-frame--inventory`}
-        style={hiddenFrame}
-      >
+      <div className={`${frameClass} intro-frame--inventory`} style={hiddenFrame}>
         <h2 className="intro-inventory-message whitespace-nowrap text-center text-[clamp(1.6rem,4.7vw,4.25rem)] font-medium leading-none tracking-tight">
           Todo tu inventario, claro.
         </h2>
       </div>
-    </section>
+    </div>
   );
 }

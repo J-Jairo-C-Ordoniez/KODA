@@ -2,9 +2,8 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { ListIcon, SignInIcon, XIcon } from "@phosphor-icons/react";
+import { ListIcon, UserCircleIcon, XIcon } from "@phosphor-icons/react";
 
-import Logo from "@/shared/components/Logo";
 import Nav from "@/features/landing/components/Header/ui/Menu";
 
 const navLinks = [
@@ -68,15 +67,21 @@ export default function Header() {
         aria-label="Navegación de Koda"
         aria-hidden={!isVisible}
         inert={!isVisible}
-        className={`fixed inset-x-0 top-0 z-[1001] border-b border-primary/10 bg-background/92 px-4 py-3 backdrop-blur-xl transition-[transform,opacity] duration-500 ease-out sm:px-6 lg:py-4 lg:bottom-auto max-lg:top-auto max-lg:bottom-0 max-lg:border-t max-lg:border-b-0 max-lg:pb-[calc(env(safe-area-inset-bottom)+0.75rem)] max-lg:pt-3 ${
+        className={`fixed inset-x-0 top-0 z-[1001] h-[52px] border-b border-primary/10 bg-background/92 px-4 backdrop-blur-xl transition-[transform,opacity] duration-500 ease-out sm:px-6 lg:bottom-auto max-lg:top-auto max-lg:bottom-0 max-lg:h-[calc(52px+env(safe-area-inset-bottom))] max-lg:border-t max-lg:border-b-0 max-lg:pb-[env(safe-area-inset-bottom)] ${
           isVisible
             ? "translate-y-0 opacity-100"
             : "pointer-events-none opacity-0 lg:-translate-y-full max-lg:translate-y-full"
         }`}
       >
-        <div className="mx-auto grid w-full max-w-7xl grid-cols-[1fr_auto] items-center gap-4 lg:grid-cols-[1fr_auto_1fr]">
+        <div className="mx-auto grid h-full w-full max-w-6xl grid-cols-[1fr_auto] items-center gap-4 lg:grid-cols-[1fr_auto_1fr]">
           <div className="flex items-center justify-self-start">
-            <Logo type="light" ariaLabel="Ir al inicio de Koda" className="scale-[.78] origin-left sm:scale-[.85]" />
+            <Link
+              href="/"
+              aria-label="Ir al inicio de Koda"
+              className="text-lg font-medium leading-[0.92] tracking-tight text-primary transition-opacity hover:opacity-70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+            >
+              Koda
+            </Link>
           </div>
 
           <nav className="hidden items-center justify-center gap-1 lg:flex" aria-label="Navegación principal">
@@ -84,22 +89,21 @@ export default function Header() {
               <Link
                 key={link.href}
                 href={link.href}
-                className="rounded-full px-4 py-2 text-sm font-medium tracking-tight text-primary/65 transition-colors hover:bg-primary/5 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                className="rounded-full px-3 py-2 text-sm font-medium leading-[0.92] tracking-tight text-primary/70 transition-colors hover:bg-primary/5 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
               >
                 {link.name}
               </Link>
             ))}
           </nav>
 
-          <div className="flex items-center justify-self-end gap-1.5 lg:gap-2">
+          <div className="flex items-center justify-self-end gap-1.5">
             <Link
               href="/auth/login"
-              className="inline-flex h-11 items-center justify-center gap-2 rounded-full px-3 text-primary/75 transition-colors hover:bg-primary/5 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent lg:px-4"
+              className="inline-flex h-9 w-9 items-center justify-center rounded-full text-primary/75 transition-colors hover:bg-primary/5 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
               aria-label="Iniciar sesión"
               title="Iniciar sesión"
             >
-              <SignInIcon size={21} weight="regular" aria-hidden="true" />
-              <span className="hidden text-sm font-medium lg:inline">Acceder</span>
+              <UserCircleIcon size={20} weight="regular" aria-hidden="true" />
             </Link>
 
             <button
@@ -109,7 +113,7 @@ export default function Header() {
               aria-controls="mobile-menu"
               aria-haspopup="dialog"
               aria-label={isMenuOpen ? "Cerrar menú de navegación" : "Abrir menú de navegación"}
-              className="inline-flex h-11 w-11 items-center justify-center rounded-full text-primary/75 transition-colors hover:bg-primary/5 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent lg:hidden"
+              className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-primary/75 transition-colors hover:bg-primary/5 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent lg:hidden"
             >
               {isMenuOpen ? <XIcon size={22} weight="regular" aria-hidden="true" /> : <ListIcon size={22} weight="regular" aria-hidden="true" />}
             </button>

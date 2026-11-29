@@ -5,7 +5,6 @@ import { useGSAP } from '@gsap/react';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import gsap from 'gsap';
 
-import useGalleryAnimation from '@/features/landing/hooks/useGalleryAnimation';
 import useGalleryCarousel from '@/features/landing/hooks/useGalleryCarousel';
 import GallerySlide from '@/features/landing/components/Main/ui/GallerySlide';
 import { gallerySlides } from '@/features/landing/components/Main/data/gallerySlides';
@@ -13,8 +12,7 @@ import { gallerySlides } from '@/features/landing/components/Main/data/gallerySl
 export default function GalleryCarousel() {
   const containerRef = useRef<HTMLDivElement>(null);
   const [isStarted, setIsStarted] = useState(false);
-  const { activeIndex, activeSlide, selectSlide, setIsPaused } = useGalleryCarousel(isStarted);
-  useGalleryAnimation(activeSlide.id, containerRef, isStarted);
+  const { activeIndex, selectSlide, setIsPaused } = useGalleryCarousel(isStarted);
 
   gsap.registerPlugin(ScrollTrigger);
 

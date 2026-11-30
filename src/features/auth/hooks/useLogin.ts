@@ -18,6 +18,7 @@ type State = {
   fieldErrors: LoginFieldErrors;
   isLoading: boolean;
   error: string | null;
+  needsEmailVerification: boolean;
 };
 
 type Action =
@@ -26,7 +27,7 @@ type Action =
   | { type: "SET_FIELD_ERRORS"; errors: LoginFieldErrors }
   | { type: "LOGIN_START" }
   | { type: "LOGIN_SUCCESS" }
-  | { type: "LOGIN_ERROR"; payload: string };
+  | { type: "LOGIN_ERROR"; payload: string; needsEmailVerification?: boolean };
 
 function reducer(state: State, action: Action): State {
   switch (action.type) {
@@ -38,6 +39,7 @@ function reducer(state: State, action: Action): State {
         formData: { ...state.formData, [action.field]: action.value },
         fieldErrors: nextFieldErrors,
         error: null,
+        needsEmailVerification: false,
       };
     }
     case "SET_FIELD_ERROR": {
@@ -50,13 +52,33 @@ function reducer(state: State, action: Action): State {
       return { ...state, fieldErrors: nextFieldErrors };
     }
     case "SET_FIELD_ERRORS":
-      return { ...state, fieldErrors: action.errors, error: null };
+      return {
+        ...state,
+        fieldErrors: action.errors,
+        error: null,
+        needsEmailVerification: false,
+      };
     case "LOGIN_START":
-      return { ...state, isLoading: true, error: null };
+      return {
+        ...state,
+        isLoading: true,
+        error: null,
+        needsEmailVerification: false,
+      };
     case "LOGIN_SUCCESS":
-      return { ...state, isLoading: false, error: null };
+      return {
+        ...state,
+        isLoading: false,
+        error: null,
+        needsEmailVerification: false,
+      };
     case "LOGIN_ERROR":
-      return { ...state, isLoading: false, error: action.payload };
+      return {
+        ...state,
+        isLoading: false,
+        error: action.payload,
+        needsEmailVerification: Boolean(action.needsEmailVerification),
+      };
     default:
       return state;
   }
@@ -70,6 +92,7 @@ export default function useLogin() {
     fieldErrors: {},
     isLoading: false,
     error: null,
+    needsEmailVerification: false,
   });
 
   const handleChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
@@ -129,6 +152,8 @@ export default function useLogin() {
         if (!result || result.error || !result.ok) {
           const errorMessages: Record<string, string> = {
             CredentialsSignin: "Credenciales inválidas. Por favor intenta de nuevo.",
+            EMAIL_NOT_VERIFIED:
+              "Debes verificar tu correo electrónico antes de iniciar sesión.",
             TENANT_SUSPENDED:
               "Tu tienda se encuentra suspendida temporalmente. Comunícate con soporte para reactivar el acceso.",
             AUTH_RATE_LIMITED:
@@ -146,7 +171,11 @@ export default function useLogin() {
               "No pudimos iniciar sesión. Por favor intenta de nuevo.")
             : "No fue posible iniciar sesión. Por favor intenta de nuevo.";
 
-          dispatch({ type: "LOGIN_ERROR", payload: message });
+          dispatch({
+            type: "LOGIN_ERROR",
+            payload: message,
+            needsEmailVerification: result?.error === "EMAIL_NOT_VERIFIED",
+          });
           return;
         }
 
@@ -168,6 +197,7 @@ export default function useLogin() {
     fieldErrors: state.fieldErrors,
     loading: state.isLoading,
     error: state.error,
+    needsEmailVerification: state.needsEmailVerification,
     handleChange,
     handleBlur,
     loginUser,

@@ -34,6 +34,14 @@ const authRepository = {
         role: data.role as any,
         ...(data.tenantId && { tenantId: data.tenantId }),
       },
+      select: {
+        userId: true,
+        tenantId: true,
+        name: true,
+        email: true,
+        role: true,
+        isVerified: true,
+      },
     });
   },
 
@@ -74,6 +82,25 @@ const authRepository = {
   async deleteUserCodes(userId: string) {
     return prisma.code.deleteMany({
       where: { userId }
+    });
+  },
+
+  async deleteUserCodesByType(userId: string, type: CodeType) {
+    return prisma.code.deleteMany({
+      where: { userId, type }
+    });
+  },
+
+  async verifyUserEmail(userId: string) {
+    return prisma.$transaction(async (tx) => {
+      await tx.user.update({
+        where: { userId },
+        data: { isVerified: true }
+      });
+
+      await tx.code.deleteMany({
+        where: { userId, type: CodeType.verify }
+      });
     });
   }
 };

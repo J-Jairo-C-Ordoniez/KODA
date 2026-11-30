@@ -2,6 +2,7 @@ import Header from "@/features/auth/components/Header/Header";
 import Footer from "@/features/auth/components/Footer/Footer";
 import MainLogin from "@/features/auth/components/Main/Login";
 import MainRegister from "@/features/auth/components/Main/Register";
+import MainVerifyEmail from "@/features/auth/components/Main/VerifyEmail";
 
 function AuthPageLayout({ children }: { children: React.ReactNode }) {
   return (
@@ -25,6 +26,14 @@ export function Register() {
   return (
     <AuthPageLayout>
       <MainRegister />
+    </AuthPageLayout>
+  );
+}
+
+export function VerifyEmail() {
+  return (
+    <AuthPageLayout>
+      <MainVerifyEmail />
     </AuthPageLayout>
   );
 }

@@ -30,6 +30,7 @@ export default function LoginForm() {
     fieldErrors,
     loading,
     error,
+    needsEmailVerification,
     handleChange,
     handleBlur,
     loginUser,
@@ -140,15 +141,27 @@ export default function LoginForm() {
       </fieldset>
 
       {error && (
-        <p
+        <div
           id="login-form-error"
           role="alert"
           aria-live="assertive"
-          className="flex items-center justify-center gap-2 text-center text-sm font-medium text-red-600 sm:text-base"
+          className="space-y-1.5 text-center"
         >
-          <WarningCircleIcon className="size-4.5 shrink-0" weight="fill" aria-hidden="true" />
-          <span>{error}</span>
-        </p>
+          <p className="flex items-center justify-center gap-2 text-sm font-medium text-red-600 sm:text-base">
+            <WarningCircleIcon className="size-4.5 shrink-0" weight="fill" aria-hidden="true" />
+            <span>{error}</span>
+          </p>
+          {needsEmailVerification && (
+            <p className="text-sm sm:text-base">
+              <Link
+                href={`/auth/verify-email?email=${encodeURIComponent(formData.email)}`}
+                className="font-medium text-[#4c83df] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4c83df]"
+              >
+                Verificar mi correo ahora
+              </Link>
+            </p>
+          )}
+        </div>
       )}
 
       <Button

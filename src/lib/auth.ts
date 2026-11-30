@@ -66,9 +66,13 @@ export const authOptions: AuthOptions = {
             tenantSlug: user.tenant?.slug || null,
           };
         } catch (error: unknown) {
-          if (error instanceof ForbiddenError && error.message === "TENANT_SUSPENDED") {
+          if (
+            error instanceof ForbiddenError &&
+            (error.message === "TENANT_SUSPENDED" ||
+              error.message === "EMAIL_NOT_VERIFIED")
+          ) {
             resetRateLimit(rateKey);
-            throw new Error("TENANT_SUSPENDED");
+            throw new Error(error.message);
           }
 
           if (error instanceof Error && error.message === "AUTH_RATE_LIMITED") {

@@ -1,4 +1,4 @@
-import { apiResponse } from '@/backend/core/utils/apiResponse';
+import { apiResponse } from '@/backend/utils/apiResponse';
 import productService from '../services/product.service';
 import { CreateProductDTO, UpdateProductDTO } from '../types';
 

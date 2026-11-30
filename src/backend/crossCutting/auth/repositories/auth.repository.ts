@@ -3,8 +3,25 @@ import { CodeType } from '@prisma/client';
 
 const authRepository = {
   async getUserByEmail(email: string) {
-    return prisma.user.findUnique({
-      where: { email },
+    return prisma.user.findFirst({
+      where: {
+        email: {
+          equals: email.trim().toLowerCase(),
+          mode: "insensitive",
+        },
+      },
+    });
+  },
+
+  async getUserWithTenantByEmail(email: string) {
+    return prisma.user.findFirst({
+      where: {
+        email: {
+          equals: email.trim().toLowerCase(),
+          mode: "insensitive",
+        },
+      },
+      include: { tenant: true },
     });
   },
 

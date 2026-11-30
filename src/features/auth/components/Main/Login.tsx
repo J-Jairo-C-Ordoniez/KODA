@@ -6,8 +6,8 @@ import LoginForm from "@/features/auth/components/Main/sections/LoginForm";
 export default function MainLogin() {
   return (
     <AuthWrapper
-      title="Bienvenido de nuevo"
-      subtitle="Accede a tu panel de control y gestiona tu negocio en tiempo real, sin distracciones."
+      title="Inicia sesión."
+      subtitle="Accede a tu tienda y retoma tus ventas, inventario y fiados en segundos."
     >
       <LoginForm />
     </AuthWrapper>

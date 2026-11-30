@@ -1,4 +1,4 @@
-import { apiResponse } from '@/backend/core/utils/apiResponse';
+import { apiResponse } from '@/backend/utils/apiResponse';
 import dashboardService from '../services/dashboard.service';
 import tenantService from '@/backend/crossCutting/tenants/services/tenant.service';
 

@@ -1,16 +1,38 @@
-import { NextRequest, NextResponse } from 'next/server';
-import { getTenantContext, requireRoles, secureHeaders } from '@/backend/core/utils/routeGuard';
-import employeeController from '@/backend/core/employees/controllers/employee.controller';
+import { NextRequest } from "next/server";
+import {
+  getTenantContext,
+  requireRoles,
+  requireTenantContext,
+  secureHeaders,
+} from "@/backend/utils/routeGuard";
+import employeeController from "@/backend/core/employees/controllers/employee.controller";
 
-export async function GET(req: NextRequest) {
+export async function GET(
+  req: NextRequest,
+  { params }: { params: Promise<{ tenantId: string }> }
+) {
+  const { tenantId } = await params;
   const ctx = getTenantContext(req);
+  const tenantGuard = requireTenantContext(ctx, tenantId);
+  if (tenantGuard) return tenantGuard;
+
+  const guard = requireRoles(ctx, ["admin", "superAdmin"]);
+  if (guard) return guard;
+
   const res = await employeeController.getEmployees(ctx.tenantId);
   return secureHeaders(res);
 }
 
-export async function POST(req: NextRequest) {
+export async function POST(
+  req: NextRequest,
+  { params }: { params: Promise<{ tenantId: string }> }
+) {
+  const { tenantId } = await params;
   const ctx = getTenantContext(req);
-  const guard = requireRoles(ctx, ['admin', 'superAdmin']);
+  const tenantGuard = requireTenantContext(ctx, tenantId);
+  if (tenantGuard) return tenantGuard;
+
+  const guard = requireRoles(ctx, ["admin", "superAdmin"]);
   if (guard) return guard;
 
   const data = await req.json();

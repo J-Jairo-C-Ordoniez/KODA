@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import authController from '@/backend/crossCutting/auth/controllers/auth.controller';
-import { secureHeaders } from '@/backend/core/utils/routeGuard';
+import { secureHeaders } from '@/backend/utils/routeGuard';
 
 // ─── POST /api/auth/forgotPassword/reset — Public: reset password ─────────────
 export async function POST(req: NextRequest): Promise<NextResponse> {

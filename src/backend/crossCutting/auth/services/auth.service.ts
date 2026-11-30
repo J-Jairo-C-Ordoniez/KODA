@@ -1,17 +1,19 @@
-import bcrypt from 'bcryptjs';
-import authRepository from '../repositories/auth.repository';
-import { emailService } from '@/backend/core/utils/email.service';
+import bcrypt from "bcryptjs";
+import authRepository from "../repositories/auth.repository";
+import { emailService } from "@/backend/utils/email.service";
+import { ForbiddenError } from "@/backend/utils/appError";
 
 const authService = {
   async registerUser(email: string, password: string, name: string, role: string) {
-    const user = await authRepository.getUserByEmail(email);
+    const normalizedEmail = email.trim().toLowerCase();
+    const user = await authRepository.getUserByEmail(normalizedEmail);
     if (user) {
       throw new Error('Ya existe una cuenta asociada a este correo electrónico.');
     }
 
     const hashedPassword = await bcrypt.hash(password, 10);
     const newUser = await authRepository.createUser({
-      email,
+      email: normalizedEmail,
       password: hashedPassword,
       name,
       role: role as string
@@ -21,14 +23,23 @@ const authService = {
   },
   
   async authenticateUser(email: string, password: string) {
-    const user = await authRepository.getUserByEmail(email);
+    const normalizedEmail = email.trim().toLowerCase();
+    if (!normalizedEmail || !password) {
+      return null;
+    }
+
+    const user = await authRepository.getUserWithTenantByEmail(normalizedEmail);
     if (!user) {
-      throw new Error('No se encontró ninguna cuenta asociada a este correo electrónico.');
+      return null;
     }
 
     const isPasswordValid = await bcrypt.compare(password, user.password);
     if (!isPasswordValid) {
-      throw new Error('La contraseña ingresada es incorrecta. Por favor, intenta de nuevo.');
+      return null;
+    }
+
+    if (user.role !== "superAdmin" && user.tenant?.status === "suspended") {
+      throw new ForbiddenError("TENANT_SUSPENDED");
     }
 
     return user;

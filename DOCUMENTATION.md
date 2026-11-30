@@ -863,3 +863,53 @@ Al ejecutar el script de sembrado se generan automáticamente:
   - Se implementó la función normalizadora `formatPlanInterval(interval?: string | null)` para formatear limpiamente cualquier frecuencia (`mes`, `mensual`, `monthly` ➔ `/mes`; `anual`, `año`, `yearly` ➔ `/año`; `semanal` ➔ `/semana`).
   - Se actualizó `PlanCard.tsx` para consumir dinámicamente `formatPlanInterval(plan.interval)`.
 
+#### 7. Corrección F-01: Inconsistencia de Rutas de Inicio de Sesión (`auth.ts`, `proxy.ts`, `(admin)/layout.tsx`)
+- **Hallazgo:** La ruta real de autenticación en el App Router es `/auth/login` (`src/app/(public)/auth/login/page.tsx`), pero NextAuth (`src/lib/auth.ts`), el proxy de protección (`src/proxy.ts`) y el layout administrativo (`src/app/(admin)/layout.tsx`) redirigían a `/login` (ruta inexistente).
+- **Impacto:** Un usuario sin sesión que intentaba acceder a `/dashboard` o disparaba un flujo de `signIn` de NextAuth terminaba en una ruta 404.
+- **Solución:** Se unificó la ruta de inicio de sesión en `/auth/login` en los tres puntos (`pages.signIn`, `NextResponse.redirect` del proxy con `callbackUrl` y `redirect("/auth/login")` en el layout).
+
+#### 8. Corrección F-02: Manejo de Errores de Infraestructura en Autenticación (`auth.ts` y `useLogin.ts`)
+- **Hallazgo:** En `authorize()` de `src/lib/auth.ts`, cualquier excepción de Prisma o infraestructura propagaba `error.message` hacia NextAuth (`throw new Error(error.message || ...)`), mezclando fallos técnicos con errores de credenciales y exponiendo potencialmente mensajes internos. En el cliente (`src/features/auth/hooks/useLogin.ts`), cualquier `result.error` se mostraba siempre como *"Credenciales inválidas"*.
+- **Nota de arquitectura:** NextAuth gestiona su propio contrato en `/api/auth/*` (no usa `apiResponse.ts`), por lo que se homologó el mismo principio de seguridad mediante códigos de error controlados.
+- **Solución:**
+  - En `src/lib/auth.ts`: las credenciales inválidas siguen devolviendo `null` (`CredentialsSignin`); los errores de Prisma/base de datos se registran en servidor con `requestId` (`[AUTH_DB_ERROR]`) y lanzan `AUTH_SERVICE_UNAVAILABLE`; otros fallos inesperados se registran (`[AUTH_INTERNAL_ERROR]`) y lanzan `AUTH_INTERNAL_ERROR` sin exponer `error.message`.
+  - En `src/features/auth/hooks/useLogin.ts`: se mapean `CredentialsSignin`, `AUTH_SERVICE_UNAVAILABLE` y `AUTH_INTERNAL_ERROR` a mensajes claros y diferenciados para el usuario.
+
+#### 9. Corrección F-03: Validación Estricta del Resultado de `signIn` en Login (`useLogin.ts`)
+- **Hallazgo:** La verificación `if (result?.error)` en `src/features/auth/hooks/useLogin.ts` asumía que cualquier respuesta sin `error` (incluyendo `result === undefined` o `result.ok !== true`) representaba una autenticación exitosa, disparando `LOGIN_SUCCESS` y la navegación a `/dashboard`.
+- **Solución:** Se endureció la validación a `if (!result || result.error || !result.ok)` con retorno anticipado, asegurando que solo se navegue tras una respuesta válida y confirmada (`result.ok === true` sin `result.error`), manteniendo el mapeo de errores de `F-02`.
+
+#### 10. Corrección F-04: Mensajes Diferenciados en el Estado de Error del Login (`useLogin.ts`)
+- **Hallazgo:** El formulario mostraba prácticamente el mismo mensaje ante cualquier fallo, haciendo que una caída de base de datos o servicio se percibiera como contraseña incorrecta.
+- **Solución:** Se consolidó la diferenciación explícita en `src/features/auth/hooks/useLogin.ts` para tres escenarios:
+  - **Credenciales inválidas (`CredentialsSignin`):** mensaje genérico que protege contra enumeración de usuarios.
+  - **Servicio temporalmente no disponible (`AUTH_SERVICE_UNAVAILABLE` / `Configuration` / fallo de red en `catch`):** indica reintentar sin culpar al usuario.
+  - **Error inesperado (`AUTH_INTERNAL_ERROR` o `result` inválido):** mensaje controlado sin exponer detalles técnicos.
+
+#### 11. Unificación de Autenticación en NextAuth + `authService` (`auth.ts`, `auth.service.ts`, `auth.repository.ts`, `auth.controller.ts`)
+- **Hallazgo:** Existían dos caminos de autenticación paralelos (`src/lib/auth.ts` consultando directamente a Prisma/bcrypt y `authController.login` -> `authService.authenticateUser` sin consumidor real). Además, `authService.authenticateUser` exponía mensajes distintos para correo inexistente vs contraseña incorrecta.
+- **Solución:**
+  - Se mantuvo NextAuth como mecanismo oficial de sesión, JWT y cookies en `src/lib/auth.ts`.
+  - Se eliminó el método muerto `authController.login`.
+  - Se agregó `getUserWithTenantByEmail` en `auth.repository.ts` y se actualizó `authService.authenticateUser` para devolver `null` ante credenciales inválidas (sin enumeración de usuarios).
+  - `authorize()` en `src/lib/auth.ts` ahora delega la validación de credenciales en `authService.authenticateUser`, manteniendo el manejo de errores de infraestructura (`F-02`).
+
+#### 12. Endurecimiento de Dashboard, Roles, Aislamiento Tenant y Fuerza Bruta (`proxy.ts`, layouts de dashboard, `routeGuard.ts`, `rateLimiter.ts`, `auth.ts`)
+- **Protección de Dashboard y Autorización por Rol:**
+  - `src/proxy.ts` ahora valida el rol del token en todas las subrutas (`/dashboard/admin/*` solo `superAdmin`, `/dashboard/business/*` solo `admin`, `/dashboard/employee/*` solo `employee`), redirigiendo a la vista correspondiente al rol si hay discrepancia.
+  - Se añadieron verificaciones de sesión y rol en servidor en `business/layout.tsx`, `employee/layout.tsx` y el nuevo `admin/layout.tsx`.
+- **Separación Tenant:**
+  - `src/proxy.ts` valida que el `:tenantId` de la URL en `/api/:tenantId/*` coincida con `token.tenantId` (salvo `superAdmin`), devolviendo `403` ante cruces de inquilino.
+  - `routeGuard.ts` unifica `requireTenantContext(ctx, expectedTenantId?)` con códigos `UNAUTHORIZED`/`FORBIDDEN`, eliminando la utilidad duplicada `tenantContext.ts`; aplicado en `customers/route.ts` y `employees/route.ts` (incluyendo `requireRoles` en `GET /employees`).
+- **Protección contra Fuerza Bruta:**
+  - Se creó `src/backend/utils/rateLimiter.ts` (límite de 5 intentos fallidos en 15 minutos) integrado en `authorize()` (`src/lib/auth.ts` -> `AUTH_RATE_LIMITED` mapeado en `useLogin.ts`) y en `verifyCode` (`auth.controller.ts` -> `429`).
+- **Secreto de Sesión y Estado del Comercio en Login:**
+  - Se eliminó el fallback inseguro `"fallback_secret_key"` en producción dentro de `src/lib/auth.ts`.
+  - `authService.authenticateUser` ahora bloquea el acceso (`TENANT_SUSPENDED`) cuando el comercio está en estado `suspended`, validándolo únicamente después de verificar la contraseña para evitar enumeración.
+
+#### 13. Corrección F-06 y Rediseño UI del Login (`AuthWrapper.tsx`, `LoginForm.tsx`, `useLogin.ts`, `auth.schemas.ts`)
+- **Validación con Zod y estándar de contraseña:** Se creó `src/features/auth/schemas/auth.schemas.ts` (`loginSchema`, `passwordSchema` de mínimo 8 caracteres con letras y números) y se delegó al hook `useLogin.ts` la validación por campo (`onBlur`) y al enviar, normalizando el correo (`trim().toLowerCase()`) en concordancia con `auth.repository.ts` y `auth.service.ts`.
+- **Accesibilidad, Semántica y Preferencias:**
+  - `LoginForm.tsx` incorpora `autoComplete="current-password"`, `inputMode="email"`, `aria-invalid`, `aria-describedby` enlazado a errores por campo (`email-error`, `password-error`) y al error global (`login-form-error`), y botón toggle con `aria-label` dinámico y `aria-pressed`.
+  - `AuthWrapper.tsx` adopta la estética limpia de la landing (`rounded-3xl md:rounded-4xl`, tipografía de `home`), elimina el retraso de `2.2s` y respeta `prefers-reduced-motion: reduce` sin dejar elementos ocultos.
+

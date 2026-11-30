@@ -4,7 +4,7 @@ import {
   getSessionContext,
   requireSuperAdmin,
   secureHeaders,
-} from '@/backend/core/utils/routeGuard';
+} from '@/backend/utils/routeGuard';
 
 // ─── GET /api/legal — Public: retrieve latest policy ──────────────────────────
 export async function GET(): Promise<NextResponse> {

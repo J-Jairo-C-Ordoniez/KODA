@@ -1,5 +1,5 @@
 import tenantService, { RegisterFormData } from "../services/tenant.service";
-import { apiResponse } from "@/backend/core/utils/apiResponse";
+import { apiResponse } from "@/backend/utils/apiResponse";
 
 const tenantController = {
   async registerBusiness(data: RegisterFormData) {

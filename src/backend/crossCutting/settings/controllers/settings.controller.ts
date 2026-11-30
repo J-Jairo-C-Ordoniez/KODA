@@ -1,5 +1,5 @@
 import settingsService from '../services/settings.service';
-import { apiResponse } from '@/backend/core/utils/apiResponse';
+import { apiResponse } from '@/backend/utils/apiResponse';
 
 const settingsController = {
   async getSettings(tenantId: string) {

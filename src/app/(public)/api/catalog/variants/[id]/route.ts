@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import catalogController from '@/backend/core/catalog/controllers/catalog.controller';
-import { secureHeaders } from '@/backend/core/utils/routeGuard';
+import { secureHeaders } from '@/backend/utils/routeGuard';
 
 // ─── GET /api/catalog/variants/[id] — Public: get variant detail ──────────────
 export async function GET(

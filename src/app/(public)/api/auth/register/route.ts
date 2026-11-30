@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import tenantController from '@/backend/crossCutting/tenants/controllers/tenant.controller';
-import { secureHeaders } from '@/backend/core/utils/routeGuard';
+import { secureHeaders } from '@/backend/utils/routeGuard';
 
 // ─── POST /api/auth/register — Public: register a new business tenant ─────────
 export async function POST(req: NextRequest): Promise<NextResponse> {

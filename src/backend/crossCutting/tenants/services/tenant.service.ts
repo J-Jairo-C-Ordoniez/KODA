@@ -1,5 +1,5 @@
 import tenantRepository from "../repositories/tenant.repository";
-import { slugify } from "@/backend/core/utils/slugify";
+import { slugify } from "@/backend/utils/slugify";
 import bcrypt from "bcryptjs";
 import { RegisterTenantData, RegisterAdminData, UpdateStoreProfileData } from "../repositories/tenant.repository";
 

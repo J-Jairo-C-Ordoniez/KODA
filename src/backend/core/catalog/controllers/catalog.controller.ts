@@ -1,5 +1,5 @@
 import catalogService from "@/backend/core/catalog/services/catalog.service";
-import { apiResponse } from "@/backend/core/utils/apiResponse";
+import { apiResponse } from "@/backend/utils/apiResponse";
 import { ProductFilters } from "../types";
 
 const catalogController = {

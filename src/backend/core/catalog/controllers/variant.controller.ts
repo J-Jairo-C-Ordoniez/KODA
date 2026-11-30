@@ -1,4 +1,4 @@
-import { apiResponse } from '@/backend/core/utils/apiResponse';
+import { apiResponse } from '@/backend/utils/apiResponse';
 import variantService from '../services/variant.service';
 import { CreateVariantDTO, UpdateVariantDTO } from '../types';
 

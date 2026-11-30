@@ -1,5 +1,5 @@
 import { type NextRequest, NextResponse } from 'next/server';
-import { getTenantContext, secureHeaders } from '@/backend/core/utils/routeGuard';
+import { getTenantContext, secureHeaders } from '@/backend/utils/routeGuard';
 import dashboardController from '@/backend/aggregation/dashboard/controllers/dashboard.controller';
 
 export async function GET(req: NextRequest) {

@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { getSessionContext, requireSuperAdmin, secureHeaders } from '@/backend/core/utils/routeGuard';
+import { getSessionContext, requireSuperAdmin, secureHeaders } from '@/backend/utils/routeGuard';
 import subscriptionController from '@/backend/crossCutting/subscriptions/controllers/subscription.controller';
 
 export async function GET(): Promise<NextResponse> {

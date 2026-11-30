@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import policyController from '@/backend/crossCutting/policies/controllers/policy.controller';
-import { secureHeaders } from '@/backend/core/utils/routeGuard';
+import { secureHeaders } from '@/backend/utils/routeGuard';
 
 // ─── GET /api/legal/[title] — Public: retrieve policy by title ────────────────
 export async function GET(

@@ -1,14 +1,20 @@
 import nodemailer from "nodemailer";
 
-const transporter = nodemailer.createTransport({
-  host: process.env.SMTP_HOST || "smtp.gmail.com",
-  port: process.env.SMTP_PORT ? parseInt(process.env.SMTP_PORT, 10) : 587,
-  secure: process.env.SMTP_SECURE === "true",
-  auth: {
-    user: process.env.SMTP_USER,
-    pass: process.env.SMTP_PASS,
-  },
-} as nodemailer.TransportOptions);
+/**
+ * Lazy transporter: se construye en el primer uso para garantizar
+ * que process.env ya está cargado por Next.js en tiempo de ejecución.
+ */
+function getTransporter() {
+  return nodemailer.createTransport({
+    host: process.env.SMTP_HOST || "smtp.gmail.com",
+    port: process.env.SMTP_PORT ? parseInt(process.env.SMTP_PORT, 10) : 587,
+    secure: process.env.SMTP_SECURE === "true",
+    auth: {
+      user: process.env.SMTP_USER?.trim(),
+      pass: process.env.SMTP_PASS?.replace(/\s+/g, ""),
+    },
+  } as nodemailer.TransportOptions);
+}
 
 function buildKodaEmailLayout({
   eyebrow,
@@ -118,8 +124,8 @@ export const emailService = {
     const safeName = name?.trim() ? `Hola, ${name.trim()}.` : "Hola.";
 
     try {
-      await transporter.sendMail({
-        from: `"KODA" <${process.env.SMTP_USER}>`,
+      await getTransporter().sendMail({
+        from: `"KODA" <${process.env.SMTP_USER?.trim()}>`,
         to,
         subject: "Verifica tu correo en KODA",
         text: `${safeName} Tu código de verificación de KODA es: ${code}. Este código vence en 15 minutos.`,
@@ -138,7 +144,8 @@ export const emailService = {
       });
 
       return { success: true };
-    } catch {
+    } catch (error) {
+      console.error("[EMAIL_VERIFICATION_SEND_ERROR]", error);
       throw new Error("No se pudo enviar el correo de verificación.");
     }
   },
@@ -175,7 +182,8 @@ export const emailService = {
       });
 
       return { success: true };
-    } catch {
+    } catch (error) {
+      console.error("[EMAIL_RESET_SEND_ERROR]", error);
       throw new Error("No se pudo enviar el correo electrónico.");
     }
   },

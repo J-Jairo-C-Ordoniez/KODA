@@ -112,62 +112,82 @@ const authService = {
 
   async requestPasswordReset(email: string) {
     const normalizedEmail = email.trim().toLowerCase();
-    const user = await authRepository.getUserByEmail(normalizedEmail);
+    const user = await authRepository.getUserWithTenantByEmail(normalizedEmail);
     if (!user) {
-      throw new Error('No se encontró ninguna cuenta asociada a este correo electrónico.');
+      throw new Error("No se encontró ninguna cuenta asociada a este correo electrónico.");
     }
 
-    const code = Math.floor(100000 + Math.random() * 900000).toString();
+    if (!user.isVerified) {
+      throw new ForbiddenError(
+        "Debes verificar tu correo electrónico antes de restablecer tu contraseña."
+      );
+    }
+
+    if (user.role !== "superAdmin" && user.tenant?.status === "suspended") {
+      throw new ForbiddenError(
+        "Tu tienda se encuentra suspendida temporalmente. Comunícate con soporte."
+      );
+    }
+
+    const code = crypto.randomInt(100000, 1000000).toString();
     const hashedCode = await bcrypt.hash(code, 10);
 
     const deadLine = new Date();
     deadLine.setHours(deadLine.getHours() + 1);
 
+    await authRepository.deleteUserCodesByType(user.userId, CodeType.reset);
     await authRepository.createCode({
       userId: user.userId,
       code: hashedCode,
-      type: 'reset',
-      deadLine: deadLine
+      type: CodeType.reset,
+      deadLine,
     });
 
     await emailService.sendPasswordResetCode(normalizedEmail, code);
 
-    return { success: true, message: 'Código enviado al correo' };
+    return { success: true, message: "Código enviado al correo." };
   },
 
   async verifyResetCode(email: string, code: string) {
     const normalizedEmail = email.trim().toLowerCase();
     const user = await authRepository.getUserByEmail(normalizedEmail);
-    if (!user) throw new Error('Usuario no encontrado');
+    if (!user) {
+      throw new Error("El código ingresado es incorrecto o ha expirado.");
+    }
 
-    const latestCode = await authRepository.getLatestCodeByUserId(user.userId, 'reset');
+    if (!user.isVerified) {
+      throw new ForbiddenError(
+        "Debes verificar tu correo electrónico antes de restablecer tu contraseña."
+      );
+    }
 
-    if (!latestCode) throw new Error('No se encontró un código de recuperación');
+    const latestCode = await authRepository.getLatestCodeByUserId(user.userId, CodeType.reset);
 
-    const now = new Date();
-    const dbDeadline = new Date(latestCode.deadLine);
+    if (!latestCode) {
+      throw new Error("No se encontró un código de recuperación activo.");
+    }
 
-    if (now > dbDeadline) {
-      throw new Error('El código ha expirado');
+    if (new Date() > new Date(latestCode.deadLine)) {
+      throw new Error("El código ha expirado. Solicita uno nuevo.");
     }
 
     const isValid = await bcrypt.compare(code, latestCode.code);
-    if (!isValid) throw new Error('El código ingresado es incorrecto o ha expirado. Por favor, solicita uno nuevo.');
+    if (!isValid) {
+      throw new Error("El código ingresado es incorrecto.");
+    }
 
     return { success: true, userId: user.userId };
   },
 
-  async resetPassword(email: string, newPassword: string) {
+  async resetPassword(email: string, code: string, newPassword: string) {
     const normalizedEmail = email.trim().toLowerCase();
-    const user = await authRepository.getUserByEmail(normalizedEmail);
-    if (!user) throw new Error('Usuario no encontrado');
+    const verified = await this.verifyResetCode(normalizedEmail, code);
 
     const hashedPassword = await bcrypt.hash(newPassword, 10);
-    await authRepository.updateUserPassword(user.userId, hashedPassword);
+    await authRepository.updateUserPassword(verified.userId, hashedPassword);
+    await authRepository.deleteUserCodesByType(verified.userId, CodeType.reset);
 
-    await authRepository.deleteUserCodes(user.userId);
-
-    return { success: true, message: 'Contraseña actualizada con éxito' };
+    return { success: true, message: "Contraseña actualizada con éxito." };
   }
 }
 

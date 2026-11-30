@@ -8,6 +8,7 @@ import {
   loginSchema,
   type LoginFormValues,
 } from "@/features/auth/schemas/auth.schemas";
+import { isClientOffline } from "@/shared/utils/network";
 
 export type LoginField = keyof LoginFormValues;
 
@@ -137,6 +138,14 @@ export default function useLogin() {
           }
         }
         dispatch({ type: "SET_FIELD_ERRORS", errors });
+        return;
+      }
+
+      if (isClientOffline()) {
+        dispatch({
+          type: "LOGIN_ERROR",
+          payload: "Sin conexión a internet. Verifica tu red e intenta de nuevo.",
+        });
         return;
       }
 

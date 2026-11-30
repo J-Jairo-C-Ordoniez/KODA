@@ -1,11 +1,16 @@
 import authService from "@/backend/crossCutting/auth/services/auth.service";
 import { apiResponse } from "@/backend/utils/apiResponse";
+import { AppError } from "@/backend/utils/appError";
+import { isDatabaseConnectionError } from "@/backend/utils/dbError";
 import {
   checkRateLimit,
   consumeRateLimit,
   resetRateLimit,
 } from "@/backend/utils/rateLimiter";
 import {
+  forgotPasswordRequestSchema,
+  forgotPasswordResetSchema,
+  forgotPasswordVerifySchema,
   resendVerificationSchema,
   verifyEmailSchema,
 } from "@/features/auth/schemas/auth.schemas";
@@ -30,17 +35,67 @@ const authController = {
     }
   },
 
-  async requestReset(data: { email: string }) {
+  async requestReset(data: unknown) {
+    const parsed = forgotPasswordRequestSchema.safeParse(data);
+    if (!parsed.success) {
+      return apiResponse.error(
+        parsed.error.issues[0]?.message || "Correo electrónico inválido.",
+        400,
+        { code: "VALIDATION_ERROR" }
+      );
+    }
+
+    const rateKey = `reset-request:${parsed.data.email}`;
+    const rateStatus = checkRateLimit(rateKey, EMAIL_RESEND_LIMIT);
+    if (!rateStatus.allowed) {
+      return apiResponse.error(
+        "Espera unos minutos antes de solicitar otro código de recuperación.",
+        429
+      );
+    }
+
     try {
-      const result = await authService.requestPasswordReset(data.email);
+      consumeRateLimit(rateKey, EMAIL_RESEND_LIMIT);
+      const result = await authService.requestPasswordReset(parsed.data.email);
       return apiResponse.success(result);
-    } catch (error: any) {
-      return apiResponse.error(error.message || 'Error al solicitar código', 400);
+    } catch (error: unknown) {
+      if (isDatabaseConnectionError(error)) {
+        const requestId = crypto.randomUUID();
+        console.warn("[DB_CONNECTION_UNAVAILABLE]", {
+          requestId,
+          context: "requestReset",
+          message: error instanceof Error ? error.message : String(error),
+        });
+        return apiResponse.error(
+          "No pudimos conectarnos con el servidor en este momento. Verifica tu conexión o intenta de nuevo.",
+          503,
+          { requestId }
+        );
+      }
+
+      if (error instanceof AppError) {
+        return apiResponse.error(error.message, error.status, {
+          code: error.code,
+        });
+      }
+
+      const message =
+        error instanceof Error ? error.message : "Error al solicitar código";
+      return apiResponse.error(message, 400);
     }
   },
 
-  async verifyCode(data: { email: string; code: string }) {
-    const rateKey = `reset-verify:${(data.email ?? "").trim().toLowerCase()}`;
+  async verifyCode(data: unknown) {
+    const parsed = forgotPasswordVerifySchema.safeParse(data);
+    if (!parsed.success) {
+      return apiResponse.error(
+        parsed.error.issues[0]?.message || "Datos de verificación inválidos.",
+        400,
+        { code: "VALIDATION_ERROR" }
+      );
+    }
+
+    const rateKey = `reset-verify:${parsed.data.email}`;
     const rateStatus = checkRateLimit(rateKey, RESET_VERIFY_LIMIT);
     if (!rateStatus.allowed) {
       return apiResponse.error(
@@ -50,21 +105,94 @@ const authController = {
     }
 
     try {
-      const result = await authService.verifyResetCode(data.email, data.code);
+      const result = await authService.verifyResetCode(
+        parsed.data.email,
+        parsed.data.code
+      );
       resetRateLimit(rateKey);
       return apiResponse.success(result);
-    } catch (error: any) {
+    } catch (error: unknown) {
+      if (isDatabaseConnectionError(error)) {
+        const requestId = crypto.randomUUID();
+        console.warn("[DB_CONNECTION_UNAVAILABLE]", {
+          requestId,
+          context: "verifyCode",
+          message: error instanceof Error ? error.message : String(error),
+        });
+        return apiResponse.error(
+          "No pudimos conectarnos con el servidor en este momento. Verifica tu conexión o intenta de nuevo.",
+          503,
+          { requestId }
+        );
+      }
+
+      if (error instanceof AppError) {
+        return apiResponse.error(error.message, error.status, {
+          code: error.code,
+        });
+      }
+
       consumeRateLimit(rateKey, RESET_VERIFY_LIMIT);
-      return apiResponse.error(error.message || 'Error al verificar código', 400);
+      const message =
+        error instanceof Error ? error.message : "Error al verificar código";
+      return apiResponse.error(message, 400);
     }
   },
 
-  async resetPassword(data: { email: string; password: string }) {
+  async resetPassword(data: unknown) {
+    const parsed = forgotPasswordResetSchema.safeParse(data);
+    if (!parsed.success) {
+      return apiResponse.error(
+        parsed.error.issues[0]?.message || "Datos inválidos para restablecer la contraseña.",
+        400,
+        { code: "VALIDATION_ERROR" }
+      );
+    }
+
+    const rateKey = `reset-submit:${parsed.data.email}`;
+    const rateStatus = checkRateLimit(rateKey, RESET_VERIFY_LIMIT);
+    if (!rateStatus.allowed) {
+      return apiResponse.error(
+        "Demasiados intentos. Espera unos minutos antes de intentar de nuevo.",
+        429
+      );
+    }
+
     try {
-      const result = await authService.resetPassword(data.email, data.password);
+      const result = await authService.resetPassword(
+        parsed.data.email,
+        parsed.data.code,
+        parsed.data.password
+      );
+      resetRateLimit(rateKey);
       return apiResponse.success(result);
-    } catch (error: any) {
-      return apiResponse.error(error.message || 'Error al restablecer contraseña', 400);
+    } catch (error: unknown) {
+      if (isDatabaseConnectionError(error)) {
+        const requestId = crypto.randomUUID();
+        console.warn("[DB_CONNECTION_UNAVAILABLE]", {
+          requestId,
+          context: "resetPassword",
+          message: error instanceof Error ? error.message : String(error),
+        });
+        return apiResponse.error(
+          "No pudimos conectarnos con el servidor en este momento. Verifica tu conexión o intenta de nuevo.",
+          503,
+          { requestId }
+        );
+      }
+
+      if (error instanceof AppError) {
+        return apiResponse.error(error.message, error.status, {
+          code: error.code,
+        });
+      }
+
+      consumeRateLimit(rateKey, RESET_VERIFY_LIMIT);
+      const message =
+        error instanceof Error
+          ? error.message
+          : "Error al restablecer contraseña";
+      return apiResponse.error(message, 400);
     }
   },
 
@@ -94,6 +222,20 @@ const authController = {
       resetRateLimit(rateKey);
       return apiResponse.success(result);
     } catch (error: unknown) {
+      if (isDatabaseConnectionError(error)) {
+        const requestId = crypto.randomUUID();
+        console.warn("[DB_CONNECTION_UNAVAILABLE]", {
+          requestId,
+          context: "verifyEmail",
+          message: error instanceof Error ? error.message : String(error),
+        });
+        return apiResponse.error(
+          "No pudimos conectarnos con el servidor en este momento. Verifica tu conexión o intenta de nuevo.",
+          503,
+          { requestId }
+        );
+      }
+
       consumeRateLimit(rateKey, RESET_VERIFY_LIMIT);
       const message =
         error instanceof Error ? error.message : "No pudimos verificar el código.";
@@ -124,6 +266,20 @@ const authController = {
       const result = await authService.resendVerificationCode(parsed.data.email);
       return apiResponse.success(result);
     } catch (error: unknown) {
+      if (isDatabaseConnectionError(error)) {
+        const requestId = crypto.randomUUID();
+        console.warn("[DB_CONNECTION_UNAVAILABLE]", {
+          requestId,
+          context: "resendVerification",
+          message: error instanceof Error ? error.message : String(error),
+        });
+        return apiResponse.error(
+          "No pudimos conectarnos con el servidor en este momento. Verifica tu conexión o intenta de nuevo.",
+          503,
+          { requestId }
+        );
+      }
+
       const message =
         error instanceof Error ? error.message : "No pudimos reenviar el código.";
       return apiResponse.error(message, 400);

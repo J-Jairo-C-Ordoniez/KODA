@@ -1,10 +1,17 @@
-import { NextRequest, NextResponse } from 'next/server';
-import authController from '@/backend/crossCutting/auth/controllers/auth.controller';
-import { secureHeaders } from '@/backend/utils/routeGuard';
+import { NextRequest, NextResponse } from "next/server";
+import authController from "@/backend/crossCutting/auth/controllers/auth.controller";
+import { apiResponse } from "@/backend/utils/apiResponse";
 
 // ─── POST /api/auth/forgotPassword/verify — Public: verify reset code ─────────
 export async function POST(req: NextRequest): Promise<NextResponse> {
-  const data = await req.json();
-  const result = await authController.verifyCode(data);
-  return secureHeaders(result as NextResponse);
+  let data: unknown;
+  try {
+    data = await req.json();
+  } catch {
+    return apiResponse.error("Cuerpo de la solicitud inválido.", 400, {
+      code: "INVALID_JSON",
+    });
+  }
+
+  return authController.verifyCode(data);
 }

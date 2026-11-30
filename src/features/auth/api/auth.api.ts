@@ -1,8 +1,12 @@
 import type {
+  ForgotPasswordRequestValues,
+  ForgotPasswordResetValues,
+  ForgotPasswordVerifyValues,
   RegisterFormValues,
   ResendVerificationValues,
   VerifyEmailFormValues,
 } from "@/features/auth/schemas/auth.schemas";
+import { ensureOnline } from "@/shared/utils/network";
 
 export type ApiAuthResponse<T = unknown> =
   | { success: true; data: T }
@@ -26,6 +30,8 @@ async function postAuthJson<TResponse>(
   }
 ): Promise<TResponse> {
   let response: Response;
+
+  ensureOnline();
 
   try {
     response = await fetch(url, {
@@ -94,6 +100,49 @@ export async function resendVerificationApi(values: ResendVerificationValues) {
         "No pudimos conectarnos para reenviar el código. Intenta de nuevo.",
       parse: "No pudimos procesar la respuesta del reenvío.",
       fallback: "No pudimos reenviar el código de verificación.",
+    }
+  );
+}
+
+export async function requestPasswordResetApi(
+  values: ForgotPasswordRequestValues
+) {
+  return postAuthJson<{ success: boolean; message: string }>(
+    "/api/auth/forgotPassword/request",
+    values,
+    {
+      network:
+        "No pudimos conectarnos para enviar el código. Intenta de nuevo.",
+      parse: "No pudimos procesar la respuesta de recuperación.",
+      fallback: "No pudimos enviar el código de recuperación.",
+    }
+  );
+}
+
+export async function verifyPasswordResetCodeApi(
+  values: ForgotPasswordVerifyValues
+) {
+  return postAuthJson<{ success: boolean }>(
+    "/api/auth/forgotPassword/verify",
+    values,
+    {
+      network:
+        "No pudimos conectarnos para verificar el código. Intenta de nuevo.",
+      parse: "No pudimos procesar la respuesta de verificación.",
+      fallback: "No pudimos verificar el código ingresado.",
+    }
+  );
+}
+
+export async function resetPasswordApi(values: ForgotPasswordResetValues) {
+  return postAuthJson<{ success: boolean; message: string }>(
+    "/api/auth/forgotPassword/reset",
+    values,
+    {
+      network:
+        "No pudimos conectarnos para restablecer la contraseña. Intenta de nuevo.",
+      parse: "No pudimos procesar la respuesta de restablecimiento.",
+      fallback: "No pudimos actualizar tu contraseña.",
     }
   );
 }

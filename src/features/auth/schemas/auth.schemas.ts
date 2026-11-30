@@ -95,3 +95,36 @@ export const resendVerificationSchema = z.object({
 });
 
 export type ResendVerificationValues = z.infer<typeof resendVerificationSchema>;
+
+export const forgotPasswordRequestSchema = z.object({
+  email: emailSchema,
+});
+
+export type ForgotPasswordRequestValues = z.infer<
+  typeof forgotPasswordRequestSchema
+>;
+
+export const forgotPasswordVerifySchema = z.object({
+  email: emailSchema,
+  code: z
+    .string()
+    .trim()
+    .regex(/^\d{6}$/, "Ingresa el código de 6 dígitos."),
+});
+
+export type ForgotPasswordVerifyValues = z.infer<
+  typeof forgotPasswordVerifySchema
+>;
+
+export const forgotPasswordResetSchema = z.object({
+  email: emailSchema,
+  code: z
+    .string()
+    .trim()
+    .regex(/^\d{6}$/, "El código de verificación es obligatorio."),
+  password: passwordSchema,
+});
+
+export type ForgotPasswordResetValues = z.infer<
+  typeof forgotPasswordResetSchema
+>;

@@ -1,6 +1,7 @@
 import tenantService from "../services/tenant.service";
 import { apiResponse } from "@/backend/utils/apiResponse";
 import { AppError } from "@/backend/utils/appError";
+import { isDatabaseConnectionError } from "@/backend/utils/dbError";
 import {
   normalizeColombianWhatsApp,
   registerSchema,
@@ -39,6 +40,19 @@ const tenantController = {
       }
 
       const requestId = crypto.randomUUID();
+      if (isDatabaseConnectionError(error)) {
+        console.warn("[DB_CONNECTION_UNAVAILABLE]", {
+          requestId,
+          context: "registerBusiness",
+          message: error instanceof Error ? error.message : String(error),
+        });
+        return apiResponse.error(
+          "No pudimos conectarnos con el servidor en este momento. Verifica tu conexión o intenta de nuevo.",
+          503,
+          { requestId }
+        );
+      }
+
       console.error("[REGISTER_BUSINESS_ERROR]", { requestId, error });
       return apiResponse.error(
         "Ocurrió un error inesperado al registrar el negocio.",

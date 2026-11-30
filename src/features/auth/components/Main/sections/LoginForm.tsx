@@ -84,9 +84,17 @@ export default function LoginForm() {
         </div>
 
         <div className="space-y-2">
-          <label htmlFor="password" className={labelClass}>
-            Contraseña
-          </label>
+          <div className="flex items-center justify-between gap-2">
+            <label htmlFor="password" className={labelClass}>
+              Contraseña
+            </label>
+            <Link
+              href="/auth/forgot-password"
+              className="rounded-sm text-sm font-medium text-[#4c83df] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4c83df] sm:text-base"
+            >
+              ¿Olvidaste tu contraseña?
+            </Link>
+          </div>
 
           <div className="group relative">
             <LockKeyIcon className={iconClass} size={22} aria-hidden="true" />

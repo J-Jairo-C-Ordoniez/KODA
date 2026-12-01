@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getToken } from "next-auth/jwt";
+import { getDashboardHomeByRole } from "@/lib/dashboardRoutes";
 
 const TENANT_API_REGEX = /^\/api\/([^/]+)\/(sales|customers|employees|settings|catalog|variants)/;
 const DASHBOARD_API_REGEX = /^\/api\/dashboard/;
@@ -31,19 +32,6 @@ function forbidden(message = "Acceso denegado"): NextResponse {
     { status: 403 }
   );
   return applySecurityHeaders(res);
-}
-
-function getDashboardHomeByRole(role: string | undefined): string {
-  switch (role) {
-    case "superAdmin":
-      return "/dashboard/admin/metrics";
-    case "admin":
-      return "/dashboard/business";
-    case "employee":
-      return "/dashboard/employee/sales";
-    default:
-      return "/";
-  }
 }
 
 export async function proxy(req: NextRequest) {

@@ -1,9 +1,14 @@
-import Loader from "@/shared/components/Loader";
+import { getServerSession } from "next-auth/next";
+import { redirect } from "next/navigation";
 
-export default function DashboardCheckpoint() {
-  return (
-    <div className="h-screen w-full flex items-center justify-center bg-background">
-      <Loader />
-    </div>
-  );
+import { authOptions } from "@/lib/auth";
+import { getDashboardHomeByRole } from "@/lib/dashboardRoutes";
+
+export default async function DashboardPage() {
+  const session = await getServerSession(authOptions);
+  if (!session) {
+    redirect("/auth/login");
+  }
+
+  redirect(getDashboardHomeByRole(session.user.role));
 }

@@ -189,7 +189,7 @@ export default function useLogin() {
         }
 
         dispatch({ type: "LOGIN_SUCCESS" });
-        router.push("/dashboard");
+        router.replace("/dashboard");
         router.refresh();
       } catch {
         dispatch({

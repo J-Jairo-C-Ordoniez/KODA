@@ -2,6 +2,7 @@ import { getServerSession } from "next-auth/next";
 import { redirect } from "next/navigation";
 
 import { authOptions } from "@/lib/auth";
+import { getDashboardHomeByRole } from "@/lib/dashboardRoutes";
 import Sidebar from "@/features/dashboard/business/components/sidebar/Sidebar";
 import TabBar from "@/features/dashboard/business/components/sidebar/TabBar";
 import MobileUserMenu from "@/features/dashboard/business/components/sidebar/MobileUserMenu";
@@ -14,7 +15,7 @@ export default async function BusinessDashboardLayout({ children }: { children: 
   }
 
   if (session.user.role !== "admin") {
-    redirect("/dashboard");
+    redirect(getDashboardHomeByRole(session.user.role));
   }
 
   return (

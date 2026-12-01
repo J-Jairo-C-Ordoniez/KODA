@@ -126,7 +126,7 @@ export default function useVerifyEmail() {
 
           if (loginResult && !loginResult.error && loginResult.ok) {
             setSuccessMessage("¡Correo verificado! Entrando a tu tienda...");
-            router.push("/dashboard");
+            router.replace("/dashboard");
             router.refresh();
             return;
           }

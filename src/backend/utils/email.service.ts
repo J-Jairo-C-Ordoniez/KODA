@@ -162,8 +162,8 @@ export const emailService = {
     }
 
     try {
-      await transporter.sendMail({
-        from: `"KODA" <${process.env.SMTP_USER}>`,
+      await getTransporter().sendMail({
+        from: `"KODA" <${process.env.SMTP_USER?.trim()}>`,
         to,
         subject: "Código de recuperación de contraseña · KODA",
         text: `Tu código de recuperación es: ${code}. Este código expirará en 1 hora.`,

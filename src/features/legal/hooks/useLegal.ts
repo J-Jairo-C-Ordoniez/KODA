@@ -1,5 +1,5 @@
-import { useReducer, useEffect } from "react";
-import fetchPolicyApi, { Policy } from "@/features/legal/api/legal.api";
+import { useEffect, useReducer } from "react";
+import fetchPolicyApi, { LegalDocumentKey, Policy } from "@/features/legal/api/legal.api";
 
 type State = {
   policy: Policy | null;
@@ -25,7 +25,7 @@ function reducer(state: State, action: Action): State {
   }
 }
 
-export default function useLegal(title: string) {
+export default function useLegal(documentKey: LegalDocumentKey) {
   const [state, dispatch] = useReducer(reducer, {
     policy: null,
     isLoading: true,
@@ -33,20 +33,34 @@ export default function useLegal(title: string) {
   });
 
   useEffect(() => {
+    let isCancelled = false;
+
     const loadPolicy = async () => {
-      if (!title) return;
+      if (!documentKey) return;
 
       dispatch({ type: "FETCH_START" });
       try {
-        const data = await fetchPolicyApi(title);
-        dispatch({ type: "FETCH_SUCCESS", payload: data });
-      } catch (err: any) {
-        dispatch({ type: "FETCH_ERROR", payload: err.message });
+        const data = await fetchPolicyApi(documentKey);
+        if (!isCancelled) {
+          dispatch({ type: "FETCH_SUCCESS", payload: data });
+        }
+      } catch (err: unknown) {
+        if (!isCancelled) {
+          const message =
+            err instanceof Error
+              ? err.message
+              : "No pudimos cargar este documento legal en este momento.";
+          dispatch({ type: "FETCH_ERROR", payload: message });
+        }
       }
     };
 
     loadPolicy();
-  }, [title]);
+
+    return () => {
+      isCancelled = true;
+    };
+  }, [documentKey]);
 
   return state;
 }

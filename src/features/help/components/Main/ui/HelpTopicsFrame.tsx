@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import Link from "next/link";
 import { useRef, useState } from "react";
 import { useGSAP } from "@gsap/react";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
@@ -194,13 +195,13 @@ export default function HelpTopicsFrame() {
                 {topic.summary}
               </p>
 
-              <a
+              <Link
                 href={buildSupportMailto(topic.emailSubject)}
                 className="mt-2 inline-flex items-center gap-1 text-lg font-normal leading-relaxed text-blue-600 transition-colors hover:text-blue-800 hover:underline hover:underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-4 sm:mt-3 sm:text-xl md:text-2xl"
               >
                 {topic.actionLabel}
                 <span aria-hidden="true">›</span>
-              </a>
+              </Link>
             </div>
           );
         })}

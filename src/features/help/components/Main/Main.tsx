@@ -84,7 +84,6 @@ export default function Main() {
 
   return (
     <main className="overflow-x-hidden bg-background text-primary">
-      {/* ── 1. Primer viewport: Hero centrado con contacto directo ───────── */}
       <section
         ref={heroRef}
         aria-labelledby="support-heading"
@@ -119,14 +118,11 @@ export default function Main() {
         </div>
       </section>
 
-      {/* ── 2. Áreas de ayuda (clon de ProblemCardsFrame) ─────────────────── */}
       <HelpTopicsFrame />
-
-      {/* ── 3. Acompañamiento y tarjetas visuales (estilo Onboarding) ─────── */}
       <section
         ref={onboardingRef}
         aria-labelledby="onboarding-support-heading"
-        className="mx-auto flex min-h-svh w-full max-w-[84rem] flex-col justify-center px-4 py-16 sm:px-8 sm:py-24 lg:px-10"
+        className="mx-auto flex min-h-svh w-full max-w-336 flex-col justify-center px-4 py-16 sm:px-8 sm:py-24 lg:px-10"
       >
         <header className="max-w-3xl">
           <h2

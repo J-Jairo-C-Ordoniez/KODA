@@ -1,4 +1,5 @@
 import { EnvelopeSimpleIcon } from "@phosphor-icons/react";
+import Link from "next/link";
 import {
   buildSupportMailto,
   SUPPORT_EMAIL,
@@ -24,12 +25,12 @@ export default function ContactCard() {
 
       <p className="mx-auto mt-3 max-w-2xl text-pretty text-lg font-normal leading-relaxed text-primary/75 sm:text-xl">
         Cuando nos escribas a{" "}
-        <a
+        <Link
           href={mailtoHref}
           className="font-medium text-primary underline decoration-primary/35 underline-offset-4 transition-colors hover:decoration-primary"
         >
           {SUPPORT_EMAIL}
-        </a>
+        </Link>
         , incluye el nombre de tu tienda, el correo con el que ingresas y una breve
         descripción o captura de lo ocurrido. Respondemos en menos de 24 horas hábiles.
       </p>

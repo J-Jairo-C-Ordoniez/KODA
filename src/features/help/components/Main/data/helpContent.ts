@@ -1,4 +1,4 @@
-export const SUPPORT_EMAIL = "cordobaojhonjairo21@gmail.com";
+export const SUPPORT_EMAIL = process.env.SMTP_USER;
 
 export function buildSupportMailto(subject: string, body?: string): string {
   const queryParts = [`subject=${encodeURIComponent(subject)}`];

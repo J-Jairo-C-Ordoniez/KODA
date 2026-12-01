@@ -44,9 +44,9 @@ export default function HelpCard({
 
   if (isExternal) {
     return (
-      <a href={href} className={cardClasses}>
+      <Link href={href} className={cardClasses}>
         {content}
-      </a>
+      </Link>
     );
   }
 

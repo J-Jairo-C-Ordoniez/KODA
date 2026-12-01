@@ -4,7 +4,7 @@ export default function Header() {
   return (
     <header
       aria-label="Navegación de Koda"
-      className="fixed inset-x-0 top-0 z-[1001] h-[52px] border-b border-primary/10 bg-background/92 px-4 backdrop-blur-xl sm:px-6 lg:bottom-auto max-lg:top-auto max-lg:bottom-0 max-lg:h-[calc(52px+env(safe-area-inset-bottom))] max-lg:border-t max-lg:border-b-0 max-lg:pb-[env(safe-area-inset-bottom)]"
+      className="fixed inset-x-0 top-0 z-1001 h-13 border-b border-primary/10 bg-background/92 px-4 backdrop-blur-xl sm:px-6 lg:bottom-auto max-lg:top-auto max-lg:bottom-0 max-lg:h-[calc(52px+env(safe-area-inset-bottom))] max-lg:border-t max-lg:border-b-0 max-lg:pb-[env(safe-area-inset-bottom)]"
     >
       <div className="mx-auto flex h-full w-full max-w-6xl items-center justify-between">
         <Link

@@ -8,9 +8,7 @@ const linkColumns: { title: string; ariaLabel: string; links: FooterLink[] }[] =
     title: "Navegación",
     ariaLabel: "Navegación del pie de página",
     links: [
-      { name: "Inicio", href: "/" },
-      { name: "Iniciar sesión", href: "/auth/login" },
-      { name: "Registrar negocio", href: "/auth/register" },
+      { name: "Inicio", href: "/" }
     ],
   },
   {

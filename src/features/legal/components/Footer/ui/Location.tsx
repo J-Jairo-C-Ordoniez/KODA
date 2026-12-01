@@ -1,11 +1,13 @@
 export default function Location() {
-    return (
-        <article>
-            <h4 className="font-medium leading-[1.1] tracking-tight text-md text-primary mb-6">Ubicación</h4>
-            <address className="not-italic space-y-1">
-                <p className="text-base font-normal leading-relaxed text-foreground/80">La Unión, Nariño</p>
-                <p className="text-base font-normal leading-relaxed text-foreground/80">Colombia</p>
-            </address>
-        </article>
-    );
+  return (
+    <div>
+      <h2 className="mb-4 text-sm font-semibold tracking-tight text-primary">
+        Ubicación
+      </h2>
+      <address className="not-italic space-y-1 text-sm font-normal leading-relaxed text-foreground/70 sm:text-base">
+        <p>La Unión, Nariño</p>
+        <p>Colombia</p>
+      </address>
+    </div>
+  );
 }

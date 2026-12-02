@@ -34,7 +34,7 @@ export default function ForgotPasswordForm() {
     confirmPassword,
     setConfirmPassword,
     error,
-    needsEmailVerification,
+    infoMessage,
     loading,
     resending,
     cooldown,
@@ -166,7 +166,8 @@ export default function ForgotPasswordForm() {
               />
             </div>
             <p className="text-sm leading-relaxed text-foreground/65 sm:text-base">
-              Enviamos un código a <span className="font-medium text-primary">{email}</span>.
+              {infoMessage ||
+                "Si existe una cuenta asociada a este correo, recibirás instrucciones para recuperar tu contraseña."}
             </p>
           </div>
         )}
@@ -249,16 +250,6 @@ export default function ForgotPasswordForm() {
             />
             <span>{error}</span>
           </p>
-          {needsEmailVerification && (
-            <p className="text-sm sm:text-base">
-              <Link
-                href={`/auth/verify-email?email=${encodeURIComponent(email)}`}
-                className="font-medium text-[#4c83df] hover:underline"
-              >
-                Verificar mi correo ahora
-              </Link>
-            </p>
-          )}
         </div>
       )}
 

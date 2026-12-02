@@ -24,7 +24,7 @@ export function useForgotPassword() {
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
-  const [needsEmailVerification, setNeedsEmailVerification] = useState(false);
+  const [infoMessage, setInfoMessage] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [resending, setResending] = useState(false);
   const [cooldown, setCooldown] = useState(0);
@@ -45,16 +45,12 @@ export function useForgotPassword() {
   const runRequest = useCallback(async (callback: () => Promise<void>) => {
     setLoading(true);
     setError(null);
-    setNeedsEmailVerification(false);
     try {
       await callback();
     } catch (err: unknown) {
       const message =
         err instanceof Error ? err.message : "Ocurrió un error inesperado.";
       setError(message);
-      if (message.toLowerCase().includes("verificar tu correo")) {
-        setNeedsEmailVerification(true);
-      }
     } finally {
       setLoading(false);
     }
@@ -72,8 +68,9 @@ export function useForgotPassword() {
       }
 
       return runRequest(async () => {
-        await requestPasswordResetApi(parsed.data);
+        const res = await requestPasswordResetApi(parsed.data);
         setEmail(parsed.data.email);
+        setInfoMessage(res.message);
         setCooldown(RESEND_COOLDOWN_SECONDS);
         setStep("CODE");
       });
@@ -93,7 +90,8 @@ export function useForgotPassword() {
     setResending(true);
     setError(null);
     try {
-      await requestPasswordResetApi(parsed.data);
+      const res = await requestPasswordResetApi(parsed.data);
+      setInfoMessage(res.message);
       setCooldown(RESEND_COOLDOWN_SECONDS);
     } catch (err: unknown) {
       setError(
@@ -170,7 +168,7 @@ export function useForgotPassword() {
     confirmPassword,
     setConfirmPassword,
     error,
-    needsEmailVerification,
+    infoMessage,
     loading,
     resending,
     cooldown,

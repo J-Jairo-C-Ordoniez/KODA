@@ -6,6 +6,10 @@ import { emailService } from "@/backend/utils/email.service";
 import { ForbiddenError } from "@/backend/utils/appError";
 
 const VERIFY_CODE_TTL_MS = 15 * 60 * 1000;
+const PASSWORD_RESET_REQUEST_MESSAGE =
+  "Si existe una cuenta asociada a este correo, recibirás instrucciones para recuperar tu contraseña.";
+const INVALID_RESET_CODE_MESSAGE =
+  "El código ingresado es incorrecto o ha expirado.";
 
 const authService = {
   async registerUser(email: string, password: string, name: string, role: string) {
@@ -113,20 +117,13 @@ const authService = {
   async requestPasswordReset(email: string) {
     const normalizedEmail = email.trim().toLowerCase();
     const user = await authRepository.getUserWithTenantByEmail(normalizedEmail);
-    if (!user) {
-      throw new Error("No se encontró ninguna cuenta asociada a este correo electrónico.");
-    }
 
-    if (!user.isVerified) {
-      throw new ForbiddenError(
-        "Debes verificar tu correo electrónico antes de restablecer tu contraseña."
-      );
-    }
-
-    if (user.role !== "superAdmin" && user.tenant?.status === "suspended") {
-      throw new ForbiddenError(
-        "Tu tienda se encuentra suspendida temporalmente. Comunícate con soporte."
-      );
+    if (
+      !user ||
+      !user.isVerified ||
+      (user.role !== "superAdmin" && user.tenant?.status === "suspended")
+    ) {
+      return { success: true, message: PASSWORD_RESET_REQUEST_MESSAGE };
     }
 
     const code = crypto.randomInt(100000, 1000000).toString();
@@ -145,35 +142,24 @@ const authService = {
 
     await emailService.sendPasswordResetCode(normalizedEmail, code);
 
-    return { success: true, message: "Código enviado al correo." };
+    return { success: true, message: PASSWORD_RESET_REQUEST_MESSAGE };
   },
 
   async verifyResetCode(email: string, code: string) {
     const normalizedEmail = email.trim().toLowerCase();
     const user = await authRepository.getUserByEmail(normalizedEmail);
-    if (!user) {
-      throw new Error("El código ingresado es incorrecto o ha expirado.");
-    }
-
-    if (!user.isVerified) {
-      throw new ForbiddenError(
-        "Debes verificar tu correo electrónico antes de restablecer tu contraseña."
-      );
+    if (!user || !user.isVerified) {
+      throw new Error(INVALID_RESET_CODE_MESSAGE);
     }
 
     const latestCode = await authRepository.getLatestCodeByUserId(user.userId, CodeType.reset);
-
-    if (!latestCode) {
-      throw new Error("No se encontró un código de recuperación activo.");
-    }
-
-    if (new Date() > new Date(latestCode.deadLine)) {
-      throw new Error("El código ha expirado. Solicita uno nuevo.");
+    if (!latestCode || new Date() > new Date(latestCode.deadLine)) {
+      throw new Error(INVALID_RESET_CODE_MESSAGE);
     }
 
     const isValid = await bcrypt.compare(code, latestCode.code);
     if (!isValid) {
-      throw new Error("El código ingresado es incorrecto.");
+      throw new Error(INVALID_RESET_CODE_MESSAGE);
     }
 
     return { success: true, userId: user.userId };

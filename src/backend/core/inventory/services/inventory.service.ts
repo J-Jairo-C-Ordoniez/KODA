@@ -32,30 +32,25 @@ const inventoryService = {
 
   async getInventoryDashboardStats(tenantId: string) {
     const [
-      totalPhysicalItems,
-      totalInvestedCapital,
-      criticalStockItems,
+      metrics,
+      topCategories,
       topSales,
       stagnantItems,
-      outOfStockItems
+      outOfStockItems,
     ] = await Promise.all([
-      inventoryRepository.getTotalStock(tenantId),
-      inventoryRepository.getInvestedCapital(tenantId),
-      inventoryRepository.getCriticalStockCount(tenantId),
+      inventoryRepository.getInventoryMetrics(tenantId),
+      inventoryRepository.getTopCategories(tenantId),
       inventoryRepository.getTopSales(tenantId),
       inventoryRepository.getStagnantItems(tenantId),
-      inventoryRepository.getOutOfStockItems(tenantId)
+      inventoryRepository.getOutOfStockItems(tenantId),
     ]);
 
     return {
-      metrics: {
-        totalPhysicalItems,
-        totalInvestedCapital,
-        criticalStockItems
-      },
+      metrics,
+      topCategories,
       topSales,
       stagnantItems,
-      outOfStockItems
+      outOfStockItems,
     };
   },
 
@@ -65,7 +60,11 @@ const inventoryService = {
 
   async getZeroStockCount(tenantId: string) {
     return inventoryRepository.getZeroStockCount(tenantId);
-  }
+  },
+
+  async getLowAndZeroStockCounts(tenantId: string) {
+    return inventoryRepository.getLowAndZeroStockCounts(tenantId);
+  },
 };
 
 export default inventoryService;

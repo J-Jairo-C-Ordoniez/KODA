@@ -70,7 +70,7 @@ export default function Customers() {
     <div
       onTouchStart={handleTouchStart}
       onTouchEnd={handleTouchEnd}
-      className="flex w-full bg-background relative min-h-screen"
+      className="flex w-full bg-background relative min-h-screen lg:min-h-full"
     >
       <Toaster toasts={toasts} removeToast={removeToast} />
 
@@ -100,7 +100,7 @@ export default function Customers() {
       {/* Sidebar toggle button (Right) */}
       <button
         onClick={() => setIsSidebarOpen(!isSidebarOpen)}
-        className="fixed top-6 right-4 lg:right-6 z-[110] flex h-10 w-10 items-center justify-center rounded-xl border border-transparent bg-background text-primary shadow-sm transition-all duration-200 hover:border-primary/10 hover:bg-primary/5 hover:shadow-sm active:scale-95 cursor-pointer md:bg-transparent md:shadow-none"
+        className="fixed top-4 right-4 md:top-6 lg:top-24 lg:right-6 z-[110] flex h-10 w-10 items-center justify-center rounded-xl border border-transparent bg-background text-primary shadow-sm transition-all duration-200 hover:border-primary/10 hover:bg-primary/5 hover:shadow-sm active:scale-95 cursor-pointer md:bg-transparent md:shadow-none"
         title={isSidebarOpen ? "Ocultar menú lateral" : "Mostrar menú lateral"}
         aria-label="Alternar menú lateral"
       >
@@ -120,7 +120,7 @@ export default function Customers() {
         className={`shrink-0 transition-all duration-300 border-l border-primary/10 bg-background 
           fixed inset-y-0 right-0 z-50 w-65
           ${isSidebarOpen ? 'translate-x-0' : 'translate-x-full'}
-          md:sticky md:top-0 md:h-screen md:translate-x-0
+          md:sticky md:top-0 md:h-screen lg:h-[calc(100vh-5rem)] md:translate-x-0
           ${isSidebarOpen ? 'md:w-80 md:opacity-100' : 'md:w-0 md:opacity-0 md:overflow-hidden md:border-l-0'}
         `}
       >

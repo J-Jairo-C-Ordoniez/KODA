@@ -93,6 +93,7 @@ model User {
   createdAt  DateTime @default(now())
   updatedAt  DateTime @updatedAt
   codes      Code[]
+  payments   Payment[]
   sales      Sale[]
   tenant     Tenant?  @relation(fields: [tenantId], references: [tenantId])
 
@@ -211,15 +212,18 @@ model Payment {
   paymentId     String        @id @unique @default(cuid())
   tenantId      String
   customerId    String
+  userId        String?
   amount        Decimal       @db.Decimal(10, 2)
   paymentMethod PaymentMethod
   note          String?       @db.VarChar(255)
   createdAt     DateTime      @default(now())
   customer      Customer      @relation(fields: [customerId], references: [customerId])
   tenant        Tenant        @relation(fields: [tenantId], references: [tenantId])
+  user          User?         @relation(fields: [userId], references: [userId])
 
   @@index([tenantId, customerId])
   @@index([tenantId, createdAt])
+  @@index([tenantId, userId])
   @@map("payments")
 }
 

@@ -2,6 +2,8 @@ import prisma from '@/infrastructure/db/client';
 import { PaginationOptions } from '@/backend/core/sales/repositories/sales.repository';
 import { CreateCustomerDTO, UpdateCustomerDTO, CustomerPaymentDTO } from '../types';
 import { PaymentMethod } from '@prisma/client';
+import { getBogotaDayBounds } from '@/backend/utils/dateRange';
+import { OVERDUE_DEBT_DAYS } from '@/backend/core/inventory/constants';
 
 const customerRepository = {
   async getCustomersByTenant(tenantId: string, { page = 1, limit = 50 }: PaginationOptions = {}) {
@@ -52,6 +54,7 @@ const customerRepository = {
           data: {
             tenantId,
             customerId,
+            userId: data.userId ?? null,
             amount,
             paymentMethod: data.paymentMethod as PaymentMethod,
             note: data.note,
@@ -83,55 +86,66 @@ const customerRepository = {
 
     return {
       totalCustomersWithDebt: result._count.tenantId || 0,
-      totalDebt: result._sum.totalDebt || 0,
+      totalDebt: Number(result._sum.totalDebt || 0),
     };
   },
 
   async getTopDebtors(tenantId: string) {
-    const customers = await prisma.customer.findMany({
-      where: {
-        tenantId,
-        totalDebt: {
-          gt: 0,
-        },
-      },
-      select: {
-        customerId: true,
-        name: true,
-        phone: true,
-        totalDebt: true,
-        sales: {
-          orderBy: {
-            createdAt: 'desc',
-          },
-          take: 1,
-          select: {
-            createdAt: true,
-          },
-        },
-      },
-      orderBy: {
-        totalDebt: 'desc',
-      },
-      take: 5,
-    });
+    const cutoff = new Date(Date.now() - OVERDUE_DEBT_DAYS * 24 * 60 * 60 * 1000);
 
-    const today = new Date();
+    const rows = await prisma.$queryRaw<
+      Array<{
+        id: string;
+        name: string;
+        phone: string;
+        totalDebt: number;
+        lastDebtAt: Date;
+        lastPaymentAt: Date | null;
+      }>
+    >`
+      SELECT
+        c."customerId" AS "id",
+        c."name",
+        c."phone",
+        c."totalDebt"::float8 AS "totalDebt",
+        COALESCE(
+          (
+            SELECT MAX(s."createdAt")
+            FROM "sales" s
+            WHERE s."customerId" = c."customerId"
+              AND s."tenantId" = ${tenantId}
+              AND s."paymentMethod"::text = 'debt'
+          ),
+          c."createdAt"
+        ) AS "lastDebtAt",
+        (
+          SELECT MAX(p."createdAt")
+          FROM "payments" p
+          WHERE p."customerId" = c."customerId"
+            AND p."tenantId" = ${tenantId}
+        ) AS "lastPaymentAt"
+      FROM "customers" c
+      WHERE c."tenantId" = ${tenantId}
+        AND c."totalDebt" > 0
+      ORDER BY c."totalDebt" DESC
+      LIMIT 5
+    `;
 
-    return customers.map((customer) => {
-      const lastSale = customer.sales[0]?.createdAt;
+    const nowMs = Date.now();
 
-      const daysPending = lastSale
-        ? Math.floor((today.getTime() - lastSale.getTime()) / (1000 * 60 * 60 * 24))
-        : 0;
+    return rows.map((row) => {
+      const lastDebtAt = new Date(row.lastDebtAt);
+      const lastPaymentAt = row.lastPaymentAt ? new Date(row.lastPaymentAt) : null;
+      const daysPending = Math.max(0, Math.floor((nowMs - lastDebtAt.getTime()) / (1000 * 60 * 60 * 24)));
+      const isOverdue = lastDebtAt < cutoff && (!lastPaymentAt || lastPaymentAt < cutoff);
 
       return {
-        id: customer.customerId,
-        name: customer.name,
-        phone: customer.phone,
-        totalDebt: Number(customer.totalDebt),
+        id: row.id,
+        name: row.name,
+        phone: row.phone,
+        totalDebt: Number(row.totalDebt),
         daysPending,
-        isOverdue: daysPending > 30,
+        isOverdue,
       };
     });
   },
@@ -277,38 +291,65 @@ const customerRepository = {
   },
 
   async getSevereDebtsCount(tenantId: string): Promise<number> {
-    const thirtyDaysAgo = new Date();
-    thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
-    return prisma.customer.count({
-      where: {
-        tenantId,
-        totalDebt: { gt: 0 },
-        OR: [
-          { payments: { none: {} } },
-          { payments: { none: { createdAt: { gte: thirtyDaysAgo } } } },
-        ],
-      },
-    });
+    const cutoff = new Date(Date.now() - OVERDUE_DEBT_DAYS * 24 * 60 * 60 * 1000);
+    const rows = await prisma.$queryRaw<Array<{ count: number }>>`
+      SELECT COUNT(*)::int AS "count"
+      FROM "customers" c
+      WHERE c."tenantId" = ${tenantId}
+        AND c."totalDebt" > 0
+        AND COALESCE(
+          (
+            SELECT MAX(s."createdAt")
+            FROM "sales" s
+            WHERE s."customerId" = c."customerId"
+              AND s."tenantId" = ${tenantId}
+              AND s."paymentMethod"::text = 'debt'
+          ),
+          c."createdAt"
+        ) < ${cutoff}
+        AND NOT EXISTS (
+          SELECT 1
+          FROM "payments" p
+          WHERE p."customerId" = c."customerId"
+            AND p."tenantId" = ${tenantId}
+            AND p."createdAt" >= ${cutoff}
+        )
+    `;
+
+    return rows[0]?.count ?? 0;
   },
 
   async getPaymentsToday(tenantId: string) {
-    const startOfDay = new Date();
-    startOfDay.setHours(0, 0, 0, 0);
-    const endOfDay = new Date();
-    endOfDay.setHours(23, 59, 59, 999);
+    const { start, end } = getBogotaDayBounds();
+    return customerRepository.getPaymentsInPeriod(tenantId, start, end);
+  },
 
-    const result = await prisma.payment.aggregate({
-      where: {
-        tenantId,
-        createdAt: { gte: startOfDay, lte: endOfDay },
-      },
-      _sum: { amount: true },
-      _count: { paymentId: true },
-    });
+  async getPaymentsInPeriod(tenantId: string, start: Date, end: Date) {
+    const rows = await prisma.$queryRaw<
+      Array<{
+        totalRevenue: number;
+        totalPayments: number;
+        cashRevenue: number;
+        transferRevenue: number;
+      }>
+    >`
+      SELECT
+        COALESCE(SUM(p."amount"), 0)::float8 AS "totalRevenue",
+        COUNT(p."paymentId")::int AS "totalPayments",
+        COALESCE(SUM(CASE WHEN p."paymentMethod"::text = 'cash' THEN p."amount" ELSE 0 END), 0)::float8 AS "cashRevenue",
+        COALESCE(SUM(CASE WHEN p."paymentMethod"::text IN ('transfer', 'online') THEN p."amount" ELSE 0 END), 0)::float8 AS "transferRevenue"
+      FROM "payments" p
+      WHERE p."tenantId" = ${tenantId}
+        AND p."createdAt" >= ${start}
+        AND p."createdAt" <= ${end}
+    `;
 
+    const row = rows[0];
     return {
-      totalRevenue: Number(result._sum.amount ?? 0),
-      totalPayments: result._count.paymentId ?? 0,
+      totalRevenue: Number(row?.totalRevenue ?? 0),
+      totalPayments: Number(row?.totalPayments ?? 0),
+      cashRevenue: Number(row?.cashRevenue ?? 0),
+      transferRevenue: Number(row?.transferRevenue ?? 0),
     };
   },
 

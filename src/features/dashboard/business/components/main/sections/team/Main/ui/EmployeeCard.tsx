@@ -4,27 +4,17 @@ import {
   EnvelopeSimpleIcon,
   PencilSimpleIcon,
   TrashIcon,
-  UserCircleIcon,
 } from '@phosphor-icons/react';
 import type { Employee } from '@/features/dashboard/business/api/team.api';
 import { formatCurrency } from '@/lib/formatters';
 import Button from '@/shared/components/Button';
+import UserAvatar from '@/shared/components/UserAvatar';
 
 interface EmployeeCardProps {
   employee: Employee;
   onOpenDrawer: (employee: Employee) => void;
   onEdit: (employee: Employee) => void;
   onDelete: (employeeId: string) => void;
-}
-
-function getInitials(name: string) {
-  return name
-    .trim()
-    .split(/\s+/)
-    .slice(0, 2)
-    .map((n) => n[0])
-    .join('')
-    .toUpperCase();
 }
 
 export default function EmployeeCard({ employee, onOpenDrawer, onEdit, onDelete }: EmployeeCardProps) {
@@ -34,13 +24,12 @@ export default function EmployeeCard({ employee, onOpenDrawer, onEdit, onDelete 
     <article className="group flex min-h-75 flex-col rounded-3xl border border-primary/10 bg-background/80 p-5 shadow-sm transition-all duration-300 hover:-translate-y-0.5 hover:border-primary/20 hover:shadow-md sm:p-6 md:rounded-4xl">
       <header className="flex items-start justify-between gap-4">
         <div className="flex min-w-0 items-center gap-3">
-          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border text-sm font-bold border-primary/10 bg-primary/5 text-primary overflow-hidden">
-            {employee.avatar ? (
-              <img src={employee.avatar} alt={employee.name} className="h-full w-full object-cover" />
-            ) : (
-              getInitials(employee.name) || <UserCircleIcon size={24} weight="fill" />
-            )}
-          </div>
+          <UserAvatar
+            name={employee.email || employee.name}
+            src={employee.avatar}
+            size={44}
+            shape="squircle"
+          />
           <div className="min-w-0">
             <h3 className="truncate text-base font-bold leading-tight tracking-tight text-primary sm:text-lg">
               {employee.name}

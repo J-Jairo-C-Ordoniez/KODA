@@ -1,44 +1,70 @@
-import { useReducer, useEffect, useCallback, useState } from "react";
+import { useReducer, useEffect, useCallback, useRef } from 'react';
+import { useSession } from 'next-auth/react';
 import {
   fetchGeneralStatsApi,
   fetchFinanceStatsApi,
   fetchInventoryStatsApi,
-  fetchStoreDataStatsApi,
-  updateStoreProfileApi,
-} from "@/features/dashboard/business/api/dashboard.api";
+  type FinancePeriod,
+} from '@/features/dashboard/business/api/dashboard.api';
+
+type SummaryTab = 'view-general' | 'finances' | 'inventory' | string;
+
+export interface TabQueryOptions {
+  trendDays?: 7 | 30;
+  period?: FinancePeriod;
+}
 
 type State<T> = {
   data: T | null;
   isLoading: boolean;
+  isRefreshing: boolean;
   error: string | null;
+  lastUpdatedAt: Date | null;
 };
 
 type Action<T> =
-  | { type: "FETCH_START" }
-  | { type: "FETCH_SUCCESS"; payload: T | null }
-  | { type: "FETCH_ERROR"; payload: string };
+  | { type: 'FETCH_START'; hasCachedData: boolean }
+  | { type: 'FETCH_SUCCESS'; payload: T; updatedAt: Date }
+  | { type: 'FETCH_ERROR'; payload: string };
+
+const tabCache = new Map<string, { data: unknown; timestamp: number }>();
+const CACHE_TTL_MS = 60_000;
+
+function getCacheKey(tenantId: string, activeTab: SummaryTab, options?: TabQueryOptions): string {
+  if (activeTab === 'view-general') {
+    return `${tenantId}:view-general:${options?.trendDays ?? 30}`;
+  }
+  if (activeTab === 'finances') {
+    return `${tenantId}:finances:${options?.period ?? 'current_month'}`;
+  }
+  return `${tenantId}:${activeTab}`;
+}
 
 function reducer<T>(state: State<T>, action: Action<T>): State<T> {
   switch (action.type) {
-    case "FETCH_START":
+    case 'FETCH_START':
       return {
         ...state,
-        isLoading: true,
+        isLoading: !action.hasCachedData,
+        isRefreshing: action.hasCachedData,
         error: null,
       };
 
-    case "FETCH_SUCCESS":
+    case 'FETCH_SUCCESS':
       return {
         ...state,
         data: action.payload,
         isLoading: false,
+        isRefreshing: false,
         error: null,
+        lastUpdatedAt: action.updatedAt,
       };
 
-    case "FETCH_ERROR":
+    case 'FETCH_ERROR':
       return {
         ...state,
         isLoading: false,
+        isRefreshing: false,
         error: action.payload,
       };
 
@@ -47,75 +73,100 @@ function reducer<T>(state: State<T>, action: Action<T>): State<T> {
   }
 }
 
-export default function useTabStats<T>(activeTab: string) {
+export default function useTabStats<T>(activeTab: SummaryTab, options?: TabQueryOptions) {
+  const { data: session } = useSession();
+  const tenantId = session?.user?.tenantId;
+  const trendDays = options?.trendDays ?? 30;
+  const period = options?.period ?? 'current_month';
+  const abortRef = useRef<AbortController | null>(null);
+
   const [state, dispatch] = useReducer(reducer<T>, {
     data: null,
     isLoading: true,
+    isRefreshing: false,
     error: null,
+    lastUpdatedAt: null,
   });
 
-  const [isSaving, setIsSaving] = useState(false);
+  const loadTabData = useCallback(
+    async (force = false) => {
+      if (!activeTab || !tenantId) return;
 
-  const loadTabData = useCallback(async () => {
-    if (!activeTab) return;
+      const cacheKey = getCacheKey(tenantId, activeTab, { trendDays, period });
+      const cached = tabCache.get(cacheKey);
+      const isFresh = cached && Date.now() - cached.timestamp < CACHE_TTL_MS;
 
-    dispatch({ type: "FETCH_START" });
-
-    try {
-      let data: T | null = null;
-
-      switch (activeTab) {
-        case "view-general":
-          data = (await fetchGeneralStatsApi()) as T;
-          break;
-
-        case "finances":
-          data = (await fetchFinanceStatsApi()) as T;
-          break;
-
-        case "inventory":
-          data = (await fetchInventoryStatsApi()) as T;
-          break;
-
-        case "my-store":
-          data = (await fetchStoreDataStatsApi()) as T;
-          break;
+      if (cached) {
+        dispatch({
+          type: 'FETCH_SUCCESS',
+          payload: cached.data as T,
+          updatedAt: new Date(cached.timestamp),
+        });
+        if (!force && isFresh) {
+          return;
+        }
       }
 
-      dispatch({
-        type: "FETCH_SUCCESS",
-        payload: data,
-      });
-    } catch (err: any) {
-      dispatch({
-        type: "FETCH_ERROR",
-        payload: err.message ?? "Error al cargar la información",
-      });
-    }
-  }, [activeTab]);
+      abortRef.current?.abort();
+      const controller = new AbortController();
+      abortRef.current = controller;
+
+      dispatch({ type: 'FETCH_START', hasCachedData: Boolean(cached) });
+
+      try {
+        let data: T | null = null;
+
+        switch (activeTab) {
+          case 'view-general':
+            data = (await fetchGeneralStatsApi(tenantId, trendDays, controller.signal)) as T;
+            break;
+
+          case 'finances':
+            data = (await fetchFinanceStatsApi(tenantId, period, controller.signal)) as T;
+            break;
+
+          case 'inventory':
+            data = (await fetchInventoryStatsApi(tenantId, controller.signal)) as T;
+            break;
+        }
+
+        if (!controller.signal.aborted && data !== null) {
+          const now = Date.now();
+          tabCache.set(cacheKey, { data, timestamp: now });
+          dispatch({
+            type: 'FETCH_SUCCESS',
+            payload: data,
+            updatedAt: new Date(now),
+          });
+        }
+      } catch (err: unknown) {
+        if (controller.signal.aborted || (err instanceof DOMException && err.name === 'AbortError')) {
+          return;
+        }
+        const message =
+          err instanceof Error ? err.message : 'No pudimos cargar la información en este momento.';
+        dispatch({
+          type: 'FETCH_ERROR',
+          payload: message,
+        });
+      }
+    },
+    [activeTab, tenantId, trendDays, period]
+  );
 
   useEffect(() => {
-    loadTabData();
+    void loadTabData(false);
+    return () => {
+      abortRef.current?.abort();
+    };
   }, [loadTabData]);
 
-  const updateStoreProfile = useCallback(async (payload: any) => {
-    try {
-      setIsSaving(true);
-
-      await updateStoreProfileApi(payload);
-
-      await loadTabData();
-
-      return true;
-    } finally {
-      setIsSaving(false);
-    }
+  const refresh = useCallback(() => {
+    return loadTabData(true);
   }, [loadTabData]);
 
   return {
     ...state,
-    refresh: loadTabData,
-    updateStoreProfile,
-    isSaving,
+    refresh,
   };
 }

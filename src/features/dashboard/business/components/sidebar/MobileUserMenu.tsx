@@ -3,12 +3,9 @@
 import { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import { useSession, signOut } from "next-auth/react";
-import {
-  SignOutIcon,
-  StorefrontIcon,
-  UserCircleIcon,
-} from "@phosphor-icons/react";
+import { SignOutIcon, StorefrontIcon } from "@phosphor-icons/react";
 import { cn } from "@/shared/utils/cn";
+import UserAvatar from "@/shared/components/UserAvatar";
 
 export default function MobileUserMenu() {
   const { data: session } = useSession();
@@ -23,15 +20,8 @@ export default function MobileUserMenu() {
   const userImage = session?.user?.image;
   const tenantSlug = session?.user?.tenantSlug;
   const storeUrl = tenantSlug ? `/${tenantSlug}` : "/";
+  const avatarSeed = userEmail || userName;
 
-  const avatarInitials = userName
-    .split(" ")
-    .slice(0, 2)
-    .map((n) => n[0])
-    .join("")
-    .toUpperCase();
-
-  // Menu open/close lifecycle with animation
   useEffect(() => {
     if (isOpen) {
       setShouldRender(true);
@@ -45,7 +35,6 @@ export default function MobileUserMenu() {
     }
   }, [isOpen]);
 
-  // Close on outside click
   useEffect(() => {
     if (!isOpen) return;
     const handleClick = (e: MouseEvent) => {
@@ -62,7 +51,6 @@ export default function MobileUserMenu() {
     return () => document.removeEventListener("mousedown", handleClick);
   }, [isOpen]);
 
-  // Close on Escape
   useEffect(() => {
     if (!isOpen) return;
     const handleKey = (e: KeyboardEvent) => {
@@ -79,49 +67,43 @@ export default function MobileUserMenu() {
 
   return (
     <div className="fixed top-4 left-4 z-[110] lg:hidden">
-      {/* Dropdown menu */}
       {shouldRender && (
         <div
           ref={menuRef}
           className={cn(
-            "absolute top-full left-0 mt-2 w-60 rounded-2xl border border-primary/10 bg-background shadow-lg overflow-hidden",
+            "absolute top-full left-0 mt-2 w-64 rounded-3xl border border-primary/10 bg-background/95 backdrop-blur-xl shadow-[0_18px_50px_rgba(9,9,11,0.08)] overflow-hidden",
             "transition-all duration-200 origin-top-left",
             isVisible
               ? "opacity-100 scale-100 translate-y-0"
               : "opacity-0 scale-95 -translate-y-2"
           )}
         >
-          {/* User info header */}
           <div className="px-4 py-3 border-b border-primary/10 flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-full bg-primary/10 overflow-hidden shrink-0 flex items-center justify-center border border-primary/10">
-              {userImage ? (
-                <img src={userImage} alt={userName} className="w-full h-full object-cover" />
-              ) : (
-                <span className="text-xs font-bold text-primary/70">{avatarInitials}</span>
-              )}
-            </div>
+            <UserAvatar name={avatarSeed} src={userImage} size={36} shape="circle" />
             <div className="flex-1 min-w-0">
-              <p className="text-sm font-semibold text-primary truncate leading-tight">{userName}</p>
+              <p className="text-sm font-semibold text-primary truncate leading-tight">
+                {userName}
+              </p>
               <p className="text-xs text-primary/50 truncate leading-tight">{userEmail}</p>
             </div>
           </div>
 
-          {/* Actions */}
           <div className="p-1.5 flex flex-col gap-0.5">
             <Link
               href={storeUrl}
               target="_blank"
               rel="noopener noreferrer"
               onClick={() => setIsOpen(false)}
-              className="flex items-center gap-3 w-full rounded-xl px-4 py-3 text-sm font-medium text-primary/80 hover:bg-primary/5 hover:text-primary transition-colors duration-150 outline-none focus-visible:ring-2 focus-visible:ring-accent"
+              className="flex items-center gap-3 w-full rounded-full px-4 py-2.5 text-base font-normal leading-relaxed text-foreground/75 hover:bg-primary/8 hover:text-foreground transition-colors duration-150 outline-offset-2 focus-visible:outline-2 focus-visible:outline-accent"
             >
-              <StorefrontIcon size={18} weight="regular" className="shrink-0 text-primary/60" />
-              <span>Ver tienda</span>
+              <StorefrontIcon size={18} weight="regular" className="shrink-0" />
+              <span>Ver catálogo</span>
             </Link>
 
             <button
+              type="button"
               onClick={handleSignOut}
-              className="flex items-center gap-3 w-full rounded-xl px-4 py-3 text-sm font-medium text-red-600 hover:bg-red-50 transition-colors duration-150 outline-none focus-visible:ring-2 focus-visible:ring-red-400 text-left"
+              className="flex items-center gap-3 w-full rounded-full px-4 py-2.5 text-base font-normal leading-relaxed text-red-600 hover:bg-red-50 transition-colors duration-150 outline-offset-2 focus-visible:outline-2 focus-visible:outline-red-400 text-left cursor-pointer"
             >
               <SignOutIcon size={18} weight="regular" className="shrink-0" />
               <span>Cerrar sesión</span>
@@ -130,25 +112,25 @@ export default function MobileUserMenu() {
         </div>
       )}
 
-      {/* Avatar trigger button - Solo círculo del perfil */}
       <button
         ref={triggerRef}
+        type="button"
         onClick={() => setIsOpen((v) => !v)}
         aria-expanded={isOpen}
         aria-haspopup="menu"
         aria-label="Menú de usuario"
         className={cn(
-          "flex items-center justify-center w-10 h-10 rounded-full border border-primary/10 bg-background/95 backdrop-blur-sm shadow-sm transition-all duration-150 outline-none focus-visible:ring-2 focus-visible:ring-accent",
+          "flex items-center justify-center rounded-full shadow-sm transition-all duration-150 outline-offset-2 focus-visible:outline-2 focus-visible:outline-accent cursor-pointer",
           isOpen ? "ring-2 ring-primary/20 scale-105" : "hover:scale-105 active:scale-95"
         )}
       >
-        <div className="w-8 h-8 rounded-full bg-primary/10 overflow-hidden shrink-0 flex items-center justify-center border border-primary/10">
-          {userImage ? (
-            <img src={userImage} alt={userName} className="w-full h-full object-cover" />
-          ) : (
-            <span className="text-xs font-bold text-primary/70">{avatarInitials}</span>
-          )}
-        </div>
+        <UserAvatar
+          name={avatarSeed}
+          src={userImage}
+          size={40}
+          shape="circle"
+          interactive={false}
+        />
       </button>
     </div>
   );

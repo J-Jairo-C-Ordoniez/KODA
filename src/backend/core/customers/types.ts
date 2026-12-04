@@ -22,4 +22,5 @@ export interface CustomerPaymentDTO {
   amount: number;
   paymentMethod: string;
   note?: string;
+  userId?: string;
 }

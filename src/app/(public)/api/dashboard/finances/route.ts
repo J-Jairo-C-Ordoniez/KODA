@@ -1,9 +1,0 @@
-import { type NextRequest, NextResponse } from 'next/server';
-import { getTenantContext, secureHeaders } from '@/backend/utils/routeGuard';
-import dashboardController from '@/backend/aggregation/dashboard/controllers/dashboard.controller';
-
-export async function GET(req: NextRequest) {
-  const ctx = getTenantContext(req);
-  const result = await dashboardController.getFinanceStats(ctx.tenantId);
-  return secureHeaders(result as NextResponse);
-}

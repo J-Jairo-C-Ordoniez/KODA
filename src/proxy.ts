@@ -2,8 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getToken } from "next-auth/jwt";
 import { getDashboardHomeByRole } from "@/lib/dashboardRoutes";
 
-const TENANT_API_REGEX = /^\/api\/([^/]+)\/(sales|customers|employees|settings|catalog|variants)/;
-const DASHBOARD_API_REGEX = /^\/api\/dashboard/;
+const TENANT_API_REGEX = /^\/api\/([^/]+)\/(sales|customers|employees|settings|catalog|variants|summary)/;
 const ADMIN_API_REGEX = /^\/api\/(tenants|subscriptions|plans)(\/|$)/;
 
 function applySecurityHeaders(res: NextResponse): NextResponse {
@@ -54,18 +53,6 @@ export async function proxy(req: NextRequest) {
     res.headers.set("x-tenant-id", tokenTenantId);
     res.headers.set("x-user-id", (token.sub as string) ?? "");
     res.headers.set("x-user-role", tokenRole);
-    res.headers.set("Cache-Control", "no-store");
-    return applySecurityHeaders(res);
-  }
-
-  if (DASHBOARD_API_REGEX.test(pathname)) {
-    const token = await getToken({ req, secret: process.env.NEXTAUTH_SECRET });
-    if (!token) return unauthorized();
-
-    const res = NextResponse.next();
-    res.headers.set("x-user-id", (token.sub as string) ?? "");
-    res.headers.set("x-user-role", (token.role as string) ?? "");
-    res.headers.set("x-tenant-id", (token.tenantId as string) ?? "");
     res.headers.set("Cache-Control", "no-store");
     return applySecurityHeaders(res);
   }
@@ -123,7 +110,7 @@ export const config = {
     "/api/:tenantId/settings/:path*",
     "/api/:tenantId/catalog/:path*",
     "/api/:tenantId/variants/:path*",
-    "/api/dashboard/:path*",
+    "/api/:tenantId/summary/:path*",
     "/api/tenants/:path*",
     "/api/subscriptions/:path*",
     "/api/plans/:path*",

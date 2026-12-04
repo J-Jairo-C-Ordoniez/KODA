@@ -1,7 +1,7 @@
 import { useReducer, useEffect, useCallback, useState, useMemo } from 'react';
 import { useSession } from 'next-auth/react';
 import { useCartStore } from '@/store/useCartStore';
-import { fetchGeneralStatsApi, fetchCustomersApi, type GeneralStats } from '@/features/dashboard/business/api/dashboard.api';
+import { fetchCustomersApi } from '@/features/dashboard/business/api/dashboard.api';
 import { fetchProductsDataApi, type Category, type Variant, type Product } from '@/features/dashboard/business/api/products.api';
 import { createSaleApi, type CreateSaleDto } from '@/features/dashboard/business/api/sales.api';
 
@@ -40,7 +40,6 @@ type State = {
   searchResults: POSVariant[];
   isLoadingCatalog: boolean;
   isSearching: boolean;
-  generalStats: GeneralStats | null;
   customers: CustomerOption[];
   isLoadingCustomers: boolean;
 };
@@ -50,7 +49,6 @@ type Action =
   | { type: 'SET_SEARCH_RESULTS'; results: POSVariant[] }
   | { type: 'SET_LOADING_CATALOG'; value: boolean }
   | { type: 'SET_SEARCHING'; value: boolean }
-  | { type: 'SET_STATS'; data: GeneralStats }
   | { type: 'SET_CUSTOMERS'; customers: CustomerOption[] }
   | { type: 'SET_LOADING_CUSTOMERS'; value: boolean };
 
@@ -64,8 +62,6 @@ function reducer(state: State, action: Action): State {
       return { ...state, isLoadingCatalog: action.value };
     case 'SET_SEARCHING':
       return { ...state, isSearching: action.value };
-    case 'SET_STATS':
-      return { ...state, generalStats: action.data };
     case 'SET_CUSTOMERS':
       return { ...state, customers: action.customers, isLoadingCustomers: false };
     case 'SET_LOADING_CUSTOMERS':
@@ -81,7 +77,6 @@ const initialState: State = {
   searchResults: [],
   isLoadingCatalog: true,
   isSearching: false,
-  generalStats: null,
   customers: [],
   isLoadingCustomers: false,
 };
@@ -132,21 +127,9 @@ export default function useSalesPOS() {
     }
   }, [tenantId]);
 
-  // ----- Load general stats (sales today/month) -----
-  const loadStats = useCallback(async () => {
-    if (!tenantId) return;
-    try {
-      const data = await fetchGeneralStatsApi();
-      dispatch({ type: 'SET_STATS', data });
-    } catch (err) {
-      console.error('Error cargando métricas POS:', err);
-    }
-  }, [tenantId]);
-
   useEffect(() => {
     loadInitialCatalog();
-    loadStats();
-  }, [loadInitialCatalog, loadStats]);
+  }, [loadInitialCatalog]);
 
   // ----- Search: debounced fetch by name/SKU -----
   useEffect(() => {
@@ -295,9 +278,6 @@ export default function useSalesPOS() {
     setSearchQuery,
     selectedCategoryFilter,
     setSelectedCategoryFilter,
-
-    // Stats
-    generalStats: state.generalStats,
 
     // Cart
     cartItems: hydratedCartItems,

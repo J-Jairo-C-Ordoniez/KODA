@@ -84,7 +84,7 @@ export default function Main() {
   );
 
   return (
-    <main className="overflow-x-hidden bg-background text-primary">
+    <main className="overflow-x-clip bg-background text-primary">
       <section
         ref={heroRef}
         aria-labelledby="support-heading"

@@ -4,6 +4,8 @@ import { useEffect, useRef, useState } from "react";
 import { useGSAP } from "@gsap/react";
 import gsap from "gsap";
 
+import { lockBodyScroll } from "@/shared/utils/bodyScrollLock";
+
 type HeroIntroSequenceProps = {
   onExitStart: () => void;
 };
@@ -18,13 +20,7 @@ export default function HeroIntroSequence({ onExitStart }: HeroIntroSequenceProp
 
   useEffect(() => {
     if (complete) return;
-
-    const originalOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-
-    return () => {
-      document.body.style.overflow = originalOverflow;
-    };
+    return lockBodyScroll();
   }, [complete]);
 
   useGSAP(() => {

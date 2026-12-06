@@ -79,11 +79,20 @@ export default function Inventory({ activeTab, onRefreshSidebar }: InventoryProp
       }))
     : [];
 
+  const inventoryHighlightColor =
+    data && data.metrics.zeroStockCount > 0
+      ? 'text-[#8B3A3A]'
+      : data && data.metrics.criticalStockItems > 0
+        ? 'text-amber-600'
+        : 'text-[#4c83df]';
+
   return (
-    <section className="space-y-6 animate-in fade-in duration-500">
+    <section className="space-y-10 sm:space-y-12 animate-in fade-in duration-500">
       <SummarySectionHeader
-        title="Cómo se mueve tu mercancía"
-        description="Descubre qué categorías y prendas se venden más, qué debes reponer y qué lleva tiempo quieto."
+        title="Tu bodega"
+        highlight="en movimiento."
+        highlightClassName={inventoryHighlightColor}
+        description="Lo más vendido, lo que toca reponer y lo que lleva quieto."
         isRefreshing={isRefreshing}
         onRefresh={handleRefresh}
       />
@@ -92,61 +101,59 @@ export default function Inventory({ activeTab, onRefreshSidebar }: InventoryProp
       {error && <Error message={error} />}
 
       {data && (
-        <>
-          <div className="grid grid-cols-1 xl:grid-cols-3 gap-4">
+        <div className="space-y-6">
+          <div className="grid grid-cols-1 xl:grid-cols-3 gap-5 sm:gap-6">
             <KPIs
-              title="Prendas disponibles"
+              tone="blue"
+              title="Prendas listas"
               value={data.metrics.totalPhysicalItems}
               icon={PackageIcon}
               badge={{ text: `${data.metrics.activeVariantsCount} referencias` }}
-              footer={
-                <p className="text-sm font-medium text-foreground/60">
-                  Unidades físicas listas para vender
-                </p>
-              }
+              footer={<p>Unidades físicas para vender.</p>}
             />
 
             <KPIs
-              title="Dinero en bodega"
+              tone="emerald"
+              title="Capital en bodega"
               value={formatCurrency(data.metrics.totalInvestedCapital)}
               icon={ChartLineIcon}
-              iconClassName="text-emerald-600"
-              badge={{
-                text: 'A precio de costo',
-                className: 'text-emerald-700 bg-emerald-500/10',
-              }}
-              footer={
-                <p className="text-sm font-medium text-foreground/60">
-                  Capital invertido en tu inventario actual
-                </p>
-              }
+              badge={{ text: 'A costo' }}
+              footer={<p>Invertido en tu inventario actual.</p>}
             />
 
             <KPIs
-              title="Por reponer (<= 2 uds.)"
+              tone={
+                data.metrics.zeroStockCount > 0
+                  ? 'crimson'
+                  : data.metrics.criticalStockItems > 0
+                    ? 'amber'
+                    : 'emerald'
+              }
+              title="Por reponer"
               value={data.metrics.criticalStockItems}
               icon={WarningCircleIcon}
-              iconClassName={
-                data.metrics.criticalStockItems > 0 ? 'text-amber-600' : 'text-emerald-600'
+              valueClassName={
+                data.metrics.zeroStockCount > 0
+                  ? 'text-[#8B3A3A]'
+                  : data.metrics.criticalStockItems > 0
+                    ? 'text-amber-700'
+                    : 'text-primary'
               }
-              badge={
-                data.metrics.criticalStockItems > 0
-                  ? {
-                      text: `${data.metrics.zeroStockCount} agotadas · ${data.metrics.lowStockCount} bajas`,
-                      className: 'text-amber-700 bg-amber-500/10',
-                    }
-                  : {
-                      text: 'Stock saludable',
-                      className: 'text-emerald-700 bg-emerald-500/10',
-                    }
-              }
+              badge={{
+                text:
+                  data.metrics.criticalStockItems > 0
+                    ? `${data.metrics.zeroStockCount} agotadas · ${data.metrics.lowStockCount} bajas`
+                    : 'Stock sano',
+              }}
               footer={
                 <Link
                   href="/dashboard/business/products"
-                  className="inline-flex items-center gap-1.5 text-sm font-semibold text-primary hover:underline underline-offset-4"
+                  className="inline-flex items-center gap-2 font-medium text-primary hover:underline underline-offset-4"
                 >
-                  <span>Gestionar stock en Productos</span>
-                  <ArrowRightIcon size={14} weight="bold" aria-hidden="true" />
+                  <span>Ir a Productos</span>
+                  <span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-background/90 text-primary shadow-xs">
+                    <ArrowRightIcon size={13} weight="bold" aria-hidden="true" />
+                  </span>
                 </Link>
               }
             />
@@ -189,7 +196,7 @@ export default function Inventory({ activeTab, onRefreshSidebar }: InventoryProp
               emptyMessage="¡Excelente! Todo tu inventario ha tenido movimiento reciente."
             />
           </div>
-        </>
+        </div>
       )}
     </section>
   );

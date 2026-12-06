@@ -36,22 +36,19 @@ export default function ViewGeneral({ activeTab, onRefreshSidebar }: ViewGeneral
     onRefreshSidebar?.();
   };
 
-  const todayLabel = new Date().toLocaleDateString('es-CO', {
-    weekday: 'long',
-    day: 'numeric',
-    month: 'long',
-    timeZone: 'America/Bogota',
-  });
-
   const cashSalesToday = data
     ? data.salesToday.cashRevenue + data.salesToday.transferRevenue
     : 0;
+  const generalHighlightColor =
+    data && data.urgentAlerts.total > 0 ? 'text-amber-600' : 'text-emerald-600';
 
   return (
-    <section className="space-y-6 animate-in fade-in duration-500">
+    <section className="space-y-10 sm:space-y-12 animate-in fade-in duration-500">
       <SummarySectionHeader
-        title="Resumen de hoy"
-        description={`Mira lo que entró a caja, tus ventas de ${todayLabel} y lo que necesita atención.`}
+        title="Así va"
+        highlight="tu día."
+        highlightClassName={generalHighlightColor}
+        description="Lo que entró a caja, lo vendido y lo que vale revisar."
         isRefreshing={isRefreshing}
         onRefresh={handleRefresh}
       />
@@ -60,99 +57,101 @@ export default function ViewGeneral({ activeTab, onRefreshSidebar }: ViewGeneral
       {error && <Error message={error} />}
 
       {data && (
-        <>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div className="space-y-6">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-5 sm:gap-6">
             <KPIs
-              title="Dinero que entró hoy"
+              tone="emerald"
+              title="Entró hoy"
               value={formatCurrency(data.cashFlowToday.totalIn)}
               icon={MoneyIcon}
-              iconClassName="text-emerald-600"
-              badge={{
-                text: 'Caja real',
-                className: 'text-emerald-700 bg-emerald-500/10',
-              }}
+              badge={{ text: 'Caja real' }}
               footer={
-                <p className="text-sm font-medium leading-relaxed text-foreground/60">
-                  Efectivo: {formatCurrency(data.cashFlowToday.cashIn)} · Transferencias:{' '}
+                <p>
+                  Efectivo {formatCurrency(data.cashFlowToday.cashIn)} · Transf.{' '}
                   {formatCurrency(data.cashFlowToday.transferIn)}
                 </p>
               }
             />
 
             <KPIs
-              title="Total vendido hoy"
+              tone="blue"
+              title="Vendido hoy"
               value={formatCurrency(data.salesToday.totalRevenue)}
               icon={ShoppingBagIcon}
               badge={{
                 text: `${data.salesToday.totalOrders} ${data.salesToday.totalOrders === 1 ? 'venta' : 'ventas'} · ${data.salesToday.totalItems} ${data.salesToday.totalItems === 1 ? 'prenda' : 'prendas'}`,
               }}
               footer={
-                <p className="text-sm font-medium leading-relaxed text-foreground/60">
-                  De contado: {formatCurrency(cashSalesToday)}
+                <p>
+                  Contado {formatCurrency(cashSalesToday)}
                   {data.salesToday.debtRevenue > 0
-                    ? ` · Fiado hoy: ${formatCurrency(data.salesToday.debtRevenue)}`
-                    : ' · Sin ventas fiadas hoy'}
+                    ? ` · Fiado ${formatCurrency(data.salesToday.debtRevenue)}`
+                    : ' · Sin fiados hoy'}
                 </p>
               }
             />
 
             <KPIs
-              title="Abonos recibidos hoy"
+              tone="violet"
+              title="Abonos de hoy"
               value={formatCurrency(data.paymentsToday.totalRevenue)}
               icon={WalletIcon}
-              iconClassName="text-emerald-600"
-              badge={
-                data.paymentsToday.totalPayments > 0
-                  ? {
-                      text: `${data.paymentsToday.totalPayments} ${data.paymentsToday.totalPayments === 1 ? 'abono' : 'abonos'}`,
-                      className: 'text-emerald-700 bg-emerald-500/10',
-                    }
-                  : undefined
-              }
+              badge={{
+                text:
+                  data.paymentsToday.totalPayments > 0
+                    ? `${data.paymentsToday.totalPayments} ${data.paymentsToday.totalPayments === 1 ? 'abono' : 'abonos'}`
+                    : 'Sin abonos',
+              }}
               footer={
-                <p className="text-sm font-medium leading-relaxed text-foreground/60">
+                <p>
                   {data.paymentsToday.totalPayments === 0
-                    ? 'Aún no te han abonado a fiados hoy'
-                    : `Efectivo: ${formatCurrency(data.paymentsToday.cashRevenue)} · Transf.: ${formatCurrency(data.paymentsToday.transferRevenue)}`}
+                    ? 'Aún no te abonan a fiados.'
+                    : `Efectivo ${formatCurrency(data.paymentsToday.cashRevenue)} · Transf. ${formatCurrency(data.paymentsToday.transferRevenue)}`}
                 </p>
               }
             />
 
             <KPIs
-              title="Por revisar hoy"
+              tone={
+                data.urgentAlerts.zeroStockCount > 0
+                  ? 'crimson'
+                  : data.urgentAlerts.total > 0
+                    ? 'amber'
+                    : 'emerald'
+              }
+              title="Por revisar"
               value={data.urgentAlerts.total}
               icon={WarningCircleIcon}
-              iconClassName={data.urgentAlerts.total > 0 ? 'text-amber-600' : 'text-emerald-600'}
-              valueClassName={data.urgentAlerts.total > 0 ? 'text-amber-600' : 'text-primary'}
-              badge={
-                data.urgentAlerts.total > 0
-                  ? {
-                      text: 'Requiere atención',
-                      className: 'text-amber-700 bg-amber-500/10',
-                    }
-                  : {
-                      text: 'Todo al día',
-                      className: 'text-emerald-700 bg-emerald-500/10',
-                    }
+              valueClassName={
+                data.urgentAlerts.zeroStockCount > 0
+                  ? 'text-[#8B3A3A]'
+                  : data.urgentAlerts.total > 0
+                    ? 'text-amber-700'
+                    : 'text-primary'
               }
+              badge={{
+                text: data.urgentAlerts.total > 0 ? 'Atención' : 'Todo al día',
+              }}
               footer={
-                <ul className="space-y-1">
+                <ul className="space-y-1.5">
                   {data.urgentAlerts.criticalStockCount > 0 && (
                     <li>
                       <Link
                         href="/dashboard/business/products"
-                        className="inline-flex items-center gap-1.5 text-sm font-semibold text-amber-700 hover:underline underline-offset-4"
+                        className="inline-flex items-center gap-2 font-medium text-primary hover:underline underline-offset-4"
                       >
                         <span>
                           {data.urgentAlerts.criticalStockCount}{' '}
                           {data.urgentAlerts.criticalStockCount === 1
-                            ? 'talla/color por reponer'
-                            : 'tallas/colores por reponer'}
+                            ? 'talla por reponer'
+                            : 'tallas por reponer'}
                           {data.urgentAlerts.zeroStockCount > 0
                             ? ` (${data.urgentAlerts.zeroStockCount} agotadas)`
                             : ''}
                         </span>
-                        <ArrowRightIcon size={14} weight="bold" aria-hidden="true" />
+                        <span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-background/90 text-primary shadow-xs">
+                          <ArrowRightIcon size={13} weight="bold" aria-hidden="true" />
+                        </span>
                       </Link>
                     </li>
                   )}
@@ -161,23 +160,23 @@ export default function ViewGeneral({ activeTab, onRefreshSidebar }: ViewGeneral
                     <li>
                       <Link
                         href="/dashboard/business/customers"
-                        className="inline-flex items-center gap-1.5 text-sm font-semibold text-amber-700 hover:underline underline-offset-4"
+                        className="inline-flex items-center gap-2 font-medium text-primary hover:underline underline-offset-4"
                       >
                         <span>
                           {data.urgentAlerts.severeDebtsCount}{' '}
                           {data.urgentAlerts.severeDebtsCount === 1
-                            ? 'cliente con deuda vencida (+30 días)'
-                            : 'clientes con deuda vencida (+30 días)'}
+                            ? 'cliente vencido (+30d)'
+                            : 'clientes vencidos (+30d)'}
                         </span>
-                        <ArrowRightIcon size={14} weight="bold" aria-hidden="true" />
+                        <span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-background/90 text-primary shadow-xs">
+                          <ArrowRightIcon size={13} weight="bold" aria-hidden="true" />
+                        </span>
                       </Link>
                     </li>
                   )}
 
                   {data.urgentAlerts.total === 0 && (
-                    <li className="text-sm font-medium text-foreground/60">
-                      Sin prendas agotadas ni deudas vencidas por ahora.
-                    </li>
+                    <li>Sin agotados ni deudas vencidas.</li>
                   )}
                 </ul>
               }
@@ -197,7 +196,7 @@ export default function ViewGeneral({ activeTab, onRefreshSidebar }: ViewGeneral
               <TeamTodayCard members={data.teamToday} />
             </div>
           </div>
-        </>
+        </div>
       )}
     </section>
   );

@@ -35,11 +35,16 @@ export default function Finances({ activeTab, onRefreshSidebar }: FinancesProps)
     onRefreshSidebar?.();
   };
 
+  const financeHighlightColor =
+    data && data.profitMonth.totalProfit < 0 ? 'text-[#8B3A3A]' : 'text-emerald-600';
+
   return (
-    <section className="space-y-6 animate-in fade-in duration-500">
+    <section className="space-y-10 sm:space-y-12 animate-in fade-in duration-500">
       <SummarySectionHeader
-        title="Tu dinero y cuentas por cobrar"
-        description="Revisa cuánto vendiste, qué ganancia te queda y quién tiene saldo pendiente."
+        title="Cuentas"
+        highlight="claras."
+        highlightClassName={financeHighlightColor}
+        description="Tus ventas, tu ganancia y lo que falta por cobrar."
         isRefreshing={isRefreshing}
         onRefresh={handleRefresh}
         actions={
@@ -73,62 +78,56 @@ export default function Finances({ activeTab, onRefreshSidebar }: FinancesProps)
       {error && <Error message={error} />}
 
       {data && (
-        <>
-          <div className="grid grid-cols-1 xl:grid-cols-3 gap-4">
+        <div className="space-y-6">
+          <div className="grid grid-cols-1 xl:grid-cols-3 gap-5 sm:gap-6">
             <KPIs
+              tone="blue"
               title={`Ventas (${data.periodLabel})`}
               value={formatCurrency(data.salesMonth.totalRevenue)}
               icon={TrendUpIcon}
               badge={{
                 text: `${data.salesMonth.totalOrders} ${data.salesMonth.totalOrders === 1 ? 'venta' : 'ventas'}`,
-                className: 'text-emerald-700 bg-emerald-500/10',
               }}
               footer={
-                <p className="text-sm font-medium leading-relaxed text-foreground/60">
-                  Contado:{' '}
+                <p>
+                  Contado{' '}
                   {formatCurrency(data.salesMonth.cashRevenue + data.salesMonth.transferRevenue)} ·
-                  Fiado: {formatCurrency(data.salesMonth.debtRevenue)}
+                  Fiado {formatCurrency(data.salesMonth.debtRevenue)}
                 </p>
               }
             />
 
             <KPIs
-              title={`Ganancia estimada (${data.periodLabel})`}
+              tone={data.profitMonth.totalProfit >= 0 ? 'emerald' : 'crimson'}
+              title={`Ganancia (${data.periodLabel})`}
               value={formatCurrency(data.profitMonth.totalProfit)}
               icon={PiggyBankIcon}
-              iconClassName={data.profitMonth.totalProfit >= 0 ? 'text-emerald-600' : 'text-red-500'}
-              valueClassName={data.profitMonth.totalProfit >= 0 ? 'text-primary' : 'text-red-500'}
+              valueClassName={data.profitMonth.totalProfit >= 0 ? 'text-primary' : 'text-[#8B3A3A]'}
               badge={{
                 text: `${formatPercentage(data.profitMonth.margin)} ${data.profitMonth.totalProfit >= 0 ? 'margen' : 'pérdida'}`,
-                className:
-                  data.profitMonth.totalProfit >= 0
-                    ? 'text-emerald-700 bg-emerald-500/10'
-                    : 'text-red-600 bg-red-500/10',
               }}
               footer={
-                <p className="text-sm font-medium leading-relaxed text-foreground/60">
+                <p>
                   {data.profitMonth.itemsWithoutCost > 0
-                    ? `${data.profitMonth.itemsWithoutCost} prendas vendidas sin costo registrado`
+                    ? `${data.profitMonth.itemsWithoutCost} prendas sin costo`
                     : data.profitMonth.totalProfit >= 0
-                      ? 'Lo que queda después de pagar el costo de tus prendas'
-                      : 'Los costos registrados superaron los ingresos del período'}
+                      ? 'Libre después de costos.'
+                      : 'Los costos superaron los ingresos.'}
                 </p>
               }
             />
 
             <KPIs
-              title="Dinero por cobrar"
+              tone={data.debtCustomers.totalDebt > 0 ? 'amber' : 'emerald'}
+              title="Por cobrar"
               value={formatCurrency(data.debtCustomers.totalDebt)}
               icon={WalletIcon}
-              iconClassName="text-amber-500"
               badge={{
                 text: `${data.debtCustomers.totalCustomersWithDebt} ${data.debtCustomers.totalCustomersWithDebt === 1 ? 'cliente' : 'clientes'}`,
-                className: 'text-primary/70 bg-primary/5',
               }}
               footer={
-                <p className="text-sm font-medium leading-relaxed text-foreground/60">
-                  Abonos cobrados ({data.periodLabel}):{' '}
-                  {formatCurrency(data.paymentsCollected.totalRevenue)} (
+                <p>
+                  Cobrado: {formatCurrency(data.paymentsCollected.totalRevenue)} (
                   {data.paymentsCollected.totalPayments})
                 </p>
               }
@@ -147,7 +146,7 @@ export default function Finances({ activeTab, onRefreshSidebar }: FinancesProps)
               }}
             />
           </div>
-        </>
+        </div>
       )}
     </section>
   );

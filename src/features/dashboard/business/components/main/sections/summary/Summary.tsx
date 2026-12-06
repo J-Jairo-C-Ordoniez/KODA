@@ -110,19 +110,18 @@ export default function SummaryPage() {
     <div
       onTouchStart={handleTouchStart}
       onTouchEnd={handleTouchEnd}
-      className="flex w-full bg-background relative min-h-screen lg:min-h-full"
+      className="flex w-full bg-background relative min-h-screen lg:min-h-full py-8"
     >
-      <div className="flex-1 min-w-0 px-[8vw] py-8 pt-20 md:pt-8 custom-scrollbar transition-all duration-300">
-        <div className="w-full space-y-6">
+      <div className="flex-1 min-w-0 px-[8vw] py-10 sm:py-14 pt-22 md:pt-12 lg:pt-14 custom-scrollbar transition-all duration-300">
+        <div className="w-full">
           <SummaryMain activeTab={activeTab} onRefreshSidebar={refreshSidebar} />
         </div>
       </div>
 
-      {/* Botón alternar menú secundario (Desktop & Móvil) */}
       <button
         type="button"
         onClick={handleToggleSidebar}
-        className="fixed top-4 right-4 md:top-6 lg:top-24 lg:right-6 z-[110] pointer-events-auto flex h-10 w-10 items-center justify-center rounded-xl border border-transparent bg-background text-primary shadow-sm transition-all duration-200 hover:border-primary/10 hover:bg-primary/5 hover:shadow-sm active:scale-95 cursor-pointer md:bg-transparent md:shadow-none"
+        className="fixed top-4 right-4 md:top-6 lg:top-24 lg:right-6 z-110 pointer-events-auto flex h-10 w-10 items-center justify-center rounded-xl border border-transparent bg-background text-primary shadow-sm transition-all duration-200 hover:border-primary/10 hover:bg-primary/5 hover:shadow-sm active:scale-95 cursor-pointer md:bg-transparent md:shadow-none"
         title={isDesktopSidebarOpen ? 'Ocultar menú lateral' : 'Mostrar menú lateral'}
         aria-label="Alternar menú de resumen"
       >
@@ -133,7 +132,6 @@ export default function SummaryPage() {
         />
       </button>
 
-      {/* Menú lateral Desktop (mismo ancho w-80 que el menú principal) */}
       <div
         className={`hidden md:block shrink-0 transition-all duration-300 bg-background sticky top-0 h-screen lg:h-[calc(100vh-5rem)] ${
           isDesktopSidebarOpen
@@ -144,7 +142,6 @@ export default function SummaryPage() {
         <Sidebar mainTitle="Resumen" sections={sections} />
       </div>
 
-      {/* Drawer móvil estilo Cuaderno Digital (w-full max-w-lg) */}
       <MobileSummaryDrawer
         isOpen={isMobileDrawerOpen}
         onClose={handleCloseMobileDrawer}

@@ -5,6 +5,7 @@ import Link from "next/link";
 import { ListIcon, UserCircleIcon, XIcon } from "@phosphor-icons/react";
 
 import Nav from "@/features/landing/components/Header/ui/Menu";
+import { lockBodyScroll } from "@/shared/utils/bodyScrollLock";
 
 const navLinks = [
   { name: "Problema", href: "#problem" },
@@ -28,7 +29,7 @@ export default function Header() {
       const shouldShow = trigger.getBoundingClientRect().top <= threshold;
 
       setIsVisible(shouldShow);
-      if (!shouldShow) setIsMenuOpen(false);
+      if (!shouldShow || isDesktop) setIsMenuOpen(false);
     };
 
     updateVisibility();
@@ -42,12 +43,8 @@ export default function Header() {
   }, []);
 
   useEffect(() => {
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = isMenuOpen ? "hidden" : previousOverflow;
-
-    return () => {
-      document.body.style.overflow = previousOverflow;
-    };
+    if (!isMenuOpen) return;
+    return lockBodyScroll();
   }, [isMenuOpen]);
 
   useEffect(() => {

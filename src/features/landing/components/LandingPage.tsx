@@ -3,7 +3,7 @@ import Footer from '@/features/landing/components/Footer/Footer';
 
 export default function LandingPage() {
   return (
-    <div className="bg-background text-foreground min-h-screen selection:bg-accent/25 selection:text-foreground relative font-sans overflow-x-hidden">
+    <div className="bg-background text-foreground min-h-screen selection:bg-accent/25 selection:text-foreground relative font-sans overflow-x-clip">
       <Main />
       <Footer />
     </div>

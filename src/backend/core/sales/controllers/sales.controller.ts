@@ -1,4 +1,4 @@
-import { apiResponse } from '@/backend/core/utils/apiResponse';
+import { apiResponse } from '@/backend/utils/apiResponse';
 import salesService from '../services/sales.service';
 import { PaginationOptions } from '../repositories/sales.repository';
 import { z } from 'zod';

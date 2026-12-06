@@ -4,7 +4,7 @@ import {
   getSessionContext,
   requireSuperAdmin,
   secureHeaders,
-} from '@/backend/core/utils/routeGuard';
+} from '@/backend/utils/routeGuard';
 
 // ─── POST /api/tenants — Public: register a new tenant ────────────────────────
 export async function POST(req: NextRequest): Promise<NextResponse> {

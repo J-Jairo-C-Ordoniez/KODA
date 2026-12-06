@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import categoryController from '@/backend/core/catalog/controllers/category.controller';
-import { secureHeaders } from '@/backend/core/utils/routeGuard';
+import { secureHeaders } from '@/backend/utils/routeGuard';
 
 // ─── GET /api/catalog/categories — Public: list categories for a tenant ────────
 export async function GET(req: NextRequest): Promise<NextResponse> {

@@ -1,6 +1,5 @@
 import { useRef, useEffect } from "react";
 import Link from "next/link";
-import Button from "@/shared/components/Button";
 import { gsap } from "gsap";
 import { useGSAP } from "@gsap/react";
 
@@ -15,8 +14,7 @@ export default function Menu({ navLinks, setIsMenuOpen, isOpen }: { navLinks: { 
         
         tl.current = gsap.timeline({ paused: true, defaults: { ease: "power3.inOut" } })
             .to(menuRef.current, { autoAlpha: 1, duration: 0.4 })
-            .fromTo(".menu-link", { y: 20, autoAlpha: 0 }, { y: 0, autoAlpha: 1, duration: 0.4, stagger: 0.04 }, "-=0.2")
-            .fromTo(".menu-action", { y: 20, autoAlpha: 0 }, { y: 0, autoAlpha: 1, duration: 0.4, stagger: 0.1 }, "-=0.2");
+            .fromTo(".menu-link", { y: 20, autoAlpha: 0 }, { y: 0, autoAlpha: 1, duration: 0.4, stagger: 0.04 }, "-=0.2");
             
     }, { scope: menuRef });
 
@@ -48,46 +46,27 @@ export default function Menu({ navLinks, setIsMenuOpen, isOpen }: { navLinks: { 
     return (
         <div
             ref={menuRef}
-            className="fixed inset-0 overflow-y-auto overscroll-contain bg-background pt-30 md:pt-40"
+            className="fixed inset-0 overflow-y-auto overscroll-contain bg-background/95 backdrop-blur-xl pt-24 sm:pt-28 md:pt-32"
         >
             <nav
-                className="flex min-h-full flex-col gap-8 px-6 pb-8 sm:gap-10 sm:px-12 sm:pb-10 lg:px-40 lg:pb-14"
-                aria-label="Navegación"
+                className="max-w-4xl mx-auto flex min-h-[calc(100vh-8rem)] flex-col px-6 pb-10 sm:px-10 sm:pb-12 lg:px-16"
+                aria-label="Navegación principal"
             >
-                {navLinks.map((link) => (
-                    <div key={link.name} className="menu-link invisible">
-                        <Link
-                            href={link.href}
-                            onClick={(e) => handleLinkClick(e, link.href)}
-                            className="relative text-xs md:text-sm font-medium tracking-widest uppercase text-secondary hover:text-primary transition-colors duration-200 group w-fit"
-                        >
-                            {link.name}
-                            <span className="absolute -bottom-0.5 left-0 h-[1.5px] w-0 bg-primary rounded-full transition-all duration-300 group-hover:w-full" />
-                        </Link>
-                    </div>
-                ))}
-
-                <div className="mt-auto flex flex-col items-start gap-4 pt-12 sm:flex-row sm:pt-16">
-                    <div className="menu-action invisible">
-                        <Button
-                            href="/auth/login"
-                            variant="secondary"
-                            onClick={() => setIsMenuOpen(false)}
-                        >
-                            Iniciar Sesión
-                        </Button>
-                    </div>
-
-                    <div className="menu-action invisible">
-                        <Button
-                            href="/auth/register"
-                            variant="primary"
-                            onClick={() => setIsMenuOpen(false)}
-                        >
-                            Comenzar
-                        </Button>
-                    </div>
-                </div>
+                <ul className="flex w-full flex-col gap-2 py-4">
+                    {navLinks.map((link) => (
+                        <li key={link.name} className="menu-link invisible">
+                            <Link
+                                href={link.href}
+                                onClick={(e) => handleLinkClick(e, link.href)}
+                                className="group flex items-center w-fit rounded-full px-6 py-3.5 text-primary/80 hover:text-primary hover:bg-primary/10 transition-colors duration-200 outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                            >
+                                <span className="text-xl font-medium tracking-tight leading-tight sm:text-2xl md:text-3xl">
+                                    {link.name}
+                                </span>
+                            </Link>
+                        </li>
+                    ))}
+                </ul>
             </nav>
         </div>
     );

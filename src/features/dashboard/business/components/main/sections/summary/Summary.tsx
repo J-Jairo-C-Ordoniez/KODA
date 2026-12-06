@@ -10,7 +10,7 @@ import useSidebarStats from "@/features/dashboard/business/hooks/useSidebarStats
 export default function SummaryPage() {
   const [activeTab, setActiveTab] = useState("view-general");
   const [isSidebarOpen, setIsSidebarOpen] = useState(true);
-  const { data } = useSidebarStats();
+  const { data, refresh: refreshSidebar } = useSidebarStats();
 
   // Soporte para gesto táctil (swipe desde la derecha para abrir/cerrar)
   const touchStartX = useRef<number | null>(null);
@@ -29,10 +29,8 @@ export default function SummaryPage() {
     // Arrastre predominantemente horizontal de al menos 50px
     if (diffY < 60) {
       if (diffX > 50 && !isSidebarOpen) {
-        // Deslizar de derecha a izquierda -> abrir menú lateral
         setIsSidebarOpen(true);
       } else if (diffX < -50 && isSidebarOpen) {
-        // Deslizar de izquierda a derecha -> cerrar menú lateral
         setIsSidebarOpen(false);
       }
     }
@@ -95,7 +93,7 @@ export default function SummaryPage() {
     >
       <div className="flex-1 min-w-0 px-[8vw] py-8 pt-20 md:pt-8 custom-scrollbar transition-all duration-300">
         <div className="w-full space-y-6 overflow-hidden">
-          <SummaryMain activeTab={activeTab} />
+          <SummaryMain activeTab={activeTab} onRefreshSidebar={refreshSidebar} />
         </div>
       </div>
 

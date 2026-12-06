@@ -4,7 +4,7 @@ import {
   getSessionContext,
   requireSuperAdmin,
   secureHeaders,
-} from '@/backend/core/utils/routeGuard';
+} from '@/backend/utils/routeGuard';
 
 // ─── PATCH /api/tenants/status — SuperAdmin only: update tenant status ─────────
 export async function PATCH(req: NextRequest): Promise<NextResponse> {

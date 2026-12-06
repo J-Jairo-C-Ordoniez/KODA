@@ -1,5 +1,12 @@
 import prisma from '@/infrastructure/db/client';
 import { PaymentMethod } from '@prisma/client';
+import {
+  DateBounds,
+  FinancePeriod,
+  getBogotaDayBounds,
+  getBogotaPeriodBounds,
+  getBogotaTrendRange,
+} from '@/backend/utils/dateRange';
 
 export interface PaginationOptions {
   page?: number;
@@ -183,95 +190,81 @@ const salesRepository = {
     });
   },
 
+  async getSalesInRange(tenantId: string, start: Date, end: Date) {
+    const rows = await prisma.$queryRaw<
+      Array<{
+        totalRevenue: number;
+        totalOrders: number;
+        cashRevenue: number;
+        transferRevenue: number;
+        debtRevenue: number;
+        cashOrders: number;
+        transferOrders: number;
+        debtOrders: number;
+      }>
+    >`
+      SELECT
+        COALESCE(SUM(s."total"), 0)::float8 AS "totalRevenue",
+        COUNT(s."saleId")::int AS "totalOrders",
+        COALESCE(SUM(CASE WHEN s."paymentMethod"::text = 'cash' THEN s."total" ELSE 0 END), 0)::float8 AS "cashRevenue",
+        COALESCE(SUM(CASE WHEN s."paymentMethod"::text IN ('transfer', 'online') THEN s."total" ELSE 0 END), 0)::float8 AS "transferRevenue",
+        COALESCE(SUM(CASE WHEN s."paymentMethod"::text = 'debt' THEN s."total" ELSE 0 END), 0)::float8 AS "debtRevenue",
+        COUNT(CASE WHEN s."paymentMethod"::text = 'cash' THEN 1 END)::int AS "cashOrders",
+        COUNT(CASE WHEN s."paymentMethod"::text IN ('transfer', 'online') THEN 1 END)::int AS "transferOrders",
+        COUNT(CASE WHEN s."paymentMethod"::text = 'debt' THEN 1 END)::int AS "debtOrders"
+      FROM "sales" s
+      WHERE s."tenantId" = ${tenantId}
+        AND s."createdAt" >= ${start}
+        AND s."createdAt" <= ${end}
+    `;
+
+    const row = rows[0];
+    return {
+      totalRevenue: Number(row?.totalRevenue ?? 0),
+      totalOrders: Number(row?.totalOrders ?? 0),
+      cashRevenue: Number(row?.cashRevenue ?? 0),
+      transferRevenue: Number(row?.transferRevenue ?? 0),
+      debtRevenue: Number(row?.debtRevenue ?? 0),
+      cashOrders: Number(row?.cashOrders ?? 0),
+      transferOrders: Number(row?.transferOrders ?? 0),
+      debtOrders: Number(row?.debtOrders ?? 0),
+    };
+  },
+
   async getSalesToday(tenantId: string) {
-    const startOfDay = new Date();
-    startOfDay.setHours(0, 0, 0, 0);
-    const endOfDay = new Date();
-    endOfDay.setHours(23, 59, 59, 999);
+    const { start, end } = getBogotaDayBounds();
+    return salesRepository.getSalesInRange(tenantId, start, end);
+  },
 
-    const sales = await prisma.sale.aggregate({
-      where: {
-        tenantId,
-        createdAt: {
-          gte: startOfDay,
-          lte: endOfDay
-        }
-      },
-      _sum: { total: true },
-      _count: { saleId: true }
-    });
-
+  async getSalesMonth(tenantId: string, period: FinancePeriod = 'current_month') {
+    const bounds: DateBounds = getBogotaPeriodBounds(period);
+    const summary = await salesRepository.getSalesInRange(tenantId, bounds.start, bounds.end);
     return {
-      totalRevenue: Number(sales._sum.total || 0),
-      totalOrders: sales._count.saleId || 0
+      ...summary,
+      periodLabel: bounds.label,
     };
   },
 
-  async getSalesMonth(tenantId: string) {
-    const thirtyDaysAgo = new Date();
-    thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
-    thirtyDaysAgo.setHours(0, 0, 0, 0);
-
-    const sales = await prisma.sale.aggregate({
-      where: {
-        tenantId,
-        createdAt: {
-          gte: thirtyDaysAgo
-        }
-      },
-      _sum: { total: true },
-      _count: { saleId: true }
-    });
-
-    return {
-      totalRevenue: Number(sales._sum.total || 0),
-      totalOrders: sales._count.saleId || 0
-    };
-  },
-
-  async getProfitMonth(tenantId: string) {
-    const thirtyDaysAgo = new Date();
-    thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
-    thirtyDaysAgo.setHours(0, 0, 0, 0);
-
-    const [salesAggregate, items] = await Promise.all([
-      prisma.sale.aggregate({
-        where: {
-          tenantId,
-          createdAt: { gte: thirtyDaysAgo },
-        },
-        _sum: { total: true },
-      }),
-      prisma.saleItem.findMany({
-        where: {
-          sale: {
-            tenantId,
-            createdAt: { gte: thirtyDaysAgo },
-          },
-        },
-        select: {
-          quantity: true,
-          priceAtSale: true,
-          variant: {
-            select: {
-              cost: true,
-            },
-          },
-        },
-      }),
+  async getProfitPeriod(tenantId: string, start: Date, end: Date) {
+    const [salesSummary, costRows] = await Promise.all([
+      salesRepository.getSalesInRange(tenantId, start, end),
+      prisma.$queryRaw<Array<{ totalCost: number; itemsWithoutCost: number }>>`
+        SELECT
+          COALESCE(SUM(si."quantity" * v."cost"), 0)::float8 AS "totalCost",
+          COUNT(CASE WHEN v."cost" <= 0 THEN 1 END)::int AS "itemsWithoutCost"
+        FROM "sale_items" si
+        INNER JOIN "sales" s ON s."saleId" = si."saleId"
+        INNER JOIN "variants" v ON v."variantId" = si."variantId"
+        WHERE s."tenantId" = ${tenantId}
+          AND s."createdAt" >= ${start}
+          AND s."createdAt" <= ${end}
+      `,
     ]);
 
-    const totalRevenue = Number(salesAggregate._sum.total || 0);
-
-    let totalCost = 0;
-    for (const item of items) {
-      const quantity = item.quantity || 0;
-      const cost = Number(item.variant?.cost ?? 0);
-      totalCost += cost * quantity;
-    }
-
+    const totalRevenue = salesSummary.totalRevenue;
+    const totalCost = Number(costRows[0]?.totalCost ?? 0);
+    const itemsWithoutCost = Number(costRows[0]?.itemsWithoutCost ?? 0);
     const totalProfit = totalRevenue - totalCost;
-
     const margin =
       totalRevenue > 0
         ? Number(((totalProfit / totalRevenue) * 100).toFixed(1))
@@ -282,67 +275,129 @@ const salesRepository = {
       totalCost,
       totalProfit,
       margin,
+      itemsWithoutCost,
     };
   },
 
-  async getSalesTrend(tenantId: string) {
-    const thirtyDaysAgo = new Date();
-    thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
+  async getProfitMonth(tenantId: string, period: FinancePeriod = 'current_month') {
+    const { start, end } = getBogotaPeriodBounds(period);
+    return salesRepository.getProfitPeriod(tenantId, start, end);
+  },
 
-    const sales = await prisma.sale.findMany({
-      where: {
-        tenantId,
-        createdAt: {
-          gte: thirtyDaysAgo
-        }
-      },
-      select: {
-        total: true,
-        createdAt: true
-      },
-      orderBy: {
-        createdAt: 'asc'
-      }
+  async getSalesTrend(tenantId: string, days: 7 | 30 = 30) {
+    const { start, end, dateKeys } = getBogotaTrendRange(days);
+
+    const rows = await prisma.$queryRaw<
+      Array<{ date: string; revenue: number; orders: number }>
+    >`
+      SELECT
+        TO_CHAR((s."createdAt" AT TIME ZONE 'UTC') AT TIME ZONE 'America/Bogota', 'YYYY-MM-DD') AS "date",
+        COALESCE(SUM(s."total"), 0)::float8 AS "revenue",
+        COUNT(s."saleId")::int AS "orders"
+      FROM "sales" s
+      WHERE s."tenantId" = ${tenantId}
+        AND s."createdAt" >= ${start}
+        AND s."createdAt" <= ${end}
+      GROUP BY 1
+      ORDER BY 1 ASC
+    `;
+
+    const rowMap = new Map(rows.map((r) => [r.date, r]));
+
+    return dateKeys.map((date) => {
+      const found = rowMap.get(date);
+      return {
+        date,
+        revenue: Number(found?.revenue ?? 0),
+        orders: Number(found?.orders ?? 0),
+      };
     });
-
-    const trendMap: Record<string, number> = {};
-
-    for (let i = 0; i <= 30; i++) {
-      const d = new Date();
-      d.setDate(d.getDate() - i);
-      const dateStr = d.toISOString().split('T')[0];
-      trendMap[dateStr] = 0;
-    }
-
-    sales.forEach(sale => {
-      const dateStr = sale.createdAt.toISOString().split('T')[0];
-      if (trendMap[dateStr] !== undefined) {
-        trendMap[dateStr] += Number(sale.total);
-      }
-    });
-
-    return Object.entries(trendMap)
-      .map(([date, revenue]) => ({ date, revenue }))
-      .sort((a, b) => a.date.localeCompare(b.date));
   },
 
   async getSalesTodayItems(tenantId: string) {
-    const startOfDay = new Date();
-    startOfDay.setHours(0, 0, 0, 0);
-    const endOfDay = new Date();
-    endOfDay.setHours(23, 59, 59, 999);
+    const { start, end } = getBogotaDayBounds();
 
     const result = await prisma.saleItem.aggregate({
       where: {
         sale: {
           tenantId,
-          createdAt: { gte: startOfDay, lte: endOfDay },
+          createdAt: { gte: start, lte: end },
         },
       },
       _sum: { quantity: true },
     });
 
     return { totalItems: result._sum.quantity ?? 0 };
+  },
+
+  async getTeamTodaySummary(tenantId: string) {
+    const { start, end } = getBogotaDayBounds();
+
+    const rows = await prisma.$queryRaw<
+      Array<{
+        userId: string;
+        name: string;
+        role: string;
+        ordersCount: number;
+        salesTotal: number;
+        cashAndTransferTotal: number;
+        debtTotal: number;
+        paymentsCount: number;
+        paymentsTotal: number;
+      }>
+    >`
+      SELECT
+        u."userId",
+        u."name",
+        u."role"::text AS "role",
+        COALESCE(s_agg."ordersCount", 0)::int AS "ordersCount",
+        COALESCE(s_agg."salesTotal", 0)::float8 AS "salesTotal",
+        COALESCE(s_agg."cashAndTransferTotal", 0)::float8 AS "cashAndTransferTotal",
+        COALESCE(s_agg."debtTotal", 0)::float8 AS "debtTotal",
+        COALESCE(p_agg."paymentsCount", 0)::int AS "paymentsCount",
+        COALESCE(p_agg."paymentsTotal", 0)::float8 AS "paymentsTotal"
+      FROM "users" u
+      LEFT JOIN (
+        SELECT
+          s."userId",
+          COUNT(*)::int AS "ordersCount",
+          COALESCE(SUM(s."total"), 0)::float8 AS "salesTotal",
+          COALESCE(SUM(CASE WHEN s."paymentMethod"::text <> 'debt' THEN s."total" ELSE 0 END), 0)::float8 AS "cashAndTransferTotal",
+          COALESCE(SUM(CASE WHEN s."paymentMethod"::text = 'debt' THEN s."total" ELSE 0 END), 0)::float8 AS "debtTotal"
+        FROM "sales" s
+        WHERE s."tenantId" = ${tenantId}
+          AND s."createdAt" >= ${start}
+          AND s."createdAt" <= ${end}
+        GROUP BY s."userId"
+      ) s_agg ON s_agg."userId" = u."userId"
+      LEFT JOIN (
+        SELECT
+          p."userId",
+          COUNT(*)::int AS "paymentsCount",
+          COALESCE(SUM(p."amount"), 0)::float8 AS "paymentsTotal"
+        FROM "payments" p
+        WHERE p."tenantId" = ${tenantId}
+          AND p."userId" IS NOT NULL
+          AND p."createdAt" >= ${start}
+          AND p."createdAt" <= ${end}
+        GROUP BY p."userId"
+      ) p_agg ON p_agg."userId" = u."userId"
+      WHERE u."tenantId" = ${tenantId}
+        AND (COALESCE(s_agg."ordersCount", 0) > 0 OR COALESCE(p_agg."paymentsCount", 0) > 0)
+      ORDER BY "salesTotal" DESC, "paymentsTotal" DESC
+    `;
+
+    return rows.map((row) => ({
+      userId: row.userId,
+      name: row.name,
+      role: row.role,
+      ordersCount: Number(row.ordersCount ?? 0),
+      salesTotal: Number(row.salesTotal ?? 0),
+      cashAndTransferTotal: Number(row.cashAndTransferTotal ?? 0),
+      debtTotal: Number(row.debtTotal ?? 0),
+      paymentsCount: Number(row.paymentsCount ?? 0),
+      paymentsTotal: Number(row.paymentsTotal ?? 0),
+    }));
   },
 };
 

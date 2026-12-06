@@ -1,4 +1,7 @@
 # KODA
+
+> 📖 **Documentación Técnica Completa:** Consulta [DOCUMENTATION.md](DOCUMENTATION.md) para acceder a la especificación integral del sistema, arquitectura, catálogo de APIs, modelo de base de datos y guías de despliegue.
+
 ## Cimientos y Definición del Problema
 ### Diagnóstico del Contexto (Investigación)
 - Ubicación: La Unión, Nariño, Colombia. 

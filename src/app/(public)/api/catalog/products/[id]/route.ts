@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import productController from '@/backend/core/catalog/controllers/product.controller';
-import { secureHeaders } from '@/backend/core/utils/routeGuard';
+import { secureHeaders } from '@/backend/utils/routeGuard';
 
 // ─── GET /api/catalog/products/[id] — Public: get product detail ──────────────
 export async function GET(

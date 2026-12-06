@@ -4,7 +4,7 @@ import {
   getSessionContext,
   requireSuperAdmin,
   secureHeaders,
-} from '@/backend/core/utils/routeGuard';
+} from '@/backend/utils/routeGuard';
 
 // ─── GET /api/tenants/search — SuperAdmin only: filtered tenant list ───────────
 export async function GET(req: NextRequest): Promise<NextResponse> {

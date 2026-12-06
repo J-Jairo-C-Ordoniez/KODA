@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getTenantContext, secureHeaders } from '@/backend/core/utils/routeGuard';
+import { getTenantContext, secureHeaders } from '@/backend/utils/routeGuard';
 import customerController from '@/backend/core/customers/controllers/customer.controller';
 
 export async function GET(

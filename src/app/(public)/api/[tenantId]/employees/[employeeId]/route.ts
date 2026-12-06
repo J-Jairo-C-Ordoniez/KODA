@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getTenantContext, requireRoles, secureHeaders } from '@/backend/core/utils/routeGuard';
+import { getTenantContext, requireRoles, secureHeaders } from '@/backend/utils/routeGuard';
 import employeeController from '@/backend/core/employees/controllers/employee.controller';
 
 export async function PUT(

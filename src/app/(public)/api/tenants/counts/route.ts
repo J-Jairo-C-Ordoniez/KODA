@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import tenantController from '@/backend/crossCutting/tenants/controllers/tenant.controller';
-import { secureHeaders } from '@/backend/core/utils/routeGuard';
+import { secureHeaders } from '@/backend/utils/routeGuard';
 
 // ─── GET /api/tenants/counts — Public: tenant count metrics ───────────────────
 export async function GET(req: NextRequest): Promise<NextResponse> {

@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getTenantContext, requireRoles, secureHeaders } from '@/backend/core/utils/routeGuard';
+import { getTenantContext, requireRoles, secureHeaders } from '@/backend/utils/routeGuard';
 import settingsController from '@/backend/crossCutting/settings/controllers/settings.controller';
 
 export async function GET(req: NextRequest) {

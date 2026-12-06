@@ -1,5 +1,5 @@
 import aboutUsService from '../services/aboutUs.service';
-import { apiResponse } from '@/backend/core/utils/apiResponse';
+import { apiResponse } from '@/backend/utils/apiResponse';
 
 const aboutUsController = {
     async getAboutUs() {

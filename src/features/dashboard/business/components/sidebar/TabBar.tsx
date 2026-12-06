@@ -34,13 +34,11 @@ export default function BusinessBottomNav() {
 
       if (currentScrollY < 50) {
         setIsVisible(true);
-      } else {
-        if (Math.abs(currentScrollY - lastScrollY.current) > 5) {
-          if (currentScrollY > lastScrollY.current) {
-            setIsVisible(false);
-          } else {
-            setIsVisible(true);
-          }
+      } else if (Math.abs(currentScrollY - lastScrollY.current) > 5) {
+        if (currentScrollY > lastScrollY.current) {
+          setIsVisible(false);
+        } else {
+          setIsVisible(true);
         }
       }
 

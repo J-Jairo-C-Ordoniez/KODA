@@ -1,7 +1,22 @@
+import { getServerSession } from "next-auth/next";
+import { redirect } from "next/navigation";
+
+import { authOptions } from "@/lib/auth";
+import { getDashboardHomeByRole } from "@/lib/dashboardRoutes";
 import Sidebar from "@/features/dashboard/employee/components/sidebar/Sidebar";
 import TabBar from "@/features/dashboard/employee/components/sidebar/TabBar";
 
-export default function EmployeeDashboardLayout({ children }: { children: React.ReactNode }) {
+export default async function EmployeeDashboardLayout({ children }: { children: React.ReactNode }) {
+  const session = await getServerSession(authOptions);
+
+  if (!session) {
+    redirect("/auth/login");
+  }
+
+  if (session.user.role !== "employee") {
+    redirect(getDashboardHomeByRole(session.user.role));
+  }
+
   return (
     <div className="flex flex-col h-screen overflow-hidden bg-background">
       <div className="flex flex-1 overflow-hidden relative h-full">

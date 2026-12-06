@@ -1,86 +1,112 @@
 "use client";
 
 import { useRef } from "react";
-import useLandingPlans from "@/features/landing/hooks/useLandingPlans";
 import { useGSAP } from "@gsap/react";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import gsap from "gsap";
 
+import useLandingPlans from "@/features/landing/hooks/useLandingPlans";
 import Loader from "@/shared/components/Loader";
 import Error from "@/shared/components/Error";
 import PlanCard from "@/features/landing/components/Main/ui/PlanCard";
 
-gsap.registerPlugin(ScrollTrigger);
+if (typeof window !== "undefined") {
+  gsap.registerPlugin(ScrollTrigger);
+}
 
 export default function Plans() {
-  const containerRef = useRef<HTMLElement>(null);
+  const sectionRef = useRef<HTMLElement>(null);
   const { plans, isLoading, error } = useLandingPlans();
 
-  useGSAP(() => {
-    const tl = gsap.timeline({
-      scrollTrigger: {
-        trigger: containerRef.current,
-        start: "top 75%",
-      },
-    });
+  useGSAP(
+    () => {
+      if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
 
-    tl.fromTo(
-      ".plans-header-line",
-      { opacity: 0, y: 35 },
-      { opacity: 1, y: 0, stagger: 0.1, duration: 0.5, ease: "power2.out" }
-    )
-    .fromTo(
-      ".plans-desc",
-      { opacity: 0, y: 25 },
-      { opacity: 1, y: 0, duration: 0.5, ease: "power2.out" },
-      "-=0.3"
-    );
+      const select = gsap.utils.selector(sectionRef);
+      const title = select(".plans-title");
+      const description = select(".plans-description");
+      const cards = select(".plan-card-item");
 
-    if (!isLoading && plans && plans.length > 0) {
-      tl.fromTo(
-        ".plan-card-anim",
-        { opacity: 0, y: 40, scale: 0.95 },
-        { opacity: 1, y: 0, scale: 1, stagger: 0.15, duration: 0.6, ease: "power2.out" },
-        "-=0.2"
-      );
-    }
-  }, { scope: containerRef, dependencies: [isLoading, plans] });
+      gsap.set(title, { autoAlpha: 0, y: 28, scale: 0.99 });
+      gsap.set(description, { autoAlpha: 0, y: 16 });
+      if (cards.length > 0) {
+        gsap.set(cards, { autoAlpha: 0, y: 28, scale: 0.98 });
+      }
+
+      const timeline = gsap.timeline({
+        scrollTrigger: {
+          trigger: sectionRef.current,
+          start: "top 75%",
+          end: "bottom 18%",
+          toggleActions: "play reverse play reverse",
+        },
+        defaults: { ease: "power2.out" },
+      });
+
+      timeline
+        .to(title, { autoAlpha: 1, y: 0, scale: 1, duration: 0.75 })
+        .to(description, { autoAlpha: 1, y: 0, duration: 0.6 }, "-=0.45");
+
+      if (cards.length > 0) {
+        timeline.to(
+          cards,
+          { autoAlpha: 1, y: 0, scale: 1, stagger: 0.12, duration: 0.65 },
+          "-=0.3"
+        );
+      }
+
+      return () => timeline.kill();
+    },
+    { scope: sectionRef, dependencies: [isLoading, plans.length] }
+  );
 
   return (
     <section
       id="plans"
-      ref={containerRef}
-      className="relative bg-background py-16 md:py-24"
+      ref={sectionRef}
+      className="relative flex min-h-svh flex-col justify-center overflow-hidden bg-background px-6 py-20 sm:px-8 sm:py-28 lg:px-12"
+      aria-labelledby="plans-heading"
+      aria-describedby="plans-description"
     >
-      <div className="mx-auto max-w-6xl px-6">
-        <header className="mx-auto mb-16 max-w-4xl text-center md:mb-24">
-          <h2 className="space-y-2 sm:space-y-3 font-heading text-4xl sm:text-5xl md:text-6xl lg:text-7xl font-black leading-[1.05] tracking-tight">
-            <span className="plans-header-line block text-foreground opacity-0">
-              Planes simples.
-            </span>
-            <span className="plans-header-line block text-foreground/50 opacity-0">
-              Sin letras pequeñas.
-            </span>
+      <div className="mx-auto w-full max-w-6xl">
+        <header className="mx-auto max-w-3xl text-center">
+          <h2
+            id="plans-heading"
+            className="plans-title text-[clamp(3.2rem,8vw,7.5rem)] font-medium leading-[0.92] tracking-tight text-primary"
+          >
+            Planes claros.
           </h2>
-          <p className="plans-desc mx-auto mt-6 sm:mt-8 md:mt-10 max-w-2xl text-base sm:text-lg md:text-xl lg:text-2xl font-normal leading-relaxed text-foreground/75 opacity-0">
-            Sin contratos forzosos ni cobros ocultos. Elige el plan que mejor se adapte al tamaño de tu negocio y cancela cuando quieras.
+          <p
+            id="plans-description"
+            className="plans-description mx-auto mt-5 max-w-2xl text-lg font-normal leading-relaxed text-foreground/75 sm:mt-6 sm:text-xl md:text-2xl"
+          >
+            Sin contratos ni cobros ocultos. Elige el plan que va con tu tienda y cambia cuando quieras.
           </p>
         </header>
 
-        {isLoading && <Loader />}
-        {error && <Error message={error} />}
+        {isLoading && (
+          <div className="mt-14">
+            <Loader />
+          </div>
+        )}
+
+        {error && (
+          <div className="mt-14">
+            <Error message={error} />
+          </div>
+        )}
 
         {!isLoading && !error && (
-          <div className="flex flex-col md:flex-row gap-8 justify-center items-center md:items-stretch">
-            {plans.map(plan => (
-              <div key={plan.planId} className="plan-card-anim opacity-0 w-full max-w-md md:max-w-none md:w-95">
-                <PlanCard
-                  plan={plan}
-                  isPopular={plan.name === "Empresarial"}
-                />
-              </div>
+          <ul
+            className="mt-14 grid grid-cols-1 items-stretch justify-center gap-6 sm:mt-16 md:grid-cols-2 lg:mx-auto lg:max-w-4xl lg:gap-8"
+            aria-label="Planes disponibles en KODA"
+          >
+            {plans.map((plan) => (
+              <li key={plan.planId} className="plan-card-item flex">
+                <PlanCard plan={plan} isPopular={plan.name === "Empresarial"} />
+              </li>
             ))}
-          </div>
+          </ul>
         )}
       </div>
     </section>

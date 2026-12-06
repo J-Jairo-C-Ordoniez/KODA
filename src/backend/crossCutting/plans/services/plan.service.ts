@@ -1,4 +1,5 @@
-import planRepository from '../repositories/plan.repository';
+import { BadRequestError, NotFoundError } from "@/backend/utils/appError";
+import planRepository from "../repositories/plan.repository";
 
 export interface PlanData {
   name: string;
@@ -15,13 +16,13 @@ const planService = {
 
   async getPlan(id: string) {
     const plan = await planRepository.getPlanById(id);
-    if (!plan) throw new Error('Plan no encontrado');
+    if (!plan) throw new NotFoundError("Plan no encontrado");
     return plan;
   },
 
   async createPlan(data: PlanData) {
     if (!data.name || data.price === undefined) {
-      throw new Error('Nombre y precio son requeridos');
+      throw new BadRequestError("Nombre y precio son requeridos");
     }
     return planRepository.createPlan(data);
   },
@@ -32,7 +33,7 @@ const planService = {
 
   async deletePlan(id: string) {
     return planRepository.deletePlan(id);
-  }
+  },
 };
 
 export default planService;

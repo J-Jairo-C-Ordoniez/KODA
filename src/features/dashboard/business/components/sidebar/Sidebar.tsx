@@ -13,10 +13,10 @@ import {
   DotsThreeIcon,
   SignOutIcon,
   StorefrontIcon,
-  UserCircleIcon,
 } from "@phosphor-icons/react";
 import { cn } from "@/shared/utils/cn";
 import Logo from "@/shared/components/Logo";
+import UserAvatar from "@/shared/components/UserAvatar";
 
 interface NavItem {
   label: string;
@@ -46,8 +46,8 @@ export default function Sidebar() {
   const userImage = session?.user?.image;
   const tenantSlug = session?.user?.tenantSlug;
   const storeUrl = tenantSlug ? `/${tenantSlug}` : "/";
+  const avatarSeed = userEmail || userName;
 
-  // Popover open/close lifecycle with animation
   useEffect(() => {
     if (isPopoverOpen) {
       setShouldRender(true);
@@ -61,7 +61,6 @@ export default function Sidebar() {
     }
   }, [isPopoverOpen]);
 
-  // Close popover on outside click
   useEffect(() => {
     if (!isPopoverOpen) return;
     const handleClick = (e: MouseEvent) => {
@@ -78,7 +77,6 @@ export default function Sidebar() {
     return () => document.removeEventListener("mousedown", handleClick);
   }, [isPopoverOpen]);
 
-  // Close on Escape
   useEffect(() => {
     if (!isPopoverOpen) return;
     const handleKey = (e: KeyboardEvent) => {
@@ -92,13 +90,6 @@ export default function Sidebar() {
     setIsPopoverOpen(false);
     await signOut({ callbackUrl: "/" });
   };
-
-  const avatarInitials = userName
-    .split(" ")
-    .slice(0, 2)
-    .map((n) => n[0])
-    .join("")
-    .toUpperCase();
 
   return (
     <aside
@@ -150,7 +141,6 @@ export default function Sidebar() {
 
         {/* Profile section */}
         <div className="mt-auto pt-4 relative">
-          {/* Popover menu */}
           {shouldRender && (
             <div
               ref={popoverRef}
@@ -162,7 +152,6 @@ export default function Sidebar() {
                   : "opacity-0 scale-95 translate-y-2"
               )}
             >
-              {/* Popover items */}
               <div className="p-1.5 flex flex-col gap-0.5">
                 <Link
                   href={storeUrl}
@@ -176,23 +165,17 @@ export default function Sidebar() {
                 </Link>
 
                 <button
+                  type="button"
                   onClick={handleSignOut}
-                  className="flex items-center gap-3 w-full rounded-xl px-4 py-3 text-base font-medium text-red-600 hover:bg-red-50 transition-colors duration-150 outline-none focus-visible:ring-2 focus-visible:ring-red-400 text-left"
+                  className="flex items-center gap-3 w-full rounded-xl px-4 py-3 text-base font-medium text-red-600 hover:bg-red-50 transition-colors duration-150 outline-none focus-visible:ring-2 focus-visible:ring-red-400 text-left cursor-pointer"
                 >
                   <SignOutIcon size={20} weight="regular" className="shrink-0" />
                   <span>Cerrar sesión</span>
                 </button>
               </div>
 
-              {/* Divider + user mini info at bottom of popover */}
               <div className="border-t border-primary/10 px-4 py-3 flex items-center gap-2.5 bg-primary/[0.02]">
-                <div className="w-7 h-7 rounded-full bg-primary/10 overflow-hidden shrink-0 flex items-center justify-center border border-primary/10">
-                  {userImage ? (
-                    <img src={userImage} alt={userName} className="w-full h-full object-cover" />
-                  ) : (
-                    <span className="text-xs font-bold text-primary/70">{avatarInitials}</span>
-                  )}
-                </div>
+                <UserAvatar name={avatarSeed} src={userImage} size={28} shape="circle" interactive={false} />
                 <div className="flex-1 min-w-0">
                   <p className="text-xs font-semibold text-primary truncate leading-tight">{userName}</p>
                   <p className="text-xs text-primary/50 truncate leading-tight">{userEmail}</p>
@@ -201,21 +184,15 @@ export default function Sidebar() {
             </div>
           )}
 
-          {/* Profile trigger button */}
           <button
             ref={triggerRef}
+            type="button"
             onClick={() => setIsPopoverOpen((v) => !v)}
             aria-expanded={isPopoverOpen}
             aria-haspopup="menu"
-            className="flex items-center gap-3 w-full rounded-full p-3 hover:bg-primary/10 transition-colors text-left outline-none focus-visible:ring-2 focus-visible:ring-accent group"
+            className="flex items-center gap-3 w-full rounded-full p-3 hover:bg-primary/10 transition-colors text-left outline-none focus-visible:ring-2 focus-visible:ring-accent group cursor-pointer"
           >
-            <div className="w-10 h-10 rounded-full bg-primary/10 overflow-hidden shrink-0 border border-primary/10 flex items-center justify-center">
-              {userImage ? (
-                <img src={userImage} alt={userName} className="w-full h-full object-cover" />
-              ) : (
-                <UserCircleIcon size={32} weight="fill" className="text-primary/40" />
-              )}
-            </div>
+            <UserAvatar name={avatarSeed} src={userImage} size={40} shape="circle" interactive={false} />
             <div className="flex-1 overflow-hidden">
               <p className="text-base font-bold text-primary truncate leading-tight tracking-tight">
                 {userName}

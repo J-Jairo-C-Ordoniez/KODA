@@ -15,46 +15,55 @@ interface AuthWrapperProps {
 export default function AuthWrapper({ children, title, subtitle }: AuthWrapperProps) {
   const containerRef = useRef<HTMLElement>(null);
 
-  useGSAP(() => {
-    const tl = gsap.timeline({
-      delay: 2.2,
-      defaults: { ease: "power4.out" }
-    });
+  useGSAP(
+    () => {
+      if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
 
-    tl.fromTo(".auth-title", 
-        { autoAlpha: 0, y: 50, rotateX: -15 }, 
-        { autoAlpha: 1, y: 0, rotateX: 0, duration: 1.2 }
-      )
-      .fromTo(".auth-subtitle", 
-        { autoAlpha: 0, y: 30 }, 
-        { autoAlpha: 1, y: 0, duration: 1 }, 
-        "-=0.8"
-      )
-      .fromTo(".auth-form-container", 
-        { autoAlpha: 0, y: 80, scale: 0.95 }, 
-        { autoAlpha: 1, y: 0, scale: 1, duration: 1.2, clearProps: "transform" }, 
-        "-=0.8"
-      );
-  }, { scope: containerRef });
+      const select = gsap.utils.selector(containerRef);
+      const heading = select(".auth-title");
+      const description = select(".auth-subtitle");
+      const form = select(".auth-form-container");
+
+      gsap.set(heading, { autoAlpha: 0, y: 24 });
+      gsap.set(description, { autoAlpha: 0, y: 16 });
+      gsap.set(form, { autoAlpha: 0, y: 24 });
+
+      const timeline = gsap.timeline({ defaults: { ease: "power2.out" } });
+
+      timeline
+        .to(heading, { autoAlpha: 1, y: 0, duration: 0.65 })
+        .to(description, { autoAlpha: 1, y: 0, duration: 0.5 }, "-=0.35")
+        .to(
+          form,
+          { autoAlpha: 1, y: 0, duration: 0.55, clearProps: "transform" },
+          "-=0.3"
+        );
+
+      return () => timeline.kill();
+    },
+    { scope: containerRef }
+  );
 
   return (
-    <main className="min-h-screen" ref={containerRef}>
-      <div className="w-full min-h-screen px-4 sm:px-6 md:px-8 py-10 md:py-20" style={{ perspective: "1000px" }}>
-        <header className="flex flex-col justify-center items-center mx-auto max-w-6xl pb-8 md:pb-12">
-          <h1 className="auth-title invisible text-center font-heading text-4xl font-black leading-[1.05] tracking-tight text-foreground sm:text-5xl md:text-6xl lg:text-7xl" style={{ transformOrigin: "bottom center" }}>
-            {title}
-          </h1>
-          <p className="auth-subtitle invisible text-center mt-4 sm:mt-6 max-w-2xl text-base font-normal leading-relaxed text-foreground/75 sm:text-lg md:text-xl px-2">
-            {subtitle}
-          </p>
-        </header>
+    <main
+      ref={containerRef}
+      className="mx-auto flex min-h-[calc(100svh-52px)] w-full max-w-7xl flex-col items-center justify-center px-6 py-16 sm:px-8 sm:py-20 lg:px-12"
+    >
+      <header className="text-center">
+        <h1 className="auth-title max-w-5xl text-[clamp(3.2rem,8vw,6.5rem)] font-medium leading-[0.92] tracking-tight text-primary">
+          {title}
+        </h1>
+        <p className="auth-subtitle mx-auto mt-5 max-w-xl text-lg font-normal leading-relaxed text-foreground/75 sm:mt-6 sm:text-xl md:text-2xl">
+          {subtitle}
+        </p>
+      </header>
 
-        <section className="auth-form-container invisible flex flex-col items-center justify-start pb-16 md:pb-24 w-full max-w-md mx-auto relative z-10">
-          <div className="w-full rounded-3xl md:rounded-4xl border border-primary/10 bg-background text-primary shadow-xl shadow-primary/2 p-6 sm:p-8 md:p-10">
-            {children}
-          </div>
-        </section>
-      </div>
+      <section
+        className="auth-form-container mt-10 w-full max-w-lg sm:mt-12"
+        aria-label={title}
+      >
+        {children}
+      </section>
     </main>
   );
 }

@@ -32,6 +32,13 @@ const tenantRepository = {
           slug: tenantData.slug,
           status: SubscriptionStatus.noVerify,
         },
+        select: {
+          tenantId: true,
+          businessName: true,
+          slug: true,
+          type: true,
+          status: true,
+        },
       });
 
       const user = await tx.user.create({
@@ -41,6 +48,14 @@ const tenantRepository = {
           email: adminData.email,
           password: adminData.password,
           role: "admin",
+          isVerified: false,
+        },
+        select: {
+          userId: true,
+          tenantId: true,
+          name: true,
+          email: true,
+          role: true,
           isVerified: true,
         },
       });

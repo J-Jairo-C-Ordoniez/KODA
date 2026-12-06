@@ -1,5 +1,5 @@
 import subscriptionService from "../services/subscription.service";
-import { apiResponse } from "@/backend/core/utils/apiResponse";
+import { apiResponse } from "@/backend/utils/apiResponse";
 import { PaymentMethod } from "@prisma/client";
 
 const subscriptionController = {

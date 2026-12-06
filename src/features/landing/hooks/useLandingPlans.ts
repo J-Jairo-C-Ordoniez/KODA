@@ -1,6 +1,6 @@
-import fetchPlansApi from "@/features/landing/api/landing.api";
-import { Plan } from "@/features/landing/api/landing.api";
-import { useReducer, useEffect } from "react";
+import { useEffect, useReducer } from "react";
+
+import fetchPlansApi, { Plan } from "@/features/landing/api/landing.api";
 
 type State = {
   plans: Plan[];
@@ -10,7 +10,7 @@ type State = {
 
 type Action =
   | { type: "FETCH_START" }
-  | { type: "FETCH_SUCCESS"; payload: any[] }
+  | { type: "FETCH_SUCCESS"; payload: Plan[] }
   | { type: "FETCH_ERROR"; payload: string };
 
 function reducer(state: State, action: Action): State {
@@ -34,17 +34,31 @@ export default function useLandingPlans() {
   });
 
   useEffect(() => {
+    let isCancelled = false;
+
     const fetchPlans = async () => {
       dispatch({ type: "FETCH_START" });
       try {
         const data = await fetchPlansApi();
-        dispatch({ type: "FETCH_SUCCESS", payload: data });
-      } catch (err: any) {
-        dispatch({ type: "FETCH_ERROR", payload: err.message });
+        if (!isCancelled) {
+          dispatch({ type: "FETCH_SUCCESS", payload: data });
+        }
+      } catch (err) {
+        if (!isCancelled) {
+          const message =
+            err instanceof Error
+              ? err.message
+              : "No pudimos cargar los planes en este momento.";
+          dispatch({ type: "FETCH_ERROR", payload: message });
+        }
       }
     };
 
     fetchPlans();
+
+    return () => {
+      isCancelled = true;
+    };
   }, []);
 
   return state;

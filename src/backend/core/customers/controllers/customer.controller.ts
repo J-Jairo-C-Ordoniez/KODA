@@ -1,5 +1,5 @@
 import customerService from '../services/customer.service';
-import { apiResponse } from '@/backend/core/utils/apiResponse';
+import { apiResponse } from '@/backend/utils/apiResponse';
 import { PaginationOptions } from '@/backend/core/sales/repositories/sales.repository';
 import { CreateCustomerDTO, UpdateCustomerDTO, CustomerPaymentDTO } from '../types';
 

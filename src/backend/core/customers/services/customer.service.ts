@@ -48,6 +48,10 @@ const customerService = {
     return customerRepository.getPaymentsToday(tenantId);
   },
 
+  async getPaymentsInPeriod(tenantId: string, start: Date, end: Date) {
+    return customerRepository.getPaymentsInPeriod(tenantId, start, end);
+  },
+
   async addDebt(tenantId: string, customerId: string, amount: number) {
     return customerRepository.addDebt(tenantId, customerId, amount);
   },

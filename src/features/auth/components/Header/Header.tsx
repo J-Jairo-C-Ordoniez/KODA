@@ -1,111 +1,19 @@
-"use client";
-
-import { useEffect, useRef, useState } from 'react';
-import { gsap } from 'gsap';
-import { useGSAP } from '@gsap/react';
-import { ListIcon, XIcon } from '@phosphor-icons/react';
-
-import Logo from '@/shared/components/Logo';
-import Button from '@/shared/components/Button';
-import Nav from '@/features/auth/components/Header/ui/Menu';
-
-gsap.registerPlugin(useGSAP);
+import Link from "next/link";
 
 export default function Header() {
-  const [isMenuOpen, setIsMenuOpen] = useState(false);
-  const containerRef = useRef<HTMLElement>(null);
-
-  useEffect(() => {
-    const previousOverflow = document.body.style.overflow;
-
-    if (isMenuOpen) {
-      document.body.style.overflow = 'hidden';
-    }
-
-    return () => {
-      document.body.style.overflow = previousOverflow;
-    };
-  }, [isMenuOpen]);
-
-  useEffect(() => {
-    const closeOnEscape = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        setIsMenuOpen(false);
-      }
-    };
-
-    window.addEventListener('keydown', closeOnEscape);
-    return () => window.removeEventListener('keydown', closeOnEscape);
-  }, []);
-
-  useGSAP(() => {
-    const tl = gsap.timeline({
-      defaults: { ease: 'power3.out', duration: 1 },
-    });
-
-    tl
-      .from('.logo', { autoAlpha: 0, x: -60, scale: 0 })
-      .from('.menu-content', { autoAlpha: 0, x: 60, scale: 0 })
-      .from('.menu-button', { autoAlpha: 0, scale: 0 }, '-=0.5');
-  }, { scope: containerRef });
-
   return (
     <header
-      ref={containerRef}
-      className="relative z-1001 flex w-full items-center justify-center px-4 sm:px-6 md:px-8 pt-5 pb-4 md:pt-10 md:pb-6 bg-transparent"
+      aria-label="Navegación de Koda"
+      className="fixed inset-x-0 top-0 z-1001 h-13 border-b border-primary/10 bg-background/92 px-4 backdrop-blur-xl sm:px-6 lg:bottom-auto max-lg:top-auto max-lg:bottom-0 max-lg:h-[calc(52px+env(safe-area-inset-bottom))] max-lg:border-t max-lg:border-b-0 max-lg:pb-[env(safe-area-inset-bottom)]"
     >
-      <div className="relative z-1002 flex w-full items-center justify-between gap-3 sm:gap-4 lg:w-auto lg:justify-center lg:gap-6">
-        <div className="logo flex shrink-0 items-center drop-shadow-md">
-          <Logo />
-        </div>
-
-        <div className="menu-content flex h-12 sm:h-14 md:h-15 items-center rounded-full gap-1 md:gap-2 bg-primary p-1.5 shadow-lg shrink-0">
-          <Button
-            variant="primary"
-            className="menu-button h-full px-3 sm:px-4 md:px-6 bg-transparent hover:bg-background/20 rounded-l-full"
-            onClick={() => setIsMenuOpen(!isMenuOpen)}
-            aria-expanded={isMenuOpen}
-            aria-controls="mobile-menu"
-            aria-label={isMenuOpen ? "Cerrar menú" : "Abrir menú"}
-          >
-            {isMenuOpen
-              ? <XIcon
-                size={18}
-                weight="bold"
-                className="text-background sm:w-5 sm:h-5 md:w-6 md:h-6"
-                aria-label="Cerrar menú"
-              />
-              : <ListIcon
-                size={18}
-                weight="bold"
-                className="text-background sm:w-5 sm:h-5 md:w-6 md:h-6"
-                aria-label="Abrir menú"
-              />
-            }
-            <span className="text-background text-xs sm:text-sm font-semibold tracking-wide">Menú</span>
-          </Button>
-
-          <Button
-            href="/"
-            variant="secondary"
-            className="menu-button h-full px-4 sm:px-6 md:px-8 bg-background rounded-full text-sm"
-          >
-            Inicio
-          </Button>
-        </div>
-      </div>
-
-      <div
-        id="mobile-menu"
-        role="dialog"
-        aria-modal="true"
-        aria-label="Menú móvil"
-        className={`fixed inset-0 z-900 ${isMenuOpen ? 'pointer-events-auto' : 'pointer-events-none'}`}
-      >
-        <Nav
-          setIsMenuOpen={setIsMenuOpen}
-          isOpen={isMenuOpen}
-        />
+      <div className="mx-auto flex h-full w-full max-w-6xl items-center justify-between">
+        <Link
+          href="/"
+          aria-label="Ir al inicio de Koda"
+          className="text-lg font-medium leading-[0.92] tracking-tight text-primary transition-opacity hover:opacity-70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+        >
+          Koda
+        </Link>
       </div>
     </header>
   );

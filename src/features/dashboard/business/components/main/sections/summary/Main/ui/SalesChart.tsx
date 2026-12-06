@@ -2,20 +2,16 @@
 
 import { ResponsiveContainer, AreaChart, Area, XAxis, YAxis, Tooltip, CartesianGrid } from 'recharts';
 import { formatCurrency } from '@/lib/formatters';
-
-interface SalesTrend {
-  date: string;
-  revenue: number;
-}
+import { TrendPoint } from '@/features/dashboard/business/api/dashboard.api';
 
 interface SalesChartProps {
-  data: SalesTrend[];
+  data: TrendPoint[];
 }
 
 export default function SalesChart({ data }: SalesChartProps) {
-  const chartData = data.map(item => ({
+  const chartData = data.map((item) => ({
     ...item,
-    displayDate: item.date.split('-').slice(1).join('-')
+    displayDate: item.date.split('-').slice(1).join('-'),
   }));
 
   return (
@@ -40,7 +36,7 @@ export default function SalesChart({ data }: SalesChartProps) {
             axisLine={false}
             tickLine={false}
             tick={{ fontSize: 10, fill: '#737373' }}
-            tickFormatter={(value) => value >= 1000 ? `${value / 1000}k` : value}
+            tickFormatter={(value: number) => (value >= 1000 ? `${value / 1000}k` : `${value}`)}
           />
           <Tooltip
             contentStyle={{
@@ -50,9 +46,16 @@ export default function SalesChart({ data }: SalesChartProps) {
               boxShadow: '0 10px 15px -3px rgba(0, 0, 0, 0.5)',
               fontSize: '12px',
               fontWeight: '600',
-              color: '#FFFFFF'
+              color: '#FFFFFF',
             }}
-            formatter={(value: number) => [formatCurrency(value), 'Ventas']}
+            formatter={(value, _name, item) => {
+              const numeric = Number(value ?? 0);
+              const orders = (item?.payload as { orders?: number } | undefined)?.orders ?? 0;
+              return [
+                `${formatCurrency(numeric)} (${orders} ${orders === 1 ? 'venta' : 'ventas'})`,
+                'Ventas',
+              ];
+            }}
             labelStyle={{ color: '#737373', marginBottom: '4px' }}
             itemStyle={{ color: '#FFFFFF' }}
           />

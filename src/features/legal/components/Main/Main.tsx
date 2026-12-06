@@ -1,90 +1,132 @@
 "use client";
 
-import { useRef, useEffect } from "react";
-import { gsap } from "gsap";
-import { useGSAP } from "@gsap/react";
-
+import { Fragment } from "react";
+import Link from "next/link";
 import { dateFormatter } from "@/lib/formatters";
-
+import type { LegalDocumentKey } from "../../api/legal.api";
 import useLegal from "../../hooks/useLegal";
 import Loader from "@/shared/components/Loader";
 import Error from "@/shared/components/Error";
 
-gsap.registerPlugin(useGSAP);
-
 interface Props {
-    title: string;
+  documentKey: LegalDocumentKey;
 }
 
-export default function LegalContent({ title }: Props) {
-    const { policy, isLoading, error } = useLegal(title);
-    const containerRef = useRef<HTMLElement>(null);
-    const animated = useRef(false);
+const LINK_OR_EMAIL_REGEX = /(https?:\/\/[^\s]+|www\.[^\s]+|[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,})/g;
 
-    useEffect(() => {
-        if (!policy || animated.current) return;
-        animated.current = true;
+function renderFormattedText(text: string) {
+  const parts = text.split(LINK_OR_EMAIL_REGEX);
 
-        const tl = gsap.timeline({ defaults: { ease: "power4.out" } });
+  return parts.map((part, index) => {
+    if (!part) return null;
 
-        tl.fromTo(".legal-header",
-            { autoAlpha: 0, y: 60, rotateX: -12 },
-            { autoAlpha: 1, y: 0, rotateX: 0, duration: 1.1 }
-        )
-        .fromTo(".legal-section",
-            { autoAlpha: 0, y: 40 },
-            { autoAlpha: 1, y: 0, duration: 0.7, stagger: 0.08 },
-            "-=0.7"
-        );
-    }, [policy]);
+    const isHttpUrl = /^https?:\/\//i.test(part);
+    const isWwwUrl = /^www\./i.test(part);
+    const isEmail = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/.test(part);
 
-    return (
-        <main className="min-h-screen" ref={containerRef}>
-            <div
-                className="w-full min-h-screen px-4 sm:px-6 md:px-8 py-16 md:py-24"
-                style={{ perspective: "1000px" }}
-            >
-                {isLoading && <Loader />}
-                {error && <Error message={error} />}
-                {policy && (
-                    <section className="mx-auto max-w-4xl">
-                        <header
-                            className="legal-header invisible mb-14 border-b border-primary/10 pb-10 space-y-6"
-                            style={{ transformOrigin: "bottom center" }}
+    if (isHttpUrl || isWwwUrl) {
+      const match = part.match(/^(.*?)([.,;:!?)]*)$/);
+      const cleanUrl = match?.[1] ?? part;
+      const trailing = match?.[2] ?? "";
+      const href = isHttpUrl ? cleanUrl : `https://${cleanUrl}`;
+
+      return (
+        <Fragment key={index}>
+          <Link
+            href={href}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="font-medium text-primary underline decoration-primary/40 underline-offset-4 transition-colors hover:decoration-primary"
+          >
+            {cleanUrl}
+          </Link>
+          {trailing}
+        </Fragment>
+      );
+    }
+
+    if (isEmail) {
+      return (
+        <Link
+          key={index}
+          href={`mailto:${part}`}
+          className="font-medium text-primary underline decoration-primary/40 underline-offset-4 transition-colors hover:decoration-primary"
+        >
+          {part}
+        </Link>
+      );
+    }
+
+    return <Fragment key={index}>{part}</Fragment>;
+  });
+}
+
+function splitParagraphs(content: string): string[] {
+  return content
+    .split(/\n+/)
+    .map((paragraph) => paragraph.trim())
+    .filter(Boolean);
+}
+
+export default function LegalContent({ documentKey }: Props) {
+  const { policy, isLoading, error } = useLegal(documentKey);
+
+  return (
+    <main className="min-h-screen bg-background text-primary">
+      <div className="mx-auto w-full max-w-4xl px-4 pt-14 pb-20 sm:px-6 sm:pt-16 sm:pb-24 lg:px-8 lg:pt-28 lg:pb-28">
+        {isLoading && (
+          <div className="flex min-h-[50vh] items-center justify-center">
+            <Loader />
+          </div>
+        )}
+
+        {error && (
+          <div className="py-16">
+            <Error message={error} />
+          </div>
+        )}
+
+        {policy && (
+          <article>
+            <header className="border-b border-primary/10 pb-10 text-center sm:pb-12">
+              <h1 className="mx-auto max-w-3xl text-[clamp(2.25rem,5vw,4.25rem)] font-medium leading-[0.95] tracking-tight text-primary">
+                {policy.title}
+              </h1>
+
+              <p className="mt-4 text-lg font-normal leading-relaxed text-primary/75 sm:mt-5 sm:text-xl md:text-2xl">
+                <time dateTime={policy.content.lastUpdate}>
+                  Última actualización: {dateFormatter(new Date(policy.content.lastUpdate))}
+                </time>
+              </p>
+            </header>
+
+            <div className="pt-10 space-y-10 sm:pt-12 sm:space-y-12">
+              {policy.content.sections.map((section, index) => {
+                const paragraphs = splitParagraphs(section.content);
+
+                return (
+                  <section key={index} className="text-left">
+                    <h2 className="mb-3 text-2xl font-semibold leading-[1.08] tracking-[-0.035em] text-primary/80 sm:text-3xl">
+                      {section.title}
+                    </h2>
+
+                    <div className="space-y-4">
+                      {paragraphs.map((paragraph, pIndex) => (
+                        <p
+                          key={pIndex}
+                          className="text-lg font-normal leading-relaxed text-primary/75 sm:text-xl md:text-2xl"
                         >
-                            <h1 className="font-heading text-4xl font-black leading-[1.05] tracking-tight text-foreground sm:text-5xl md:text-6xl lg:text-7xl">
-                                {policy.title}
-                            </h1>
-
-                            <span className="text-base font-normal leading-relaxed text-foreground/75 sm:text-lg md:text-xl">
-                                <time dateTime={policy.content.lastUpdate}>
-                                    Última actualización: {dateFormatter(new Date(policy.content.lastUpdate))}
-                                </time>
-                            </span>
-                        </header>
-
-                        <div className="space-y-12">
-                            {policy.content.sections.map((section, index) => (
-                                <section
-                                    key={index}
-                                    className="legal-section invisible group relative space-y-4"
-                                >
-                                    <h2 className="text-2xl font-bold leading-[1.1] tracking-tight md:mb-6 flex items-center gap-4">
-                                        <span className="hidden sm:block h-px w-6 bg-accent" />
-                                        {section.title}
-                                    </h2>
-
-                                    <div className="pl-0 sm:pl-10">
-                                        <p className="text-lg leading-relaxed text-foreground/80 whitespace-pre-wrap">
-                                            {section.content}
-                                        </p>
-                                    </div>
-                                </section>
-                            ))}
-                        </div>
-                    </section>
-                )}
+                          {renderFormattedText(paragraph)}
+                        </p>
+                      ))}
+                    </div>
+                  </section>
+                );
+              })}
             </div>
-        </main>
-    );
+          </article>
+        )}
+      </div>
+    </main>
+  );
 }

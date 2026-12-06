@@ -1,13 +1,64 @@
-import tenantService, { RegisterFormData } from "../services/tenant.service";
-import { apiResponse } from "@/backend/core/utils/apiResponse";
+import tenantService from "../services/tenant.service";
+import { apiResponse } from "@/backend/utils/apiResponse";
+import { AppError } from "@/backend/utils/appError";
+import { isDatabaseConnectionError } from "@/backend/utils/dbError";
+import {
+  normalizeColombianWhatsApp,
+  registerSchema,
+} from "@/features/auth/schemas/auth.schemas";
 
 const tenantController = {
-  async registerBusiness(data: RegisterFormData) {
+  async registerBusiness(data: unknown) {
+    const parsed = registerSchema.safeParse(data);
+    if (!parsed.success) {
+      const details: Record<string, string[]> = {};
+      for (const issue of parsed.error.issues) {
+        const key = String(issue.path[0] ?? "form");
+        if (!details[key]) details[key] = [];
+        details[key].push(issue.message);
+      }
+      const firstMessage =
+        parsed.error.issues[0]?.message || "Datos de registro inválidos.";
+      return apiResponse.error(firstMessage, 400, {
+        code: "VALIDATION_ERROR",
+        details,
+      });
+    }
+
     try {
-      const tenant = await tenantService.registerBusiness(data);
+      const tenant = await tenantService.registerBusiness({
+        ...parsed.data,
+        whatsApp: normalizeColombianWhatsApp(parsed.data.whatsApp),
+      });
       return apiResponse.success(tenant, 201);
-    } catch (error: any) {
-      return apiResponse.error(error.message || "Error al registrar el negocio", 400);
+    } catch (error: unknown) {
+      if (error instanceof AppError) {
+        return apiResponse.error(error.message, error.status, {
+          code: error.code,
+          details: error.details,
+        });
+      }
+
+      const requestId = crypto.randomUUID();
+      if (isDatabaseConnectionError(error)) {
+        console.warn("[DB_CONNECTION_UNAVAILABLE]", {
+          requestId,
+          context: "registerBusiness",
+          message: error instanceof Error ? error.message : String(error),
+        });
+        return apiResponse.error(
+          "No pudimos conectarnos con el servidor en este momento. Verifica tu conexión o intenta de nuevo.",
+          503,
+          { requestId }
+        );
+      }
+
+      console.error("[REGISTER_BUSINESS_ERROR]", { requestId, error });
+      return apiResponse.error(
+        "Ocurrió un error inesperado al registrar el negocio.",
+        500,
+        { code: "INTERNAL_ERROR", requestId }
+      );
     }
   },
 

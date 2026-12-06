@@ -4,148 +4,58 @@ import { useRef } from "react";
 import { useGSAP } from "@gsap/react";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import gsap from "gsap";
-import ProblemIntro from "@/features/landing/components/Main/ui/ProblemIntro";
-import ProblemCard, { PROBLEMS } from "@/features/landing/components/Main/ui/ProblemCard";
+
+import ProblemFrame from "@/features/landing/components/Main/ui/ProblemFrame";
+import ProblemCardsFrame from "@/features/landing/components/Main/ui/ProblemCardsFrame";
 
 if (typeof window !== "undefined") {
   gsap.registerPlugin(ScrollTrigger);
 }
 
 export default function Problem() {
-  const containerRef = useRef<HTMLElement>(null);
-  const introStageRef = useRef<HTMLDivElement>(null);
+  const sectionRef = useRef<HTMLElement>(null);
 
   useGSAP(() => {
-    const introTl = gsap.timeline({
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
+    const select = gsap.utils.selector(sectionRef);
+    const kicker = select(".problem-kicker");
+    const title = select(".problem-title");
+    const description = select(".problem-description");
+    const visual = select(".problem-visual");
+
+    gsap.set(kicker, { autoAlpha: 0, y: 12 });
+    gsap.set(title, { autoAlpha: 0, y: 24 });
+    gsap.set(description, { autoAlpha: 0, y: 16 });
+    gsap.set(visual, { autoAlpha: 0, y: 28, scale: 0.99 });
+
+    const timeline = gsap.timeline({
       scrollTrigger: {
-        trigger: introStageRef.current,
-        start: "top top",
-        end: "+=160%",
-        pin: true,
-        scrub: 1.2,
-        anticipatePin: 1,
+        trigger: sectionRef.current,
+        start: "top 72%",
+        once: true,
       },
+      defaults: { ease: "power2.out" },
     });
 
-    introTl.fromTo(
-      ".problem-title-phrase",
-      { opacity: 0, y: 35 },
-      {
-        opacity: 1,
-        y: 0,
-        stagger: 0.1,
-        duration: 0.22,
-        ease: "power2.out",
-      },
-      0
-    )
-      .to({}, { duration: 0.16 }, 0.22)
-      .to(
-        ".problem-title-stage",
-        {
-          opacity: 0,
-          y: -45,
-          scale: 0.97,
-          duration: 0.12,
-          ease: "power2.in",
-        },
-        0.38
-      )
-      .fromTo(
-        ".problem-desc-stage",
-        { opacity: 0, y: 50, scale: 0.96 },
-        {
-          opacity: 1,
-          y: 0,
-          scale: 1,
-          duration: 0.2,
-          ease: "power2.out",
-        },
-        0.50
-      )
-      .to({}, { duration: 0.18 }, 0.70)
-      .to(
-        ".problem-desc-stage",
-        {
-          opacity: 0,
-          y: -35,
-          duration: 0.12,
-          ease: "power2.in",
-        },
-        0.88
-      );
+    timeline
+      .to(kicker, { autoAlpha: 1, y: 0, duration: 0.45 })
+      .to(title, { autoAlpha: 1, y: 0, duration: 0.65 }, "-=0.2")
+      .to(description, { autoAlpha: 1, y: 0, duration: 0.5 }, "-=0.3")
+      .to(visual, { autoAlpha: 1, y: 0, scale: 1, duration: 0.75 }, "-=0.25");
 
-    const cardFrames = gsap.utils.toArray<HTMLElement>(".problem-card-frame");
-
-    cardFrames.forEach((frame) => {
-      const cardTl = gsap.timeline({
-        scrollTrigger: {
-          trigger: frame,
-          start: "top top",
-          end: "+=120%",
-          pin: true,
-          scrub: 1.1,
-          anticipatePin: 1,
-        },
-      });
-
-      cardTl.fromTo(
-        frame.querySelector(".card-title"),
-        { opacity: 0, y: 30 },
-        {
-          opacity: 1,
-          y: 0,
-          duration: 0.25,
-          ease: "power2.out",
-        },
-        0
-      )
-        .fromTo(
-          frame.querySelector(".card-desc"),
-          { opacity: 0, y: 25 },
-          {
-            opacity: 1,
-            y: 0,
-            duration: 0.25,
-            ease: "power2.out",
-          },
-          0.2
-        )
-        .fromTo(
-          frame.querySelector(".card-visual"),
-          { opacity: 0, y: 35, scale: 0.95 },
-          {
-            opacity: 1,
-            y: 0,
-            scale: 1,
-            duration: 0.3,
-            ease: "power2.out",
-          },
-          0.4
-        )
-        .to({}, { duration: 0.35 }, 0.65);
-    });
-  }, { scope: containerRef });
+    return () => timeline.kill();
+  }, { scope: sectionRef });
 
   return (
     <section
-      ref={containerRef}
+      ref={sectionRef}
       id="problem"
       className="relative bg-background"
       aria-labelledby="problem-heading"
     >
-      <ProblemIntro ref={introStageRef} />
-
-      <div className="problem-cards-wrapper relative w-full">
-        {PROBLEMS.map((item, i) => (
-          <ProblemCard
-            key={item.id}
-            item={item}
-            index={i}
-            total={PROBLEMS.length}
-          />
-        ))}
-      </div>
+      <ProblemFrame />
+      <ProblemCardsFrame />
     </section>
   );
 }

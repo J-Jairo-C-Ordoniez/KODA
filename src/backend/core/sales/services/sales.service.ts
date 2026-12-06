@@ -1,6 +1,6 @@
 import salesRepository, { PaginationOptions } from '../repositories/sales.repository';
 import customerService from '@/backend/core/customers/services/customer.service';
-import { PaymentMethod } from '@prisma/client';
+import { FinancePeriod } from '@/backend/utils/dateRange';
 import { CreateSaleDTO } from '../types';
 
 export { type CreateSaleDTO } from '../types';
@@ -25,23 +25,54 @@ const salesService = {
   },
 
   async getSalesToday(tenantId?: string) {
-    if (!tenantId) return { totalRevenue: 0, totalOrders: 0 };
+    if (!tenantId) {
+      return {
+        totalRevenue: 0,
+        totalOrders: 0,
+        cashRevenue: 0,
+        transferRevenue: 0,
+        debtRevenue: 0,
+        cashOrders: 0,
+        transferOrders: 0,
+        debtOrders: 0,
+      };
+    }
     return salesRepository.getSalesToday(tenantId);
   },
 
-  async getSalesMonth(tenantId?: string) {
-    if (!tenantId) return { totalRevenue: 0, totalOrders: 0 };
-    return salesRepository.getSalesMonth(tenantId);
+  async getSalesMonth(tenantId?: string, period: FinancePeriod = 'current_month') {
+    if (!tenantId) {
+      return {
+        totalRevenue: 0,
+        totalOrders: 0,
+        cashRevenue: 0,
+        transferRevenue: 0,
+        debtRevenue: 0,
+        cashOrders: 0,
+        transferOrders: 0,
+        debtOrders: 0,
+        periodLabel: 'Este mes',
+      };
+    }
+    return salesRepository.getSalesMonth(tenantId, period);
   },
 
-  async getProfitMonth(tenantId?: string) {
-    if (!tenantId) return { totalRevenue: 0, totalCost: 0, totalProfit: 0, margin: 0 };
-    return salesRepository.getProfitMonth(tenantId);
+  async getProfitMonth(tenantId?: string, period: FinancePeriod = 'current_month') {
+    if (!tenantId) {
+      return {
+        totalRevenue: 0,
+        totalCost: 0,
+        totalProfit: 0,
+        margin: 0,
+        itemsWithoutCost: 0,
+      };
+    }
+    return salesRepository.getProfitMonth(tenantId, period);
   },
 
-  async getSalesTrend(tenantId?: string) {
+  async getSalesTrend(tenantId?: string, days: 7 | 30 = 30) {
     if (!tenantId) return [];
-    return salesRepository.getSalesTrend(tenantId);
+    return salesRepository.getSalesTrend(tenantId, days);
   },
 
   async getSalesTodayItems(tenantId?: string) {
@@ -49,8 +80,20 @@ const salesService = {
     return salesRepository.getSalesTodayItems(tenantId);
   },
 
+  async getTeamTodaySummary(tenantId?: string) {
+    if (!tenantId) return [];
+    return salesRepository.getTeamTodaySummary(tenantId);
+  },
+
   async getPaymentsToday(tenantId?: string) {
-    if (!tenantId) return { totalRevenue: 0, totalPayments: 0 };
+    if (!tenantId) {
+      return {
+        totalRevenue: 0,
+        totalPayments: 0,
+        cashRevenue: 0,
+        transferRevenue: 0,
+      };
+    }
     return customerService.getPaymentsToday(tenantId);
   },
 };

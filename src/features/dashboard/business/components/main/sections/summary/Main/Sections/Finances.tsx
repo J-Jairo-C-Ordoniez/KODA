@@ -1,7 +1,12 @@
 'use client';
 
 import { useState } from 'react';
-import { WalletIcon, TrendUpIcon, PiggyBankIcon } from '@phosphor-icons/react';
+import {
+  WalletIcon,
+  TrendUpIcon,
+  PiggyBankIcon,
+  ArrowClockwiseIcon,
+} from '@phosphor-icons/react';
 import useTabStats from '@/features/dashboard/business/hooks/useTabStats';
 import { FinancePeriod, FinanceStats } from '@/features/dashboard/business/api/dashboard.api';
 import { formatCurrency, formatPercentage } from '@/lib/formatters';
@@ -11,7 +16,6 @@ import Error from '@/shared/components/Error';
 import KPIs from '@/features/dashboard/business/components/main/sections/summary/Main/ui/KPIs';
 import PendingCollectionsCard from '@/features/dashboard/business/components/main/sections/summary/Main/ui/PendingCollectionsCard';
 import ProfitMarginCard from '@/features/dashboard/business/components/main/sections/summary/Main/ui/ProfitMarginCard';
-import SummarySectionHeader from '@/features/dashboard/business/components/main/sections/summary/Main/ui/SummarySectionHeader';
 
 interface FinancesProps {
   activeTab: string;
@@ -35,19 +39,19 @@ export default function Finances({ activeTab, onRefreshSidebar }: FinancesProps)
     onRefreshSidebar?.();
   };
 
-  const financeHighlightColor =
-    data && data.profitMonth.totalProfit < 0 ? 'text-[#8B3A3A]' : 'text-emerald-600';
-
   return (
-    <section className="space-y-10 sm:space-y-12 animate-in fade-in duration-500">
-      <SummarySectionHeader
-        title="Cuentas"
-        highlight="claras."
-        highlightClassName={financeHighlightColor}
-        description="Tus ventas, tu ganancia y lo que falta por cobrar."
-        isRefreshing={isRefreshing}
-        onRefresh={handleRefresh}
-        actions={
+    <section className="space-y-5 animate-in fade-in duration-500">
+      <header className="flex flex-col gap-3 xl:flex-row xl:items-end xl:justify-between">
+        <div>
+          <h2 className="text-2xl tracking-tight leading-tight font-bold">
+            Finanzas y Cuentas por Cobrar
+          </h2>
+          <p className="text-base sm:text-lg md:text-xl font-normal leading-relaxed text-foreground/75">
+            Tus ventas, tu ganancia y lo que falta por cobrar.
+          </p>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
           <div
             className="inline-flex rounded-full border border-primary/10 bg-primary/[0.03] p-1"
             role="group"
@@ -71,25 +75,41 @@ export default function Finances({ activeTab, onRefreshSidebar }: FinancesProps)
               );
             })}
           </div>
-        }
-      />
+
+          <button
+            type="button"
+            onClick={handleRefresh}
+            disabled={isRefreshing}
+            className="inline-flex items-center gap-2 rounded-full border border-primary/10 bg-background/80 px-3.5 py-2 text-sm font-medium text-primary/80 hover:bg-primary/5 hover:text-primary transition-colors cursor-pointer disabled:opacity-50"
+            title="Actualizar datos"
+          >
+            <ArrowClockwiseIcon
+              size={16}
+              weight="bold"
+              className={isRefreshing ? 'animate-spin' : ''}
+              aria-hidden="true"
+            />
+            <span>{isRefreshing ? 'Actualizando...' : 'Actualizar'}</span>
+          </button>
+        </div>
+      </header>
 
       {isLoading && <Loader />}
       {error && <Error message={error} />}
 
       {data && (
-        <div className="space-y-6">
-          <div className="grid grid-cols-1 xl:grid-cols-3 gap-5 sm:gap-6">
+        <>
+          <div className="grid grid-cols-1 xl:grid-cols-3 gap-4">
             <KPIs
-              tone="blue"
               title={`Ventas (${data.periodLabel})`}
               value={formatCurrency(data.salesMonth.totalRevenue)}
               icon={TrendUpIcon}
               badge={{
                 text: `${data.salesMonth.totalOrders} ${data.salesMonth.totalOrders === 1 ? 'venta' : 'ventas'}`,
+                className: 'text-green-600',
               }}
               footer={
-                <p>
+                <p className="text-sm font-medium leading-relaxed text-foreground/50">
                   Contado{' '}
                   {formatCurrency(data.salesMonth.cashRevenue + data.salesMonth.transferRevenue)} ·
                   Fiado {formatCurrency(data.salesMonth.debtRevenue)}
@@ -98,16 +118,18 @@ export default function Finances({ activeTab, onRefreshSidebar }: FinancesProps)
             />
 
             <KPIs
-              tone={data.profitMonth.totalProfit >= 0 ? 'emerald' : 'crimson'}
               title={`Ganancia (${data.periodLabel})`}
               value={formatCurrency(data.profitMonth.totalProfit)}
               icon={PiggyBankIcon}
-              valueClassName={data.profitMonth.totalProfit >= 0 ? 'text-primary' : 'text-[#8B3A3A]'}
+              iconClassName={data.profitMonth.totalProfit >= 0 ? 'text-green-600' : 'text-red-500'}
+              valueClassName={data.profitMonth.totalProfit >= 0 ? 'text-primary' : 'text-red-500'}
               badge={{
                 text: `${formatPercentage(data.profitMonth.margin)} ${data.profitMonth.totalProfit >= 0 ? 'margen' : 'pérdida'}`,
+                className:
+                  data.profitMonth.totalProfit >= 0 ? 'text-green-600' : 'text-red-600',
               }}
               footer={
-                <p>
+                <p className="text-sm font-medium leading-relaxed text-foreground/50">
                   {data.profitMonth.itemsWithoutCost > 0
                     ? `${data.profitMonth.itemsWithoutCost} prendas sin costo`
                     : data.profitMonth.totalProfit >= 0
@@ -118,15 +140,16 @@ export default function Finances({ activeTab, onRefreshSidebar }: FinancesProps)
             />
 
             <KPIs
-              tone={data.debtCustomers.totalDebt > 0 ? 'amber' : 'emerald'}
               title="Por cobrar"
               value={formatCurrency(data.debtCustomers.totalDebt)}
               icon={WalletIcon}
+              iconClassName="text-amber-500"
               badge={{
                 text: `${data.debtCustomers.totalCustomersWithDebt} ${data.debtCustomers.totalCustomersWithDebt === 1 ? 'cliente' : 'clientes'}`,
+                className: 'text-primary/60',
               }}
               footer={
-                <p>
+                <p className="text-sm font-medium leading-relaxed text-foreground/50">
                   Cobrado: {formatCurrency(data.paymentsCollected.totalRevenue)} (
                   {data.paymentsCollected.totalPayments})
                 </p>
@@ -146,7 +169,7 @@ export default function Finances({ activeTab, onRefreshSidebar }: FinancesProps)
               }}
             />
           </div>
-        </div>
+        </>
       )}
     </section>
   );

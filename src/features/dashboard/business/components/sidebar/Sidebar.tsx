@@ -13,24 +13,23 @@ import {
   DotsThreeIcon,
   SignOutIcon,
   StorefrontIcon,
-  UserCircleIcon,
 } from "@phosphor-icons/react";
 import { cn } from "@/shared/utils/cn";
 import Logo from "@/shared/components/Logo";
+import UserAvatar from "@/shared/components/UserAvatar";
 
 interface NavItem {
-  id: string;
   label: string;
   href: string;
   icon: React.ElementType;
 }
 
 const navItems: NavItem[] = [
-  { id: "summary", label: "Resumen", href: "/dashboard/business", icon: HouseIcon },
-  { id: "products", label: "Productos", href: "/dashboard/business/products", icon: ShoppingBagIcon },
-  { id: "sales", label: "Ventas", href: "/dashboard/business/sales", icon: ReceiptIcon },
-  { id: "customers", label: "Clientes", href: "/dashboard/business/customers", icon: UsersIcon },
-  { id: "team", label: "Equipo", href: "/dashboard/business/team", icon: UsersThreeIcon },
+  { label: "Resumen", href: "/dashboard/business", icon: HouseIcon },
+  { label: "Productos", href: "/dashboard/business/products", icon: ShoppingBagIcon },
+  { label: "Ventas", href: "/dashboard/business/sales", icon: ReceiptIcon },
+  { label: "Clientes", href: "/dashboard/business/customers", icon: UsersIcon },
+  { label: "Equipo", href: "/dashboard/business/team", icon: UsersThreeIcon },
 ];
 
 export default function Sidebar() {
@@ -47,6 +46,7 @@ export default function Sidebar() {
   const userImage = session?.user?.image;
   const tenantSlug = session?.user?.tenantSlug;
   const storeUrl = tenantSlug ? `/${tenantSlug}` : "/";
+  const avatarSeed = userEmail || userName;
 
   useEffect(() => {
     if (isPopoverOpen) {
@@ -86,38 +86,14 @@ export default function Sidebar() {
     return () => document.removeEventListener("keydown", handleKey);
   }, [isPopoverOpen]);
 
-  const handleMenuKeyDown = (event: React.KeyboardEvent<HTMLAnchorElement>, index: number) => {
-    let nextIndex: number | null = null;
-
-    if (event.key === "ArrowDown") nextIndex = (index + 1) % navItems.length;
-    if (event.key === "ArrowUp") nextIndex = (index - 1 + navItems.length) % navItems.length;
-    if (event.key === "Home") nextIndex = 0;
-    if (event.key === "End") nextIndex = navItems.length - 1;
-
-    if (nextIndex === null) return;
-
-    event.preventDefault();
-    requestAnimationFrame(() => {
-      document.getElementById(`business-nav-${navItems[nextIndex].id}`)?.focus();
-    });
-  };
-
   const handleSignOut = async () => {
     setIsPopoverOpen(false);
     await signOut({ callbackUrl: "/" });
   };
 
-  const avatarInitials = userName
-    .split(" ")
-    .slice(0, 2)
-    .map((n) => n[0])
-    .join("")
-    .toUpperCase();
-
   return (
     <aside
       role="navigation"
-      aria-label="Menú principal"
       className="hidden lg:flex flex-col w-80 h-screen py-4 px-2 md:px-4 xl:px-10 shrink-0 bg-background border-r border-primary/10 relative"
     >
       <nav
@@ -125,25 +101,23 @@ export default function Sidebar() {
         aria-label="Navegación principal"
       >
         <div className="mb-20 px-4 flex items-center">
-          <Logo type="light" ariaLabel="Inicio de Koda" />
+          <Logo type="light" />
         </div>
 
         <div className="flex flex-col gap-2 w-full">
-          {navItems.map((item, index) => {
+          {navItems.map((item) => {
             const isActive = pathname === item.href;
             return (
               <Link
                 key={item.href}
-                id={`business-nav-${item.id}`}
                 href={item.href}
                 aria-current={isActive ? "page" : undefined}
                 title={item.label}
-                onKeyDown={(event) => handleMenuKeyDown(event, index)}
                 className={cn(
-                  "group flex items-center gap-5 w-fit rounded-full px-5 py-3.5 text-base font-normal leading-relaxed outline-offset-2 transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-accent sm:text-lg md:text-xl",
+                  "group flex items-center gap-5 w-fit rounded-full px-5 py-3.5 transition-colors duration-200 outline-none focus-visible:ring-2 focus-visible:ring-accent",
                   isActive
-                    ? "bg-primary text-background shadow-sm"
-                    : "text-foreground/75 hover:bg-primary/8 hover:text-foreground"
+                    ? "text-primary"
+                    : "text-primary/80 hover:bg-primary/10 hover:text-primary"
                 )}
               >
                 <item.icon
@@ -152,7 +126,14 @@ export default function Sidebar() {
                   className="shrink-0"
                   aria-hidden="true"
                 />
-                <span className="tracking-tight leading-tight">{item.label}</span>
+                <span
+                  className={cn(
+                    "text-xl tracking-tight leading-tight",
+                    isActive ? "font-bold" : "font-medium"
+                  )}
+                >
+                  {item.label}
+                </span>
               </Link>
             );
           })}
@@ -164,7 +145,7 @@ export default function Sidebar() {
             <div
               ref={popoverRef}
               className={cn(
-                "absolute bottom-full left-0 right-0 mb-2 rounded-3xl border border-primary/10 bg-background/95 backdrop-blur-xl shadow-[0_18px_50px_rgba(9,9,11,0.08)] overflow-hidden",
+                "absolute bottom-full left-0 right-0 mb-2 rounded-2xl border border-primary/10 bg-background shadow-lg overflow-hidden",
                 "transition-all duration-200 origin-bottom",
                 isVisible
                   ? "opacity-100 scale-100 translate-y-0"
@@ -177,16 +158,16 @@ export default function Sidebar() {
                   target="_blank"
                   rel="noopener noreferrer"
                   onClick={() => setIsPopoverOpen(false)}
-                  className="flex items-center gap-3 w-full rounded-full px-4 py-3 text-base font-normal leading-relaxed text-foreground/75 hover:bg-primary/8 hover:text-foreground transition-colors duration-150 outline-offset-2 focus-visible:outline-2 focus-visible:outline-accent"
+                  className="flex items-center gap-3 w-full rounded-xl px-4 py-3 text-base font-medium text-primary/80 hover:bg-primary/5 hover:text-primary transition-colors duration-150 outline-none focus-visible:ring-2 focus-visible:ring-accent"
                 >
-                  <StorefrontIcon size={20} weight="regular" className="shrink-0" />
-                  <span>Ver catálogo</span>
+                  <StorefrontIcon size={20} weight="regular" className="shrink-0 text-primary/60" />
+                  <span>Ver tienda</span>
                 </Link>
 
                 <button
                   type="button"
                   onClick={handleSignOut}
-                  className="flex items-center gap-3 w-full rounded-full px-4 py-3 text-base font-normal leading-relaxed text-red-600 hover:bg-red-50 transition-colors duration-150 outline-offset-2 focus-visible:outline-2 focus-visible:outline-red-400 text-left cursor-pointer"
+                  className="flex items-center gap-3 w-full rounded-xl px-4 py-3 text-base font-medium text-red-600 hover:bg-red-50 transition-colors duration-150 outline-none focus-visible:ring-2 focus-visible:ring-red-400 text-left cursor-pointer"
                 >
                   <SignOutIcon size={20} weight="regular" className="shrink-0" />
                   <span>Cerrar sesión</span>
@@ -194,17 +175,9 @@ export default function Sidebar() {
               </div>
 
               <div className="border-t border-primary/10 px-4 py-3 flex items-center gap-2.5 bg-primary/[0.02]">
-                <div className="w-7 h-7 rounded-full bg-primary/10 overflow-hidden shrink-0 flex items-center justify-center border border-primary/10">
-                  {userImage ? (
-                    <img src={userImage} alt={userName} className="w-full h-full object-cover" />
-                  ) : (
-                    <span className="text-xs font-bold text-primary/70">{avatarInitials}</span>
-                  )}
-                </div>
+                <UserAvatar name={avatarSeed} src={userImage} size={28} shape="circle" interactive={false} />
                 <div className="flex-1 min-w-0">
-                  <p className="text-xs font-semibold text-primary truncate leading-tight">
-                    {userName}
-                  </p>
+                  <p className="text-xs font-semibold text-primary truncate leading-tight">{userName}</p>
                   <p className="text-xs text-primary/50 truncate leading-tight">{userEmail}</p>
                 </div>
               </div>
@@ -217,15 +190,9 @@ export default function Sidebar() {
             onClick={() => setIsPopoverOpen((v) => !v)}
             aria-expanded={isPopoverOpen}
             aria-haspopup="menu"
-            className="flex items-center gap-3 w-full rounded-full p-3 hover:bg-primary/8 transition-colors text-left outline-offset-2 focus-visible:outline-2 focus-visible:outline-accent group cursor-pointer"
+            className="flex items-center gap-3 w-full rounded-full p-3 hover:bg-primary/10 transition-colors text-left outline-none focus-visible:ring-2 focus-visible:ring-accent group cursor-pointer"
           >
-            <div className="w-10 h-10 rounded-full bg-primary/10 overflow-hidden shrink-0 border border-primary/10 flex items-center justify-center">
-              {userImage ? (
-                <img src={userImage} alt={userName} className="w-full h-full object-cover" />
-              ) : (
-                <UserCircleIcon size={32} weight="fill" className="text-primary/40" />
-              )}
-            </div>
+            <UserAvatar name={avatarSeed} src={userImage} size={40} shape="circle" interactive={false} />
             <div className="flex-1 overflow-hidden">
               <p className="text-base font-bold text-primary truncate leading-tight tracking-tight">
                 {userName}

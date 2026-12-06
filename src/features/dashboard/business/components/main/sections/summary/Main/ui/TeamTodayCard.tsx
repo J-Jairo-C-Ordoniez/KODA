@@ -11,27 +11,25 @@ interface TeamTodayCardProps {
 
 export default function TeamTodayCard({ members }: TeamTodayCardProps) {
   return (
-    <article className="rounded-3xl md:rounded-4xl border border-primary/10 bg-background/80 shadow-sm p-4 sm:p-6 flex flex-col justify-between gap-4">
+    <article className="h-full rounded-3xl md:rounded-4xl border border-primary/10 bg-background/80 shadow-sm p-4 sm:p-6 flex flex-col justify-between gap-4">
       <div>
-        <header className="flex items-center justify-between gap-3 mb-4">
-          <div className="flex items-center gap-3">
-            <div className="w-8 h-8 flex items-center justify-center shrink-0 text-primary">
-              <UsersThreeIcon size={24} weight="fill" aria-hidden="true" />
-            </div>
-            <hgroup>
-              <h3 className="text-xl tracking-tight leading-tight font-bold">
-                Movimientos del equipo hoy
-              </h3>
-              <p className="text-sm font-normal leading-relaxed text-foreground/75">
-                Quién vendió y quién recibió abonos en la jornada
-              </p>
-            </hgroup>
+        <header className="flex items-center gap-3 mb-4">
+          <div className="w-8 h-8 flex items-center justify-center shrink-0 text-primary">
+            <UsersThreeIcon size={24} weight="fill" aria-hidden="true" />
           </div>
+          <hgroup>
+            <h3 className="text-xl tracking-tight leading-tight font-bold">
+              Movimientos del equipo hoy
+            </h3>
+            <p className="text-sm font-medium leading-relaxed text-foreground/50">
+              Quién vendió y quién recibió abonos en la jornada
+            </p>
+          </hgroup>
         </header>
 
         {members.length === 0 ? (
           <div className="py-8 text-center">
-            <p className="text-sm font-medium leading-relaxed text-foreground/55">
+            <p className="text-sm font-medium leading-relaxed text-foreground/50">
               Todavía no se han registrado ventas ni abonos hoy.
             </p>
           </div>
@@ -42,18 +40,18 @@ export default function TeamTodayCard({ members }: TeamTodayCardProps) {
               return (
                 <li
                   key={member.userId}
-                  className="py-3 first:pt-0 last:pb-0 flex items-center justify-between gap-3"
+                  className="py-2.5 first:pt-0 last:pb-0 flex items-center justify-between gap-3"
                 >
                   <div className="min-w-0">
                     <div className="flex items-center gap-2">
-                      <p className="text-base font-semibold text-primary truncate">
+                      <p className="text-base sm:text-md font-medium leading-relaxed text-foreground/75 truncate">
                         {member.name}
                       </p>
                       <span className="text-xs font-medium px-2 py-0.5 rounded-full bg-primary/5 text-primary/70 shrink-0">
                         {roleLabel}
                       </span>
                     </div>
-                    <p className="text-sm text-foreground/60">
+                    <p className="text-sm font-medium leading-relaxed text-foreground/50">
                       {member.ordersCount} {member.ordersCount === 1 ? 'venta' : 'ventas'}
                       {member.paymentsCount > 0 &&
                         ` · ${member.paymentsCount} ${member.paymentsCount === 1 ? 'abono' : 'abonos'} (${formatCurrency(member.paymentsTotal)})`}
@@ -61,7 +59,7 @@ export default function TeamTodayCard({ members }: TeamTodayCardProps) {
                   </div>
 
                   <div className="text-right shrink-0">
-                    <p className="text-base font-bold text-primary tabular-nums">
+                    <p className="text-base font-bold leading-relaxed text-foreground/75 tabular-nums">
                       {formatCurrency(member.salesTotal)}
                     </p>
                     {member.debtTotal > 0 && (

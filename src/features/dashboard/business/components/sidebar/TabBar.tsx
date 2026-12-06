@@ -3,8 +3,22 @@
 import { useEffect, useState, useRef } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { HouseIcon, ShoppingBagIcon, ReceiptIcon, UsersIcon, UsersThreeIcon } from "@phosphor-icons/react";
 import { cn } from "@/shared/utils/cn";
-import { businessNavItems } from "@/features/dashboard/business/components/sidebar/navItems";
+
+interface NavItem {
+  label: string;
+  href: string;
+  icon: React.ElementType;
+}
+
+const navItems: NavItem[] = [
+  { label: "Resumen", href: "/dashboard/business", icon: HouseIcon },
+  { label: "Productos", href: "/dashboard/business/products", icon: ShoppingBagIcon },
+  { label: "Ventas", href: "/dashboard/business/sales", icon: ReceiptIcon },
+  { label: "Clientes", href: "/dashboard/business/customers", icon: UsersIcon },
+  { label: "Equipo", href: "/dashboard/business/team", icon: UsersThreeIcon },
+];
 
 export default function BusinessBottomNav() {
   const pathname = usePathname();
@@ -35,68 +49,40 @@ export default function BusinessBottomNav() {
     return () => scrollContainer.removeEventListener("scroll", handleScroll);
   }, []);
 
-  useEffect(() => {
-    const activeItem = businessNavItems.find((item) => item.href === pathname);
-    if (!activeItem) return;
-
-    const el = document.getElementById(`business-mobile-nav-${activeItem.id}`);
-    el?.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
-  }, [pathname]);
-
-  const handleMenuKeyDown = (event: React.KeyboardEvent<HTMLAnchorElement>, index: number) => {
-    let nextIndex: number | null = null;
-
-    if (event.key === "ArrowRight") nextIndex = (index + 1) % businessNavItems.length;
-    if (event.key === "ArrowLeft") nextIndex = (index - 1 + businessNavItems.length) % businessNavItems.length;
-    if (event.key === "Home") nextIndex = 0;
-    if (event.key === "End") nextIndex = businessNavItems.length - 1;
-
-    if (nextIndex === null) return;
-
-    event.preventDefault();
-    requestAnimationFrame(() => {
-      document.getElementById(`business-mobile-nav-${businessNavItems[nextIndex].id}`)?.focus();
-    });
-  };
-
   return (
     <div
       className={cn(
-        "fixed inset-x-0 bottom-0 z-40 lg:hidden bg-background/92 backdrop-blur-xl px-3 py-2.5 pb-[calc(0.625rem+env(safe-area-inset-bottom))] transition-all duration-300 ease-in-out",
-        isVisible ? "translate-y-0 opacity-100" : "translate-y-full opacity-0 pointer-events-none"
+        "fixed left-0 w-full z-40 lg:hidden bg-background border-t border-primary/10 pb-2 transition-all duration-300 ease-in-out",
+        isVisible
+          ? "bottom-0 translate-y-0"
+          : "bottom-0 translate-y-full"
       )}
     >
-      <nav className="flex justify-center" aria-label="Navegación principal móvil">
-        <div className="inline-flex max-w-full items-center gap-1 rounded-full bg-primary/7 p-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-          {businessNavItems.map((item, index) => {
-            const isActive = pathname === item.href;
-            return (
-              <Link
-                key={item.href}
-                id={`business-mobile-nav-${item.id}`}
-                href={item.href}
-                aria-current={isActive ? "page" : undefined}
-                aria-label={item.label}
-                title={item.label}
-                onKeyDown={(event) => handleMenuKeyDown(event, index)}
+      <nav className="flex items-center justify-around h-14 px-1">
+        {navItems.map((item) => {
+          const isActive = pathname === item.href;
+          return (
+            <Link
+              key={item.href}
+              href={item.href}
+              aria-current={isActive ? "page" : undefined}
+              title={item.label}
+              className="relative flex items-center justify-center flex-1 h-full group outline-none"
+            >
+              <item.icon
+                size={28}
+                weight={isActive ? "fill" : "regular"}
+                aria-hidden="true"
                 className={cn(
-                  "inline-flex shrink-0 items-center justify-center whitespace-nowrap rounded-full py-2 text-base font-normal leading-relaxed outline-offset-2 transition-colors focus-visible:outline-2 focus-visible:outline-accent sm:text-lg",
+                  "transition-colors duration-200",
                   isActive
-                    ? "bg-primary px-4 text-background shadow-sm gap-2 sm:px-5"
-                    : "px-3.5 text-foreground/75 hover:bg-primary/8 hover:text-foreground"
+                    ? "text-primary"
+                    : "text-primary/60 group-hover:text-primary/80"
                 )}
-              >
-                <item.icon
-                  size={22}
-                  weight={isActive ? "fill" : "regular"}
-                  aria-hidden="true"
-                  className="shrink-0"
-                />
-                {isActive && <span className="tracking-tight">{item.label}</span>}
-              </Link>
-            );
-          })}
-        </div>
+              />
+            </Link>
+          );
+        })}
       </nav>
     </div>
   );

@@ -18,7 +18,7 @@ export default function SalesTrendCard({
   const hasSales = Boolean(salesTrend && salesTrend.some((p) => p.revenue > 0));
 
   return (
-    <article className="rounded-3xl md:rounded-4xl border border-primary/10 bg-background/80 shadow-sm p-4 sm:p-6 flex flex-col justify-between gap-4">
+    <article className="h-full rounded-3xl md:rounded-4xl border border-primary/10 bg-background/80 shadow-sm p-4 sm:p-6 flex flex-col justify-between gap-4">
       <header className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
           <div className="w-8 h-8 flex items-center justify-center shrink-0">
@@ -26,10 +26,10 @@ export default function SalesTrendCard({
           </div>
 
           <hgroup>
-            <h3 className="text-xl tracking-tight leading-tight font-bold">
-              Ritmo de tus ventas
-            </h3>
-            <p className="text-sm font-normal leading-relaxed text-foreground/75">
+            <h2 className="text-xl tracking-tight leading-tight font-bold">
+              Tendencia de ventas
+            </h2>
+            <p className="text-base sm:text-md font-normal leading-relaxed text-foreground/75">
               Últimos {trendDays} días
             </p>
           </hgroup>
@@ -65,17 +65,17 @@ export default function SalesTrendCard({
           <SalesChart data={salesTrend} />
         ) : (
           <div
-            className="flex flex-col items-center justify-center h-60 space-y-2 text-center text-primary"
+            className="flex flex-col items-center justify-center h-60 space-y-2 text-primary"
             aria-label="Sin datos disponibles"
           >
             <ChartBarIcon
               size={32}
               weight="fill"
-              className="text-primary/40"
+              className="text-primary/50"
               aria-hidden="true"
             />
 
-            <p className="text-base font-normal leading-relaxed text-foreground/70">
+            <p className="text-base sm:text-md font-normal leading-relaxed text-foreground/75">
               Aún no hay ventas registradas en los últimos {trendDays} días.
             </p>
           </div>

@@ -30,57 +30,49 @@ export default function ProfitMarginCard({
         <header className="flex flex-col gap-1">
           <h3
             id="margin-title"
-            className="text-base sm:text-lg font-bold leading-tight text-primary"
+            className="text-base sm:text-md font-bold leading-relaxed text-foreground/75"
           >
-            Cómo se reparte lo vendido ({periodLabel})
+            Estructura de Márgenes ({periodLabel})
           </h3>
-          <p className="text-sm font-normal text-foreground/65">
-            Cuánto cubre el costo de las prendas y cuánto te queda de ganancia
+          <p className="text-sm font-medium leading-relaxed text-foreground/50">
+            Relación entre costos e ingresos netos
           </p>
         </header>
 
-        <div className="relative h-2.5 w-full bg-primary/5 rounded-full overflow-hidden flex">
+        <div className="relative h-2 w-full bg-primary/5 rounded-full overflow-hidden flex">
           <div
-            className={`${isLoss ? 'bg-red-300' : 'bg-primary/20'} h-full transition-all duration-700 ease-out`}
+            className={`${isLoss ? 'bg-red-300' : 'bg-primary/15'} h-full transition-all duration-700 ease-out`}
             style={{ width: `${costPercentage}%` }}
-            title={`Costo de mercancía: ${formatPercentage(Number(costPercentage.toFixed(1)))}`}
+            title={`Costos: ${formatPercentage(Number(costPercentage.toFixed(1)))}`}
           />
           <div
-            className="bg-emerald-500 h-full transition-all duration-700 ease-out"
+            className="bg-emerald-400 h-full transition-all duration-700 ease-out"
             style={{ width: `${profitPercentage}%` }}
-            title={`Ganancia estimada: ${formatPercentage(margin)}`}
+            title={`Utilidad: ${formatPercentage(margin)}`}
           />
         </div>
 
         <div className="grid grid-cols-2 gap-3">
           <div className="flex flex-col gap-0.5">
             <div className="flex items-center gap-1.5">
-              <span
-                className={`w-2 h-2 rounded-full ${isLoss ? 'bg-red-400' : 'bg-primary/25'}`}
-                aria-hidden="true"
-              />
-              <span className="text-sm font-medium text-foreground/65">
-                Costo de prendas
+              <span className={`w-2 h-2 rounded-full ${isLoss ? 'bg-red-400' : 'bg-primary/20'}`} aria-hidden="true" />
+              <span className="text-sm font-medium leading-relaxed text-foreground/60">
+                Costos
               </span>
             </div>
-            <span className="text-base font-bold text-primary tabular-nums">
+            <span className="text-base font-bold leading-relaxed text-foreground/75 tabular-nums">
               {formatCurrency(totalCost)}
             </span>
           </div>
 
           <div className="flex flex-col gap-0.5">
             <div className="flex items-center gap-1.5">
-              <span
-                className={`w-2 h-2 rounded-full ${isLoss ? 'bg-red-500' : 'bg-emerald-500'}`}
-                aria-hidden="true"
-              />
-              <span className="text-sm font-medium text-foreground/65">
-                {isLoss ? 'Pérdida neta' : 'Ganancia estimada'}
+              <span className={`w-2 h-2 rounded-full ${isLoss ? 'bg-red-500' : 'bg-emerald-400'}`} aria-hidden="true" />
+              <span className="text-sm font-medium leading-relaxed text-foreground/60">
+                {isLoss ? 'Pérdida neta' : 'Utilidad'}
               </span>
             </div>
-            <span
-              className={`text-base font-bold tabular-nums ${isLoss ? 'text-red-500' : 'text-emerald-600'}`}
-            >
+            <span className={`text-base font-bold leading-relaxed tabular-nums ${isLoss ? 'text-red-500' : 'text-emerald-500'}`}>
               {formatCurrency(totalProfit)}
             </span>
           </div>
@@ -96,7 +88,7 @@ export default function ProfitMarginCard({
           <p className="text-xs font-semibold uppercase tracking-wide text-foreground/50">
             Ventas según cómo pagaron
           </p>
-          <div className="grid grid-cols-3 gap-2 text-sm">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-sm">
             <div className="rounded-2xl bg-primary/[0.03] px-3 py-2">
               <p className="text-xs text-foreground/60">Efectivo</p>
               <p className="font-bold text-primary tabular-nums">
@@ -119,11 +111,11 @@ export default function ProfitMarginCard({
         </div>
       </div>
 
-      <footer className="pt-3 border-t border-primary/10 flex items-center justify-between">
-        <span className="text-sm font-medium text-foreground/60">
-          Total vendido ({periodLabel})
+      <footer className="mt-2 pt-2 border-t border-primary/10 flex items-center justify-between">
+        <span className="text-sm font-medium leading-relaxed text-foreground/50">
+          Ingreso Total ({periodLabel})
         </span>
-        <span className="text-base font-bold text-primary tabular-nums">
+        <span className="text-base font-bold leading-relaxed text-foreground/75 tabular-nums">
           {formatCurrency(totalRevenue)}
         </span>
       </footer>

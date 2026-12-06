@@ -7,6 +7,7 @@ import {
   WarningCircleIcon,
   ShoppingBagIcon,
   MoneyIcon,
+  ArrowClockwiseIcon,
   ArrowRightIcon,
 } from '@phosphor-icons/react';
 import useTabStats from '@/features/dashboard/business/hooks/useTabStats';
@@ -18,7 +19,6 @@ import Error from '@/shared/components/Error';
 import KPIs from '@/features/dashboard/business/components/main/sections/summary/Main/ui/KPIs';
 import SalesTrendCard from '@/features/dashboard/business/components/main/sections/summary/Main/ui/SalesTrendCard';
 import TeamTodayCard from '@/features/dashboard/business/components/main/sections/summary/Main/ui/TeamTodayCard';
-import SummarySectionHeader from '@/features/dashboard/business/components/main/sections/summary/Main/ui/SummarySectionHeader';
 
 interface ViewGeneralProps {
   activeTab: string;
@@ -39,34 +39,50 @@ export default function ViewGeneral({ activeTab, onRefreshSidebar }: ViewGeneral
   const cashSalesToday = data
     ? data.salesToday.cashRevenue + data.salesToday.transferRevenue
     : 0;
-  const generalHighlightColor =
-    data && data.urgentAlerts.total > 0 ? 'text-amber-600' : 'text-emerald-600';
 
   return (
-    <section className="space-y-10 sm:space-y-12 animate-in fade-in duration-500">
-      <SummarySectionHeader
-        title="Así va"
-        highlight="tu día."
-        highlightClassName={generalHighlightColor}
-        description="Lo que entró a caja, lo vendido y lo que vale revisar."
-        isRefreshing={isRefreshing}
-        onRefresh={handleRefresh}
-      />
+    <section className="space-y-5 animate-in fade-in duration-500">
+      <header className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <h2 className="text-2xl tracking-tight leading-tight font-bold">
+            Resumen del día
+          </h2>
+          <p className="text-base sm:text-lg md:text-xl font-normal leading-relaxed text-foreground/75">
+            Lo que entró a caja, lo vendido y lo que vale revisar.
+          </p>
+        </div>
+
+        <button
+          type="button"
+          onClick={handleRefresh}
+          disabled={isRefreshing}
+          className="inline-flex items-center gap-2 self-start sm:self-auto rounded-full border border-primary/10 bg-background/80 px-3.5 py-2 text-sm font-medium text-primary/80 hover:bg-primary/5 hover:text-primary transition-colors cursor-pointer disabled:opacity-50"
+          title="Actualizar datos"
+        >
+          <ArrowClockwiseIcon
+            size={16}
+            weight="bold"
+            className={isRefreshing ? 'animate-spin' : ''}
+            aria-hidden="true"
+          />
+          <span>{isRefreshing ? 'Actualizando...' : 'Actualizar'}</span>
+        </button>
+      </header>
 
       {isLoading && <Loader />}
       {error && <Error message={error} />}
 
       {data && (
-        <div className="space-y-6">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-5 sm:gap-6">
+        <>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <KPIs
-              tone="emerald"
               title="Entró hoy"
               value={formatCurrency(data.cashFlowToday.totalIn)}
               icon={MoneyIcon}
-              badge={{ text: 'Caja real' }}
+              iconClassName="text-emerald-600"
+              badge={{ text: 'Caja real', className: 'text-emerald-700' }}
               footer={
-                <p>
+                <p className="text-sm font-medium leading-relaxed text-foreground/50">
                   Efectivo {formatCurrency(data.cashFlowToday.cashIn)} · Transf.{' '}
                   {formatCurrency(data.cashFlowToday.transferIn)}
                 </p>
@@ -74,7 +90,6 @@ export default function ViewGeneral({ activeTab, onRefreshSidebar }: ViewGeneral
             />
 
             <KPIs
-              tone="blue"
               title="Vendido hoy"
               value={formatCurrency(data.salesToday.totalRevenue)}
               icon={ShoppingBagIcon}
@@ -82,7 +97,7 @@ export default function ViewGeneral({ activeTab, onRefreshSidebar }: ViewGeneral
                 text: `${data.salesToday.totalOrders} ${data.salesToday.totalOrders === 1 ? 'venta' : 'ventas'} · ${data.salesToday.totalItems} ${data.salesToday.totalItems === 1 ? 'prenda' : 'prendas'}`,
               }}
               footer={
-                <p>
+                <p className="text-sm font-medium leading-relaxed text-foreground/50">
                   Contado {formatCurrency(cashSalesToday)}
                   {data.salesToday.debtRevenue > 0
                     ? ` · Fiado ${formatCurrency(data.salesToday.debtRevenue)}`
@@ -92,18 +107,20 @@ export default function ViewGeneral({ activeTab, onRefreshSidebar }: ViewGeneral
             />
 
             <KPIs
-              tone="violet"
               title="Abonos de hoy"
               value={formatCurrency(data.paymentsToday.totalRevenue)}
               icon={WalletIcon}
-              badge={{
-                text:
-                  data.paymentsToday.totalPayments > 0
-                    ? `${data.paymentsToday.totalPayments} ${data.paymentsToday.totalPayments === 1 ? 'abono' : 'abonos'}`
-                    : 'Sin abonos',
-              }}
+              iconClassName="text-green-600"
+              badge={
+                data.paymentsToday.totalPayments > 0
+                  ? {
+                      text: `${data.paymentsToday.totalPayments} ${data.paymentsToday.totalPayments === 1 ? 'abono' : 'abonos'}`,
+                      className: 'text-green-600',
+                    }
+                  : { text: 'Sin abonos' }
+              }
               footer={
-                <p>
+                <p className="text-sm font-medium leading-relaxed text-foreground/50">
                   {data.paymentsToday.totalPayments === 0
                     ? 'Aún no te abonan a fiados.'
                     : `Efectivo ${formatCurrency(data.paymentsToday.cashRevenue)} · Transf. ${formatCurrency(data.paymentsToday.transferRevenue)}`}
@@ -112,33 +129,39 @@ export default function ViewGeneral({ activeTab, onRefreshSidebar }: ViewGeneral
             />
 
             <KPIs
-              tone={
-                data.urgentAlerts.zeroStockCount > 0
-                  ? 'crimson'
-                  : data.urgentAlerts.total > 0
-                    ? 'amber'
-                    : 'emerald'
-              }
               title="Por revisar"
               value={data.urgentAlerts.total}
               icon={WarningCircleIcon}
-              valueClassName={
+              iconClassName={
                 data.urgentAlerts.zeroStockCount > 0
-                  ? 'text-[#8B3A3A]'
+                  ? 'text-red-600'
                   : data.urgentAlerts.total > 0
-                    ? 'text-amber-700'
+                    ? 'text-amber-600'
                     : 'text-primary'
               }
-              badge={{
-                text: data.urgentAlerts.total > 0 ? 'Atención' : 'Todo al día',
-              }}
+              valueClassName={
+                data.urgentAlerts.zeroStockCount > 0
+                  ? 'text-red-600'
+                  : data.urgentAlerts.total > 0
+                    ? 'text-amber-600'
+                    : 'text-primary'
+              }
+              badge={
+                data.urgentAlerts.total > 0
+                  ? {
+                      text: 'Requiere atención',
+                      className:
+                        data.urgentAlerts.zeroStockCount > 0 ? 'text-red-600' : 'text-amber-600',
+                    }
+                  : { text: 'Todo al día', className: 'text-green-600' }
+              }
               footer={
-                <ul className="space-y-1.5">
+                <ul className="space-y-1">
                   {data.urgentAlerts.criticalStockCount > 0 && (
                     <li>
                       <Link
                         href="/dashboard/business/products"
-                        className="inline-flex items-center gap-2 font-medium text-primary hover:underline underline-offset-4"
+                        className="inline-flex items-center gap-1.5 text-sm font-medium leading-relaxed text-amber-600 hover:underline underline-offset-4"
                       >
                         <span>
                           {data.urgentAlerts.criticalStockCount}{' '}
@@ -149,9 +172,7 @@ export default function ViewGeneral({ activeTab, onRefreshSidebar }: ViewGeneral
                             ? ` (${data.urgentAlerts.zeroStockCount} agotadas)`
                             : ''}
                         </span>
-                        <span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-background/90 text-primary shadow-xs">
-                          <ArrowRightIcon size={13} weight="bold" aria-hidden="true" />
-                        </span>
+                        <ArrowRightIcon size={13} weight="bold" aria-hidden="true" />
                       </Link>
                     </li>
                   )}
@@ -160,7 +181,7 @@ export default function ViewGeneral({ activeTab, onRefreshSidebar }: ViewGeneral
                     <li>
                       <Link
                         href="/dashboard/business/customers"
-                        className="inline-flex items-center gap-2 font-medium text-primary hover:underline underline-offset-4"
+                        className="inline-flex items-center gap-1.5 text-sm font-medium leading-relaxed text-amber-600 hover:underline underline-offset-4"
                       >
                         <span>
                           {data.urgentAlerts.severeDebtsCount}{' '}
@@ -168,23 +189,23 @@ export default function ViewGeneral({ activeTab, onRefreshSidebar }: ViewGeneral
                             ? 'cliente vencido (+30d)'
                             : 'clientes vencidos (+30d)'}
                         </span>
-                        <span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-background/90 text-primary shadow-xs">
-                          <ArrowRightIcon size={13} weight="bold" aria-hidden="true" />
-                        </span>
+                        <ArrowRightIcon size={13} weight="bold" aria-hidden="true" />
                       </Link>
                     </li>
                   )}
 
                   {data.urgentAlerts.total === 0 && (
-                    <li>Sin agotados ni deudas vencidas.</li>
+                    <li className="text-sm font-medium leading-relaxed text-primary/50">
+                      Sin agotados ni deudas vencidas.
+                    </li>
                   )}
                 </ul>
               }
             />
           </div>
 
-          <div className="grid grid-cols-1 2xl:grid-cols-12 gap-4">
-            <div className="2xl:col-span-7">
+          <div className="grid grid-cols-1 min-[1680px]:grid-cols-12 gap-4">
+            <div className="min-[1680px]:col-span-7">
               <SalesTrendCard
                 salesTrend={data.salesTrend}
                 trendDays={trendDays}
@@ -192,11 +213,11 @@ export default function ViewGeneral({ activeTab, onRefreshSidebar }: ViewGeneral
               />
             </div>
 
-            <div className="2xl:col-span-5">
+            <div className="min-[1680px]:col-span-5">
               <TeamTodayCard members={data.teamToday} />
             </div>
           </div>
-        </div>
+        </>
       )}
     </section>
   );

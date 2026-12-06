@@ -1,4 +1,4 @@
-export const SUPPORT_EMAIL = process.env.SMTP_USER;
+export const SUPPORT_EMAIL = process.env.NEXT_PUBLIC_EMAIL_HELP ?? "";
 
 export function buildSupportMailto(subject: string, body?: string): string {
   const queryParts = [`subject=${encodeURIComponent(subject)}`];

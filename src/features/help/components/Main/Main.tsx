@@ -2,6 +2,7 @@
 
 import { useRef } from "react";
 import Image from "next/image";
+import Link from "next/link";
 import { useGSAP } from "@gsap/react";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import gsap from "gsap";
@@ -108,13 +109,13 @@ export default function Main() {
         </p>
 
         <div className="help-hero-action mt-7 flex justify-center">
-          <a
+          <Link
             href={buildSupportMailto("Soporte técnico KODA")}
             className="inline-flex items-center justify-center gap-2 rounded-full bg-primary px-7 py-3.5 text-sm font-bold tracking-tight text-background shadow-sm transition-all duration-200 hover:bg-primary/90 active:scale-95 sm:text-base"
           >
             <EnvelopeSimpleIcon size={18} weight="regular" aria-hidden="true" />
             <span>{SUPPORT_EMAIL}</span>
-          </a>
+          </Link>
         </div>
       </section>
 
@@ -157,13 +158,13 @@ export default function Main() {
                 <p className="mt-2 flex-1 text-pretty text-lg font-normal leading-relaxed text-primary/75 sm:text-xl md:text-2xl">
                   {card.description}
                 </p>
-                <a
+                <Link
                   href={card.href}
                   className="mt-3 inline-flex w-fit items-center gap-1 text-lg font-normal leading-relaxed text-blue-600 transition-colors hover:text-blue-800 hover:underline hover:underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-4 sm:mt-4 sm:text-xl md:text-2xl"
                 >
                   {card.actionLabel}
                   <span aria-hidden="true">›</span>
-                </a>
+                </Link>
               </div>
             </article>
           ))}

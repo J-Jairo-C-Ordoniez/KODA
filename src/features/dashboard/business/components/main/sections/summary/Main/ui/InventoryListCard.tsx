@@ -33,20 +33,24 @@ export function InventoryListCard({
   return (
     <article className="rounded-3xl md:rounded-4xl border border-primary/10 bg-background/80 shadow-sm p-4 sm:p-6 flex flex-col justify-between gap-3">
       <div>
-        <header className="pb-3 flex items-start gap-2.5 border-b border-primary/5">
+        <header className="pb-3 flex items-center gap-2 border-b border-primary/5">
           <div className="w-8 h-8 flex items-center justify-center shrink-0">{icon}</div>
           <div>
-            <h3 className="text-base sm:text-lg font-bold leading-snug text-primary">{title}</h3>
+            <h3 className="text-base sm:text-md font-bold leading-relaxed text-foreground/75">
+              {title}
+            </h3>
             {description && (
-              <p className="text-sm font-normal text-foreground/65">{description}</p>
+              <p className="text-sm font-medium leading-relaxed text-foreground/50">
+                {description}
+              </p>
             )}
           </div>
         </header>
 
-        <div className="pt-2">
+        <div className="flex-1 p-2">
           {items.length === 0 ? (
-            <div className="flex flex-col items-center justify-center min-h-28 text-center px-4">
-              <p className="text-sm font-medium leading-relaxed text-foreground/55">
+            <div className="flex flex-col items-center justify-center h-full min-h-30 text-center px-4">
+              <p className="text-sm font-medium leading-relaxed text-foreground/50">
                 {emptyMessage}
               </p>
             </div>
@@ -55,13 +59,13 @@ export function InventoryListCard({
               {items.map((item) => (
                 <li
                   key={item.id}
-                  className="flex justify-between items-center p-2.5 rounded-xl hover:bg-primary/5 transition-colors"
+                  className="flex justify-between items-center p-2.5 rounded-xl hover:bg-primary/5 transition-colors group"
                 >
                   <div className="flex flex-col gap-0.5 min-w-0">
-                    <p className="text-base font-medium leading-snug text-primary capitalize truncate">
+                    <p className="text-base sm:text-md font-medium leading-relaxed text-foreground/75 capitalize truncate">
                       {item.title}
                     </p>
-                    <p className="text-sm font-medium leading-snug text-foreground/55 truncate">
+                    <p className="text-sm font-medium leading-relaxed text-foreground/50 truncate">
                       {item.subtitle}
                     </p>
                   </div>

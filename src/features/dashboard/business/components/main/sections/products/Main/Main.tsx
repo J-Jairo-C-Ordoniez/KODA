@@ -213,11 +213,12 @@ export default function ProductsMain({ showToast, isSidebarOpen }: ProductsMainP
                         </div>
                     ) : (
                         <div className={`grid grid-cols-1 gap-6 sm:grid-cols-2 ${isSidebarOpen ? 'xl:grid-cols-2' : 'xl:grid-cols-3'}`}>
-                            {displayedVariants.map(variant => (
+                            {displayedVariants.map((variant, index) => (
                                 <VariantCard
                                     key={variant.variantId}
                                     variant={variant}
                                     productName={variant.productName || selectedProduct?.name || 'Producto'}
+                                    eager={index < 3}
                                     onClick={() => openVariantDrawer(variant)}
                                     onUpdateStock={handleQuickUpdateStock}
                                 />

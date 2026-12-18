@@ -1,60 +1,73 @@
 'use client';
 
-import { useState, useEffect } from 'react';
-import { storeApi } from '../api/store.api';
+import { useEffect, useState } from 'react';
+import { storeApi, type StoreProductCardItem } from '@/features/store/api/store.api';
 
-export function useStoreSearch(tenantId?: string) {
+export function useStoreSearch(slug: string) {
   const [query, setQuery] = useState('');
-  const [results, setResults] = useState<any[]>([]);
-  const [popular, setPopular] = useState<any[]>([]);
+  const [results, setResults] = useState<StoreProductCardItem[]>([]);
+  const [popular, setPopular] = useState<StoreProductCardItem[]>([]);
   const [isLoading, setIsLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const [hasSearched, setHasSearched] = useState(false);
 
   useEffect(() => {
-    if (!tenantId) return;
+    if (!slug) return;
+    const controller = new AbortController();
+
     storeApi
-      .getProducts({ tenantId, limit: 6 })
-      .then((data) => {
-        const items = Array.isArray(data) ? data : data?.items || [];
-        setPopular(items);
-      })
+      .getCatalog(slug, { limit: 6, sort: 'popular' }, controller.signal)
+      .then((res) => setPopular(res.items))
       .catch(() => {});
-  }, [tenantId]);
+
+    return () => controller.abort();
+  }, [slug]);
 
   useEffect(() => {
+    const trimmed = query.trim();
+    if (!trimmed) {
+      setResults([]);
+      setHasSearched(false);
+      setError(null);
+      setIsLoading(false);
+      return;
+    }
+
+    if (!slug) return;
+
+    const controller = new AbortController();
     const timer = setTimeout(() => {
-      if (!query.trim()) {
-        setResults([]);
-        setHasSearched(false);
-        return;
-      }
-
-      if (!tenantId) return;
-
       setIsLoading(true);
+      setError(null);
+
       storeApi
-        .getProducts({ tenantId, search: query.trim() })
-        .then((data) => {
-          const items = Array.isArray(data) ? data : data?.items || [];
-          setResults(items);
+        .getCatalog(slug, { search: trimmed, limit: 18 }, controller.signal)
+        .then((res) => {
+          setResults(res.items);
           setHasSearched(true);
         })
-        .catch(() => {
+        .catch((err) => {
+          if (err instanceof DOMException && err.name === 'AbortError') return;
+          setError(err instanceof Error ? err.message : 'Error al buscar prendas');
           setResults([]);
           setHasSearched(true);
         })
         .finally(() => {
-          setIsLoading(false);
+          if (!controller.signal.aborted) setIsLoading(false);
         });
-    }, 300);
+    }, 280);
 
-    return () => clearTimeout(timer);
-  }, [query, tenantId]);
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [query, slug]);
 
   const clearSearch = () => {
     setQuery('');
     setResults([]);
     setHasSearched(false);
+    setError(null);
   };
 
   return {
@@ -63,6 +76,7 @@ export function useStoreSearch(tenantId?: string) {
     results,
     popular,
     isLoading,
+    error,
     hasSearched,
     clearSearch,
   };

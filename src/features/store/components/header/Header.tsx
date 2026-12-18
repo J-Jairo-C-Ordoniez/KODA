@@ -1,37 +1,188 @@
 'use client';
 
 import Link from 'next/link';
-import { Search } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { usePathname, useSearchParams } from 'next/navigation';
+import { MagnifyingGlassIcon, ShoppingBagIcon } from '@phosphor-icons/react';
+import type { StorefrontProfile } from '@/features/store/api/store.api';
+import { lockBodyScroll } from '@/shared/utils/bodyScrollLock';
+import { useStorefrontStore } from '@/store/useStorefrontStore';
+import StoreBagDrawer from './ui/StoreBagDrawer';
+import StoreSearchCurtain from './ui/StoreSearchCurtain';
 
 interface Props {
-  businessName: string;
-  slug: string;
+  tenant: StorefrontProfile;
 }
 
-export default function Header({ businessName, slug }: Props) {
-  return (
-    <header className="h-16 flex justify-center items-center w-full transition-all duration-500">
-      <div className="h-full flex items-center justify-between w-full">
-        <Link
-          href={`/${slug}`}
-          className="w-[70%] h-full bg-transparent flex items-center px-10 md:px-40 py-4 text-2xl font-bold text-primary tracking-tight"
-        >
-          {businessName}
-        </Link>
+const DEPARTMENT_TABS = [
+  { label: 'Todo', value: '' },
+  { label: 'Mujer', value: 'mujer' },
+  { label: 'Hombre', value: 'hombre' },
+] as const;
 
-        <div className="w-[30%] h-full bg-primary flex items-center justify-center">
-          <Link
-            href={`/${slug}/search`}
-            className="flex items-center gap-2 text-foreground-muted/80 hover:text-foreground-muted transition-colors"
-            title='Buscar'
+export default function Header({ tenant }: Props) {
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+  const { slug, businessName, whatsApp } = tenant;
+
+  const hydrateTenant = useStorefrontStore((s) => s.hydrateTenant);
+  const fetchCatalog = useStorefrontStore((s) => s.fetchCatalog);
+  const hasLoadedCatalog = useStorefrontStore((s) => s.hasLoadedCatalog);
+  const isCatalogLoading = useStorefrontStore((s) => s.isCatalogLoading);
+  const isSearchOpen = useStorefrontStore((s) => s.isSearchOpen);
+  const isBagOpen = useStorefrontStore((s) => s.isBagOpen);
+  const setSearchOpen = useStorefrontStore((s) => s.setSearchOpen);
+  const setBagOpen = useStorefrontStore((s) => s.setBagOpen);
+  const closeAllOverlays = useStorefrontStore((s) => s.closeAllOverlays);
+  const bagItems = useStorefrontStore((s) => s.bagsBySlug[slug]);
+
+  const [isCatalogInView, setIsCatalogInView] = useState(false);
+
+  useEffect(() => {
+    hydrateTenant(tenant);
+  }, [tenant, hydrateTenant]);
+
+  const anyOverlayOpen = isSearchOpen || isBagOpen;
+
+  useEffect(() => {
+    if (!anyOverlayOpen) return;
+    return lockBodyScroll();
+  }, [anyOverlayOpen]);
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') closeAllOverlays();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [closeAllOverlays]);
+
+  const bagCount = (bagItems ?? []).reduce((sum, item) => sum + item.quantity, 0);
+  const isCatalogRoute = pathname === `/${slug}`;
+  const activeGender = isCatalogRoute ? (searchParams.get('gender') ?? '').toLowerCase() : '';
+  const activeCategory = isCatalogRoute ? (searchParams.get('category') ?? '').toLowerCase() : '';
+  const activeSearch = isCatalogRoute ? (searchParams.get('search') ?? '').trim() : '';
+  const hasNavigationContext = Boolean(activeGender || activeCategory || activeSearch);
+
+  useEffect(() => {
+    if (isCatalogRoute || hasLoadedCatalog || isCatalogLoading) return;
+    if (!isSearchOpen) return;
+
+    const controller = new AbortController();
+    fetchCatalog(slug, { limit: 12 }, controller.signal);
+    return () => controller.abort();
+  }, [slug, isCatalogRoute, hasLoadedCatalog, isCatalogLoading, isSearchOpen, fetchCatalog]);
+
+  useEffect(() => {
+    if (!isCatalogRoute || hasNavigationContext) {
+      setIsCatalogInView(true);
+      return;
+    }
+
+    const updateVisibility = () => {
+      const trigger = document.getElementById('store-catalog-trigger');
+      if (!trigger) {
+        setIsCatalogInView(false);
+        return;
+      }
+      setIsCatalogInView(trigger.getBoundingClientRect().top <= 80);
+    };
+
+    updateVisibility();
+    window.addEventListener('scroll', updateVisibility, { passive: true });
+    window.addEventListener('resize', updateVisibility);
+
+    return () => {
+      window.removeEventListener('scroll', updateVisibility);
+      window.removeEventListener('resize', updateVisibility);
+    };
+  }, [isCatalogRoute, hasNavigationContext]);
+
+  const showCenterMenu = !isCatalogRoute || hasNavigationContext || isCatalogInView;
+
+  return (
+    <>
+      <header
+        aria-label={`Navegación de ${businessName}`}
+        className="sticky top-0 z-40 h-[52px] w-full border-b border-primary/10 bg-background/92 px-4 backdrop-blur-xl sm:px-6"
+      >
+        <div className="mx-auto grid h-full w-full max-w-6xl grid-cols-[1fr_auto] items-center gap-4 lg:grid-cols-[1fr_auto_1fr]">
+          <div className="flex items-center justify-self-start">
+            <Link
+              href={`/${slug}`}
+              onClick={closeAllOverlays}
+              className="max-w-[13rem] truncate text-lg font-medium leading-[0.92] tracking-tight text-primary transition-opacity hover:opacity-70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent sm:max-w-xs"
+            >
+              {businessName}
+            </Link>
+          </div>
+
+          <nav
+            aria-label="Navegación de catálogo"
+            aria-hidden={!showCenterMenu}
+            inert={!showCenterMenu}
+            className={`hidden items-center justify-center gap-1 transition-[opacity,transform] duration-500 ease-out lg:flex ${
+              showCenterMenu
+                ? 'translate-y-0 opacity-100'
+                : 'pointer-events-none -translate-y-1 opacity-0'
+            }`}
           >
-            <Search
-              size={24}
-              strokeWidth={2}
-            />
-          </Link>
+            {DEPARTMENT_TABS.map((dept) => {
+              const isActive = isCatalogRoute && activeGender === dept.value && !activeCategory;
+              const href = dept.value
+                ? `/${slug}?gender=${dept.value}`
+                : `/${slug}#store-catalog`;
+
+              return (
+                <Link
+                  key={dept.label}
+                  href={href}
+                  className={`rounded-full px-3 py-2 text-sm font-medium leading-[0.92] tracking-tight transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
+                    isActive
+                      ? 'bg-primary/8 text-primary'
+                      : 'text-primary/70 hover:bg-primary/5 hover:text-primary'
+                  }`}
+                >
+                  {dept.label}
+                </Link>
+              );
+            })}
+          </nav>
+
+          <div className="flex items-center justify-self-end gap-1.5">
+            <button
+              type="button"
+              onClick={() => setSearchOpen(!isSearchOpen)}
+              aria-expanded={isSearchOpen}
+              aria-label="Buscar prendas"
+              className={`inline-flex h-9 w-9 items-center justify-center rounded-full transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent cursor-pointer ${
+                isSearchOpen
+                  ? 'bg-primary text-background'
+                  : 'text-primary/75 hover:bg-primary/5 hover:text-primary'
+              }`}
+            >
+              <MagnifyingGlassIcon size={20} weight="regular" aria-hidden="true" />
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setBagOpen(true)}
+              aria-label={`Abrir bolsa de selección (${bagCount} prendas)`}
+              className="relative inline-flex h-9 min-w-9 items-center justify-center gap-1.5 rounded-full px-2 text-primary/75 transition-colors hover:bg-primary/5 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent cursor-pointer"
+            >
+              <ShoppingBagIcon size={20} weight="regular" aria-hidden="true" />
+              {bagCount > 0 && (
+                <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-[#4c83df] px-1.5 text-[11px] font-semibold leading-none text-white">
+                  {bagCount}
+                </span>
+              )}
+            </button>
+          </div>
         </div>
-      </div>
-    </header>
+      </header>
+
+      <StoreSearchCurtain slug={slug} />
+      <StoreBagDrawer slug={slug} businessName={businessName} whatsApp={whatsApp} />
+    </>
   );
 }

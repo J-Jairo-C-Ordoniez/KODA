@@ -1,50 +1,98 @@
-export interface FetchProductsParams {
-  tenantId: string;
-  category?: string;
-  color?: string;
-  gender?: string;
-  search?: string;
-  limit?: number;
+import { apiRequest } from "@/lib/apiClient";
+import type {
+  StoreCatalogFacets,
+  StoreCatalogFilters,
+  StoreCatalogResponse,
+  StoreCategoryFacet,
+  StoreFacetOption,
+  StorefrontProfile,
+  StoreGender,
+  StoreProductCardItem,
+  StoreProductImage,
+  StoreSortOption,
+  StoreVariantDetail,
+  StoreVariantSibling,
+} from "@/backend/aggregation/storefront/types";
+
+export type {
+  StoreCatalogFacets,
+  StoreCatalogFilters,
+  StoreCatalogResponse,
+  StoreCategoryFacet,
+  StoreFacetOption,
+  StorefrontProfile,
+  StoreGender,
+  StoreProductCardItem,
+  StoreProductImage,
+  StoreSortOption,
+  StoreVariantDetail,
+  StoreVariantSibling,
+};
+
+export const STORE_API_ROUTES = {
+  profile: (slug: string) => `/api/store/${encodeURIComponent(slug)}`,
+  catalog: (slug: string) => `/api/store/${encodeURIComponent(slug)}/catalog`,
+  variant: (slug: string, variantId: string) =>
+    `/api/store/${encodeURIComponent(slug)}/products/${encodeURIComponent(variantId)}`,
+} as const;
+
+export function buildCatalogQueryString(filters: StoreCatalogFilters = {}): string {
+  const query = new URLSearchParams();
+
+  if (filters.category?.trim()) query.set("category", filters.category.trim());
+  if (filters.gender) query.set("gender", filters.gender);
+  if (filters.colors && filters.colors.length > 0) {
+    query.set("color", filters.colors.join(","));
+  }
+  if (filters.sizes && filters.sizes.length > 0) {
+    query.set("size", filters.sizes.join(","));
+  }
+  if (filters.recentDays && filters.recentDays > 0) {
+    query.set("recentDays", String(Math.floor(filters.recentDays)));
+  }
+  if (filters.includeFacets === false) {
+    query.set("includeFacets", "false");
+  }
+  if (filters.search?.trim()) query.set("search", filters.search.trim());
+  if (filters.sort && filters.sort !== "popular") query.set("sort", filters.sort);
+  if (filters.page && filters.page > 1) query.set("page", String(filters.page));
+  if (filters.limit) query.set("limit", String(filters.limit));
+
+  return query.toString();
 }
 
 export const storeApi = {
-  async getTenantBySlug(slug: string) {
-    const res = await fetch(`/api/tenants/slug?slug=${encodeURIComponent(slug)}`);
-    const json = await res.json();
-    return json.success ? json.data : json;
+  getProfile(slug: string, signal?: AbortSignal): Promise<StorefrontProfile> {
+    return apiRequest<StorefrontProfile>(STORE_API_ROUTES.profile(slug), {
+      signal,
+      fallbackErrorMessage: "No pudimos cargar la información de la tienda.",
+    });
   },
 
-  async getProducts(params: FetchProductsParams) {
-    const query = new URLSearchParams();
-    if (params.tenantId) query.set('tenantId', params.tenantId);
-    if (params.category) query.set('category', params.category);
-    if (params.color) query.set('color', params.color);
-    if (params.gender) query.set('gender', params.gender);
-    if (params.search) query.set('search', params.search);
-    if (params.limit) query.set('limit', params.limit.toString());
+  getCatalog(
+    slug: string,
+    filters: StoreCatalogFilters = {},
+    signal?: AbortSignal
+  ): Promise<StoreCatalogResponse> {
+    const qs = buildCatalogQueryString(filters);
+    const url = qs
+      ? `${STORE_API_ROUTES.catalog(slug)}?${qs}`
+      : STORE_API_ROUTES.catalog(slug);
 
-    const res = await fetch(`/api/catalog/products?${query.toString()}`);
-    const json = await res.json();
-    return json.success ? json.data : json;
+    return apiRequest<StoreCatalogResponse>(url, {
+      signal,
+      fallbackErrorMessage: "No pudimos cargar el catálogo en este momento.",
+    });
   },
 
-  async getVariantById(variantId: string) {
-    const res = await fetch(`/api/catalog/variants/${variantId}`);
-    const json = await res.json();
-    return json.success ? json.data : json;
+  getVariantDetail(
+    slug: string,
+    variantId: string,
+    signal?: AbortSignal
+  ): Promise<StoreVariantDetail> {
+    return apiRequest<StoreVariantDetail>(STORE_API_ROUTES.variant(slug, variantId), {
+      signal,
+      fallbackErrorMessage: "No pudimos cargar esta prenda en este momento.",
+    });
   },
-
-  async getCategories(tenantId?: string) {
-    const query = tenantId ? `?tenantId=${tenantId}` : '';
-    const res = await fetch(`/api/catalog/categories${query}`);
-    const json = await res.json();
-    return json.success ? json.data : json;
-  },
-
-  async getTenantInfo(tenantId: string) {
-    const res = await fetch(`/api/tenants/${tenantId}/info`);
-    if (!res.ok) return null;
-    const json = await res.json();
-    return json.success ? json.data : json;
-  }
 };

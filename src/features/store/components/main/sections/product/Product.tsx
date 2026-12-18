@@ -2,26 +2,35 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-import Loader from '@/shared/components/Loader';
+import { ArrowLeftIcon } from '@phosphor-icons/react';
 import { useProductDetail } from '@/features/store/hooks/useProductDetail';
+import type { StorefrontProfile } from '@/features/store/api/store.api';
+import { formatAttributeLabel } from '@/features/store/utils/colorSwatch';
 import { formatCurrency } from '@/lib/formatters';
-import { ArrowLeft } from 'lucide-react';
+import { useStorefrontStore } from '@/store/useStorefrontStore';
 import Button from '@/shared/components/Button';
+import Loader from '@/shared/components/Loader';
 
+import ProductActions from './ui/ProductActions';
 import ProductGallery from './ui/ProductGallery';
 import ProductHeaderInfo from './ui/ProductHeaderInfo';
 import ProductVariantSelector from './ui/ProductVariantSelector';
-import ProductActions from './ui/ProductActions';
 
 interface Props {
-  tenant: any;
+  tenant: StorefrontProfile;
   slug: string;
   variantId: string;
 }
 
 export default function ProductDetailView({ tenant, slug, variantId }: Props) {
-  const { data, selectedVariant, setSelectedVariant, isLoading, error } = useProductDetail(variantId);
+  const { data, selectedVariant, setSelectedVariant, isLoading, error } = useProductDetail(
+    slug,
+    variantId
+  );
   const [activeImageIndex, setActiveImageIndex] = useState(0);
+
+  const addToBag = useStorefrontStore((s) => s.addToBag);
+  const setBagOpen = useStorefrontStore((s) => s.setBagOpen);
 
   if (isLoading) {
     return (
@@ -40,65 +49,79 @@ export default function ProductDetailView({ tenant, slug, variantId }: Props) {
     return (
       <article
         aria-label="Producto no disponible"
-        className="flex flex-col items-center justify-center py-32 gap-5 text-center px-10 md:px-40"
+        className="mx-auto flex max-w-lg flex-col items-center justify-center gap-5 px-6 py-32 text-center"
       >
-        <header className="space-y-1.5">
-          <h1 className="text-base font-medium text-primary tracking-tight">
-            {error || 'Producto no disponible'}
+        <header className="space-y-2">
+          <h1 className="text-xl font-semibold tracking-tight text-primary">
+            {error || 'Prenda no disponible'}
           </h1>
-          <p className="text-sm text-primary/60 leading-relaxed max-w-sm">
-            Es posible que esta prenda no se encuentre disponible actualmente.
+          <p className="text-sm leading-relaxed text-foreground/65">
+            Es posible que esta prenda haya sido desactivada o ya no esté en el catálogo.
           </p>
         </header>
-        <Button href={`/${slug}`} variant="secondary" size="sm" className="mt-2">
-          <ArrowLeft size={14} aria-hidden="true" />
-          <span>Volver al catálogo</span>
+        <Button
+          href={`/${slug}`}
+          variant="dark"
+          shape="pill"
+          size="md"
+          leftIcon={<ArrowLeftIcon size={15} weight="bold" aria-hidden="true" />}
+        >
+          Volver al catálogo
         </Button>
       </article>
     );
   }
-  
-  const parentProduct = data?.product || {};
-  const allVariants = parentProduct.variants || [data];
-  const images = selectedVariant.images || [];
-  const displaySku = selectedVariant.sku ? selectedVariant.sku : '';
+
+  const parentProduct = data.product;
+  const allVariants = parentProduct.variants.length > 0 ? parentProduct.variants : [selectedVariant];
+  const images = selectedVariant.images;
+
+  const handleAddToBag = () => {
+    if (selectedVariant.stock <= 0) return;
+
+    addToBag(slug, {
+      variantId: selectedVariant.variantId,
+      productId: parentProduct.productId,
+      name: parentProduct.name,
+      sku: selectedVariant.sku,
+      color: formatAttributeLabel(selectedVariant.color),
+      size: selectedVariant.size,
+      price: selectedVariant.price,
+      stock: selectedVariant.stock,
+      image: images[0]?.content ?? null,
+    });
+    setBagOpen(true);
+  };
 
   const handleWhatsAppOrder = () => {
     if (!tenant.whatsApp) return;
 
     const message = encodeURIComponent(
-      `Hola! Quisiera pedir:\n\n*${parentProduct.name}*\n${selectedVariant.color ? `Color: ${selectedVariant.color}` : ''}${selectedVariant.size ? ` · Talla ${selectedVariant.size}` : ''}\nSKU: #${displaySku}\nPrecio: ${formatCurrency(selectedVariant.price)}`
+      `Hola! Quisiera pedir:\n\n*${parentProduct.name}*\n${
+        selectedVariant.color ? `Color: ${formatAttributeLabel(selectedVariant.color)}` : ''
+      }${selectedVariant.size ? ` · Talla ${selectedVariant.size}` : ''}\nSKU: #${selectedVariant.sku}\nPrecio: ${formatCurrency(selectedVariant.price)}`
     );
 
-    window.open(`https://wa.me/57${tenant.whatsApp}?text=${message}`, '_blank');
+    window.open(`https://wa.me/57${tenant.whatsApp}?text=${message}`, '_blank', 'noopener,noreferrer');
   };
 
   return (
     <article
       aria-label={`Detalle del producto ${parentProduct.name}`}
-      className="w-full px-10 md:px-40 pt-6 pb-24"
+      className="mx-auto w-full max-w-7xl px-4 pb-24 pt-6 sm:px-8 sm:pt-8 lg:px-12"
     >
-      <nav 
-        aria-label="Volver a catálogo" 
-        className="mb-8"
-      >
+      <nav aria-label="Volver a catálogo" className="mb-6 sm:mb-8">
         <Link
           href={`/${slug}`}
-          className="hidden md:inline-flex items-center gap-2 text-sm font-medium text-primary/60 hover:text-primary transition-colors"
+          className="inline-flex items-center gap-2 rounded-full bg-primary/5 px-4 py-2 text-xs font-semibold text-primary/75 transition-colors hover:bg-primary/10 hover:text-primary sm:text-sm"
         >
-          <ArrowLeft
-            size={18}
-            aria-hidden="true"
-          />
+          <ArrowLeftIcon size={15} weight="bold" aria-hidden="true" />
           <span>Volver al catálogo</span>
         </Link>
       </nav>
 
-      <div className="grid grid-cols-1 md:grid-cols-12 gap-12 lg:gap-16 items-start">
-        <section
-          aria-label="Imágenes de la prenda"
-          className="md:col-span-6 lg:col-span-6"
-        >
+      <div className="grid grid-cols-1 items-start gap-10 md:grid-cols-12 lg:gap-16">
+        <section aria-label="Imágenes de la prenda" className="md:col-span-6 lg:col-span-7">
           <ProductGallery
             images={images}
             activeImageIndex={activeImageIndex}
@@ -107,9 +130,9 @@ export default function ProductDetailView({ tenant, slug, variantId }: Props) {
           />
         </section>
 
-        <section 
-          aria-label="Información y opciones de compra" 
-          className="md:col-span-6 lg:col-span-6 flex flex-col gap-6"
+        <section
+          aria-label="Información y opciones de compra"
+          className="flex flex-col gap-6 md:col-span-6 lg:col-span-5 md:sticky md:top-20"
         >
           <ProductHeaderInfo
             categoryName={parentProduct.category?.name}
@@ -117,12 +140,13 @@ export default function ProductDetailView({ tenant, slug, variantId }: Props) {
             price={selectedVariant.price}
             color={selectedVariant.color}
             size={selectedVariant.size}
+            stock={selectedVariant.stock}
             description={parentProduct.description}
           />
 
           <ProductVariantSelector
             variants={allVariants}
-            selectedVariantId={selectedVariant.variantId}
+            selectedVariant={selectedVariant}
             onSelectVariant={(v) => {
               setSelectedVariant(v);
               setActiveImageIndex(0);
@@ -131,6 +155,8 @@ export default function ProductDetailView({ tenant, slug, variantId }: Props) {
 
           <ProductActions
             whatsApp={tenant.whatsApp}
+            stock={selectedVariant.stock}
+            onAddToBag={handleAddToBag}
             onWhatsAppOrder={handleWhatsAppOrder}
           />
         </section>

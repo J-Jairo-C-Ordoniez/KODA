@@ -9,6 +9,7 @@ import Image from 'next/image';
 interface VariantCardProps {
   variant: Variant;
   productName: string;
+  eager?: boolean;
   onClick: () => void;
   onUpdateStock: (variantId: string, newStock: number) => Promise<any>;
 }
@@ -17,7 +18,7 @@ function getCurrentStock(variant: Variant) {
   return variant.inventories?.[0]?.stock ?? variant.stock ?? 0;
 }
 
-export default function VariantCard({ variant, productName, onClick, onUpdateStock }: VariantCardProps) {
+export default function VariantCard({ variant, productName, eager = false, onClick, onUpdateStock }: VariantCardProps) {
   const currentStock = getCurrentStock(variant);
   const [stockInput, setStockInput] = useState(String(currentStock));
   const [isUpdating, setIsUpdating] = useState(false);
@@ -80,6 +81,7 @@ export default function VariantCard({ variant, productName, onClick, onUpdateSto
             src={primaryImage}
             alt={variant.name}
             fill
+            loading={eager ? 'eager' : undefined}
             sizes="(max-width: 640px) 100vw, (max-width: 1280px) 50vw, 33vw"
             className="h-full w-full object-contain p-2"
           />

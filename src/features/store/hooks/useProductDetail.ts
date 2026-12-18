@@ -1,48 +1,57 @@
 'use client';
 
-import { useState, useEffect } from 'react';
-import { storeApi } from '../api/store.api';
+import { useEffect, useState } from 'react';
+import {
+  storeApi,
+  type StoreVariantDetail,
+  type StoreVariantSibling,
+} from '@/features/store/api/store.api';
 
-export function useProductDetail(variantId: string) {
-  const [data, setData] = useState<any>(null);
-  const [selectedVariant, setSelectedVariant] = useState<any>(null);
+export function useProductDetail(slug: string, variantId: string) {
+  const [data, setData] = useState<StoreVariantDetail | null>(null);
+  const [selectedVariant, setSelectedVariant] = useState<StoreVariantSibling | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!variantId) {
+    if (!slug || !variantId) {
       setIsLoading(false);
       return;
     }
 
-    let isMounted = true;
+    const controller = new AbortController();
     setIsLoading(true);
     setError(null);
 
     storeApi
-      .getVariantById(variantId)
+      .getVariantDetail(slug, variantId, controller.signal)
       .then((res) => {
-        if (!isMounted) return;
-        if (res && res.variantId) {
-          setData(res);
-          setSelectedVariant(res);
-        } else if (res && res.error) {
-          setError(res.error);
-        } else {
-          setError('Producto no encontrado');
-        }
+        setData(res);
+        const initialSibling =
+          res.product.variants.find((v) => v.variantId === res.variantId) ?? {
+            variantId: res.variantId,
+            name: res.name,
+            sku: res.sku,
+            color: res.color,
+            size: res.size,
+            price: res.price,
+            stock: res.stock,
+            images: res.images,
+          };
+        setSelectedVariant(initialSibling);
       })
       .catch((err) => {
-        if (isMounted) setError(err.message || 'Error de conexión');
+        if (err instanceof DOMException && err.name === 'AbortError') return;
+        setError(err instanceof Error ? err.message : 'Prenda no encontrada');
+        setData(null);
+        setSelectedVariant(null);
       })
       .finally(() => {
-        if (isMounted) setIsLoading(false);
+        if (!controller.signal.aborted) setIsLoading(false);
       });
 
-    return () => {
-      isMounted = false;
-    };
-  }, [variantId]);
+    return () => controller.abort();
+  }, [slug, variantId]);
 
   return {
     data,

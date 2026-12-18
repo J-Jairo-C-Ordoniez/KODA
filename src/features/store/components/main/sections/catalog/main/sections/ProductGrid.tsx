@@ -1,28 +1,54 @@
 'use client';
 
-import ProductGridError from '@/features/store/components/main/sections/catalog/main/ui/ProductGridError';
+import type { StoreProductCardItem } from '@/features/store/api/store.api';
 import ProductGridEmpty from '@/features/store/components/main/sections/catalog/main/ui/ProductGridEmpty';
+import ProductGridError from '@/features/store/components/main/sections/catalog/main/ui/ProductGridError';
 import ProductGridResults from '@/features/store/components/main/sections/catalog/main/ui/ProductGridResults';
 
 interface Props {
-  products: any[];
+  products: StoreProductCardItem[];
   slug: string;
   whatsApp?: string;
   error: string | null;
-  currentCategory?: string;
+  hasActiveFilter?: boolean;
+  filterLabel?: string;
+  page?: number;
+  totalPages?: number;
+  onPageChange?: (page: number) => void;
+  onClearFilters?: () => void;
+  onRetry?: () => void;
 }
 
-export default function ProductGrid({ products, slug, whatsApp, error, currentCategory }: Props) {
+export default function ProductGrid({
+  products,
+  slug,
+  whatsApp,
+  error,
+  hasActiveFilter,
+  filterLabel,
+  page,
+  totalPages,
+  onPageChange,
+  onClearFilters,
+  onRetry,
+}: Props) {
   if (error) {
-    return <ProductGridError message={error} />;
+    return (
+      <div className="mx-auto w-full max-w-6xl px-4 sm:px-6">
+        <ProductGridError message={error} onRetry={onRetry} />
+      </div>
+    );
   }
 
   if (!products || products.length === 0) {
     return (
-      <ProductGridEmpty
-        hasActiveFilter={!!currentCategory}
-        filterLabel={currentCategory}
-      />
+      <div className="mx-auto w-full max-w-6xl px-4 sm:px-6">
+        <ProductGridEmpty
+          hasActiveFilter={hasActiveFilter}
+          filterLabel={filterLabel}
+          onClearFilters={onClearFilters}
+        />
+      </div>
     );
   }
 
@@ -31,6 +57,9 @@ export default function ProductGrid({ products, slug, whatsApp, error, currentCa
       products={products}
       slug={slug}
       whatsApp={whatsApp}
+      page={page}
+      totalPages={totalPages}
+      onPageChange={onPageChange}
     />
   );
 }

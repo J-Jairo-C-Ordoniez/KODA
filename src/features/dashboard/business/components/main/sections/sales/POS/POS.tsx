@@ -90,10 +90,11 @@ export default function POSCatalog({
                 </div>
             ) : (
                 <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
-                    {variants.map(variant => (
+                    {variants.map((variant, index) => (
                         <POSVariantCard
                             key={variant.variantId}
                             variant={variant}
+                            eager={index < 2}
                             onAddToCart={onAddToCart}
                         />
                     ))}

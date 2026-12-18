@@ -1,7 +1,7 @@
-import tenantController from '@/backend/crossCutting/tenants/controllers/tenant.controller';
-import Search from '@/features/store/components/main/sections/search/Search';
 import { Metadata } from 'next';
 import { redirect } from 'next/navigation';
+import storefrontService from '@/backend/aggregation/storefront/services/storefront.service';
+import Search from '@/features/store/components/main/sections/search/Search';
 
 interface Props {
   params: Promise<{ slug: string }>;
@@ -9,11 +9,9 @@ interface Props {
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
-  const response = await tenantController.getTenantBySlug(slug);
-  const json = (response as any).json ? await (response as any).json() : response;
-  const tenant = (json as any).success ? (json as any).data : null;
+  const tenant = await storefrontService.getStorefrontProfile(slug);
 
-  if (!tenant || tenant.status === 'suspended') {
+  if (!tenant) {
     return { title: 'Búsqueda no disponible' };
   }
 
@@ -25,11 +23,9 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function SearchPage({ params }: Props) {
   const { slug } = await params;
-  const response = await tenantController.getTenantBySlug(slug);
-  const json = (response as any).json ? await (response as any).json() : response;
-  const tenant = (json as any).success ? (json as any).data : null;
+  const tenant = await storefrontService.getStorefrontProfile(slug);
 
-  if (!tenant || tenant.status === 'suspended') {
+  if (!tenant) {
     redirect('/');
   }
 

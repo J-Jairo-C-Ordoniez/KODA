@@ -9,10 +9,11 @@ import type { POSVariant } from '@/features/dashboard/business/hooks/useSalesPOS
 
 interface POSVariantCardProps {
   variant: POSVariant;
+  eager?: boolean;
   onAddToCart: (variantId: string) => void;
 }
 
-export default function POSVariantCard({ variant, onAddToCart }: POSVariantCardProps) {
+export default function POSVariantCard({ variant, eager = false, onAddToCart }: POSVariantCardProps) {
   const [isAdding, setIsAdding] = useState(false);
   const isOutOfStock = variant.stock <= 0;
 
@@ -46,6 +47,7 @@ export default function POSVariantCard({ variant, onAddToCart }: POSVariantCardP
             src={variant.primaryImage}
             alt={variant.name}
             fill
+            loading={eager ? 'eager' : undefined}
             sizes="(max-width: 640px) 100vw, (max-width: 1280px) 50vw, 33vw"
             className="h-full w-full object-contain p-2"
           />

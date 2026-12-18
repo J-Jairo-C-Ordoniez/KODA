@@ -1,7 +1,7 @@
-import tenantController from '@/backend/crossCutting/tenants/controllers/tenant.controller';
-import About from '@/features/store/components/main/sections/about/About';
 import { Metadata } from 'next';
 import { redirect } from 'next/navigation';
+import storefrontService from '@/backend/aggregation/storefront/services/storefront.service';
+import About from '@/features/store/components/main/sections/about/About';
 
 interface Props {
   params: Promise<{ slug: string }>;
@@ -9,27 +9,24 @@ interface Props {
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
-  const response = await tenantController.getTenantBySlug(slug);
-  const json = (response as any).json ? await (response as any).json() : response;
-  const tenant = (json as any).success ? (json as any).data : null;
+  const tenant = await storefrontService.getStorefrontProfile(slug);
 
-  if (!tenant || tenant.status === 'suspended') {
+  if (!tenant) {
     return { title: 'Información no disponible' };
   }
 
   return {
     title: tenant.businessName,
-    description: tenant.description || `Información institucional y canales de atención de ${tenant.businessName}.`,
+    description:
+      tenant.description || `Información institucional y canales de atención de ${tenant.businessName}.`,
   };
 }
 
 export default async function AboutPage({ params }: Props) {
   const { slug } = await params;
-  const response = await tenantController.getTenantBySlug(slug);
-  const json = (response as any).json ? await (response as any).json() : response;
-  const tenant = (json as any).success ? (json as any).data : null;
+  const tenant = await storefrontService.getStorefrontProfile(slug);
 
-  if (!tenant || tenant.status === 'suspended') {
+  if (!tenant) {
     redirect('/');
   }
 

@@ -1,16 +1,19 @@
 'use client';
 
-import { useState, useEffect } from 'react';
-import { storeApi } from '../api/store.api';
+import { useEffect, useState } from 'react';
+import { storeApi, type StorefrontProfile } from '@/features/store/api/store.api';
+import { useStorefrontStore } from '@/store/useStorefrontStore';
 
-export function useStoreTenant(slug: string, initialTenant: any = null) {
-  const [tenant, setTenant] = useState<any>(initialTenant);
+export function useStoreTenant(slug: string, initialTenant: StorefrontProfile | null = null) {
+  const hydrateTenant = useStorefrontStore((s) => s.hydrateTenant);
+  const [tenant, setTenant] = useState<StorefrontProfile | null>(initialTenant);
   const [isLoading, setIsLoading] = useState(!initialTenant);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     if (initialTenant) {
       setTenant(initialTenant);
+      hydrateTenant(initialTenant);
       setIsLoading(false);
       return;
     }
@@ -20,30 +23,26 @@ export function useStoreTenant(slug: string, initialTenant: any = null) {
       return;
     }
 
-    let isMounted = true;
+    const controller = new AbortController();
     setIsLoading(true);
+    setError(null);
 
     storeApi
-      .getTenantBySlug(slug)
-      .then((data) => {
-        if (!isMounted) return;
-        if (data && !data.error) {
-          setTenant(data);
-        } else {
-          setError(data?.error || 'La tienda no existe');
-        }
+      .getProfile(slug, controller.signal)
+      .then((profile) => {
+        setTenant(profile);
+        hydrateTenant(profile);
       })
       .catch((err) => {
-        if (isMounted) setError(err.message || 'Error de conexión');
+        if (err instanceof DOMException && err.name === 'AbortError') return;
+        setError(err instanceof Error ? err.message : 'La tienda no existe');
       })
       .finally(() => {
-        if (isMounted) setIsLoading(false);
+        if (!controller.signal.aborted) setIsLoading(false);
       });
 
-    return () => {
-      isMounted = false;
-    };
-  }, [slug, initialTenant]);
+    return () => controller.abort();
+  }, [slug, initialTenant, hydrateTenant]);
 
   return { tenant, isLoading, error };
 }

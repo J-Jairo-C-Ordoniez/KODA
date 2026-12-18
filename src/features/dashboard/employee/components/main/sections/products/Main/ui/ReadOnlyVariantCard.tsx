@@ -8,13 +8,14 @@ import Image from 'next/image';
 interface ReadOnlyVariantCardProps {
   variant: Variant;
   productName: string;
+  eager?: boolean;
 }
 
 function getCurrentStock(variant: Variant) {
   return variant.inventories?.[0]?.stock ?? variant.stock ?? 0;
 }
 
-export default function ReadOnlyVariantCard({ variant, productName }: ReadOnlyVariantCardProps) {
+export default function ReadOnlyVariantCard({ variant, productName, eager = false }: ReadOnlyVariantCardProps) {
   const currentStock = getCurrentStock(variant);
 
   const primaryImage = variant.images?.find(image => image.isPrimary)?.content
@@ -31,6 +32,7 @@ export default function ReadOnlyVariantCard({ variant, productName }: ReadOnlyVa
             src={primaryImage}
             alt={variant.name}
             fill
+            loading={eager ? 'eager' : undefined}
             sizes="(max-width: 640px) 100vw, (max-width: 1280px) 50vw, 33vw"
             className="h-full w-full object-contain p-2"
           />

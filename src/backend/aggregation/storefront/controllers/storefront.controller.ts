@@ -1,0 +1,35 @@
+import { apiResponse } from "@/backend/utils/apiResponse";
+import { handleApiError } from "@/backend/utils/handleApiError";
+import storefrontService from "../services/storefront.service";
+import type { StoreCatalogFilters } from "../types";
+
+const storefrontController = {
+  async getStorefront(slug: string) {
+    try {
+      const profile = await storefrontService.requireActiveStorefront(slug);
+      return apiResponse.success(profile);
+    } catch (error) {
+      return handleApiError(error);
+    }
+  },
+
+  async getCatalog(slug: string, filters: StoreCatalogFilters) {
+    try {
+      const catalog = await storefrontService.getStorefrontCatalog(slug, filters);
+      return apiResponse.success(catalog);
+    } catch (error) {
+      return handleApiError(error);
+    }
+  },
+
+  async getVariantDetail(slug: string, variantId: string) {
+    try {
+      const detail = await storefrontService.getStorefrontVariantDetail(slug, variantId);
+      return apiResponse.success(detail);
+    } catch (error) {
+      return handleApiError(error);
+    }
+  },
+};
+
+export default storefrontController;

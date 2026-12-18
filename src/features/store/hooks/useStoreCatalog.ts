@@ -1,94 +1,162 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
-import { useSearchParams, useRouter, usePathname } from 'next/navigation';
-import { storeApi } from '../api/store.api';
+import { useCallback, useEffect, useMemo, useRef } from 'react';
+import { usePathname, useSearchParams } from 'next/navigation';
+import type { StoreCatalogResponse } from '@/features/store/api/store.api';
+import {
+  buildUrlParamsFromFilters,
+  parseFiltersFromSearchParams,
+} from '@/features/store/utils/storeFilters';
+import {
+  countActiveStoreFilters,
+  type NormalizedStoreFilters,
+  useStorefrontStore,
+} from '@/store/useStorefrontStore';
 
-export function useStoreCatalog(tenantId?: string) {
+export { buildUrlParamsFromFilters, parseFiltersFromSearchParams };
+
+export function useStoreCatalog(
+  slug: string,
+  initialCatalog?: StoreCatalogResponse,
+  initialSearchParamsKey = ''
+) {
   const searchParams = useSearchParams();
-  const router = useRouter();
   const pathname = usePathname();
 
-  const [products, setProducts] = useState<any[]>([]);
-  const [categories, setCategories] = useState<any[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const activeSlug = useStorefrontStore((s) => s.activeSlug);
+  const items = useStorefrontStore((s) => s.items);
+  const total = useStorefrontStore((s) => s.total);
+  const page = useStorefrontStore((s) => s.page);
+  const totalPages = useStorefrontStore((s) => s.totalPages);
+  const facets = useStorefrontStore((s) => s.facets);
+  const isLoading = useStorefrontStore((s) => s.isCatalogLoading);
+  const hasLoaded = useStorefrontStore((s) => s.hasLoadedCatalog);
+  const error = useStorefrontStore((s) => s.catalogError);
+  const lastHydratedCatalog = useStorefrontStore((s) => s.lastHydratedCatalog);
+  const fetchCatalog = useStorefrontStore((s) => s.fetchCatalog);
+  const hydrateCatalog = useStorefrontStore((s) => s.hydrateCatalog);
 
-  const currentCategory = searchParams.get('category') || '';
-  const currentColor = searchParams.get('color') || '';
+  const lastFetchedKeyRef = useRef<string | null>(null);
+  const searchParamsKey = searchParams.toString();
 
-  const fetchCatalog = useCallback(async () => {
-    if (!tenantId) {
-      setIsLoading(false);
+  const urlFilters = useMemo(
+    () => parseFiltersFromSearchParams(new URLSearchParams(searchParamsKey)),
+    [searchParamsKey]
+  );
+
+  useEffect(() => {
+    if (!slug) return;
+
+    const requestKey = `${slug}::${searchParamsKey}`;
+    const hasFreshServerSnapshot =
+      Boolean(initialCatalog) &&
+      searchParamsKey === initialSearchParamsKey &&
+      (lastFetchedKeyRef.current === null || lastHydratedCatalog !== initialCatalog);
+
+    if (hasFreshServerSnapshot && initialCatalog) {
+      lastFetchedKeyRef.current = requestKey;
+      hydrateCatalog(slug, initialCatalog);
       return;
     }
 
-    setIsLoading(true);
-    setError(null);
+    if (lastFetchedKeyRef.current === requestKey) {
+      return;
+    }
 
-    try {
-      const data = await storeApi.getProducts({
-        tenantId,
-        category: currentCategory || undefined,
-        color: currentColor || undefined
-      });
+    const previousKey = lastFetchedKeyRef.current;
+    lastFetchedKeyRef.current = requestKey;
 
-      if (data && data.error) {
-        setError(data.error);
-        setProducts([]);
-      } else {
-        const items = Array.isArray(data) ? data : data?.items || [];
-        setProducts(items);
+    const controller = new AbortController();
+    let completed = false;
+
+    fetchCatalog(slug, urlFilters, controller.signal).then(() => {
+      if (!controller.signal.aborted) {
+        completed = true;
       }
-    } catch (err: any) {
-      setError(err.message || 'Error al cargar productos');
-      setProducts([]);
-    } finally {
-      setIsLoading(false);
-    }
-  }, [tenantId, currentCategory, currentColor]);
+    });
 
-  useEffect(() => {
-    fetchCatalog();
-  }, [fetchCatalog]);
+    return () => {
+      if (!completed) {
+        lastFetchedKeyRef.current = previousKey;
+        controller.abort();
+      }
+    };
+  }, [
+    slug,
+    searchParamsKey,
+    urlFilters,
+    initialCatalog,
+    initialSearchParamsKey,
+    lastHydratedCatalog,
+    fetchCatalog,
+    hydrateCatalog,
+  ]);
 
-  useEffect(() => {
-    if (!tenantId) return;
-    storeApi
-      .getCategories(tenantId)
-      .then((res) => {
-        if (Array.isArray(res)) setCategories(res);
-      })
-      .catch(() => {});
-  }, [tenantId]);
+  const applyFilters = useCallback(
+    (patch: Partial<NormalizedStoreFilters>, resetPage = true) => {
+      const next: NormalizedStoreFilters = {
+        ...urlFilters,
+        ...patch,
+        page: resetPage ? 1 : (patch.page ?? urlFilters.page),
+      };
+      const params = buildUrlParamsFromFilters(next);
+      const qs = params.toString();
+      const nextUrl = qs ? `${pathname}?${qs}` : pathname;
+      window.history.pushState(null, '', nextUrl);
+    },
+    [urlFilters, pathname]
+  );
 
-  const setFilter = (key: string, value: string) => {
-    const params = new URLSearchParams(searchParams.toString());
-    if (value) {
-      params.set(key, value);
-    } else {
-      params.delete(key);
-    }
-    router.push(`${pathname}?${params.toString()}`, { scroll: false });
-  };
+  const toggleColor = useCallback(
+    (color: string) => {
+      const normalized = color.toLowerCase();
+      const exists = urlFilters.colors.some((c) => c.toLowerCase() === normalized);
+      const nextColors = exists
+        ? urlFilters.colors.filter((c) => c.toLowerCase() !== normalized)
+        : [...urlFilters.colors, color];
+      applyFilters({ colors: nextColors });
+    },
+    [urlFilters.colors, applyFilters]
+  );
 
-  const clearFilters = () => {
-    const params = new URLSearchParams();
-    router.push(`${pathname}?${params.toString()}`, { scroll: false });
-  };
+  const toggleSize = useCallback(
+    (size: string) => {
+      const normalized = size.toUpperCase();
+      const exists = urlFilters.sizes.some((s) => s.toUpperCase() === normalized);
+      const nextSizes = exists
+        ? urlFilters.sizes.filter((s) => s.toUpperCase() !== normalized)
+        : [...urlFilters.sizes, size];
+      applyFilters({ sizes: nextSizes });
+    },
+    [urlFilters.sizes, applyFilters]
+  );
 
-  const hasFilters = Boolean(currentCategory || currentColor);
+  const clearFilters = useCallback(() => {
+    window.history.pushState(null, '', pathname);
+  }, [pathname]);
+
+  const activeFilterCount = useMemo(() => countActiveStoreFilters(urlFilters), [urlFilters]);
+  const useInitialSnapshot =
+    Boolean(initialCatalog) &&
+    searchParamsKey === initialSearchParamsKey &&
+    (!hasLoaded || activeSlug !== slug || lastHydratedCatalog !== initialCatalog);
 
   return {
-    products,
-    categories,
-    isLoading,
-    error,
-    currentCategory,
-    currentColor,
-    setFilter,
+    products: useInitialSnapshot ? initialCatalog!.items : items,
+    total: useInitialSnapshot ? initialCatalog!.total : total,
+    page: useInitialSnapshot ? initialCatalog!.page : page,
+    totalPages: useInitialSnapshot ? initialCatalog!.totalPages : totalPages,
+    facets: useInitialSnapshot ? initialCatalog!.facets : facets,
+    filters: urlFilters,
+    isLoading: useInitialSnapshot ? false : isLoading,
+    hasLoaded: useInitialSnapshot ? true : hasLoaded,
+    error: useInitialSnapshot ? null : error,
+    activeFilterCount,
+    hasFilters: activeFilterCount > 0,
+    applyFilters,
+    toggleColor,
+    toggleSize,
     clearFilters,
-    hasFilters,
-    refetch: fetchCatalog,
+    refetch: () => fetchCatalog(slug, urlFilters),
   };
 }

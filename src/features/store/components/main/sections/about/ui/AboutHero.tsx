@@ -1,7 +1,8 @@
 'use client';
 
 import Image from 'next/image';
-import { Store } from 'lucide-react';
+import { StorefrontIcon } from '@phosphor-icons/react';
+import { formatAttributeLabel } from '@/features/store/utils/colorSwatch';
 
 interface Props {
   businessName: string;
@@ -12,40 +13,37 @@ interface Props {
 
 export default function AboutHero({ businessName, type, description, logo }: Props) {
   return (
-    <header className="flex flex-col md:flex-row items-start md:items-center gap-8 pb-12 border-b border-primary/10">
+    <header className="flex flex-col items-start gap-6 border-b border-primary/10 pb-10 md:flex-row md:items-center md:gap-8">
       {logo ? (
-        <figure className="relative w-24 h-24 md:w-32 md:h-32 rounded-2xl overflow-hidden shrink-0 border border-primary/8 m-0">
+        <figure className="relative h-24 w-24 shrink-0 overflow-hidden rounded-3xl border border-primary/10 bg-primary/5 shadow-[0_14px_38px_rgba(9,9,11,0.08)] md:h-28 md:w-28 m-0">
           <Image
             src={logo}
             alt={`Logotipo oficial de ${businessName}`}
             fill
+            sizes="112px"
             className="object-cover"
             priority
           />
         </figure>
       ) : (
-        <div 
-          role="img" 
+        <div
+          role="img"
           aria-label="Ícono de tienda"
-          className="w-20 h-20 md:w-24 md:h-24 rounded-2xl bg-primary/5 flex items-center justify-center text-primary/30 shrink-0"
+          className="flex h-24 w-24 shrink-0 items-center justify-center rounded-3xl border border-primary/10 bg-primary/5 text-primary/40"
         >
-          <Store 
-            size={36} 
-            strokeWidth={1.25} 
-            aria-hidden="true" 
-          />
+          <StorefrontIcon size={36} weight="light" aria-hidden="true" />
         </div>
       )}
 
-      <div className="space-y-3">
-        <p className="text-xs font-medium text-primary/40 uppercase tracking-wider">
-          {type ? `Tienda de ${type}` : 'Información Oficial'}
+      <div className="space-y-2.5">
+        <p className="text-xs font-semibold uppercase tracking-[0.16em] text-foreground/45">
+          {type ? `Tienda de ${formatAttributeLabel(type)}` : 'Información oficial'}
         </p>
-        <h1 className="text-3xl md:text-5xl font-bold tracking-tight text-primary">
+        <h1 className="text-3xl font-semibold leading-[1.05] tracking-[-0.03em] text-primary sm:text-5xl">
           {businessName}
         </h1>
         {description && (
-          <p className="text-base md:text-lg font-normal text-primary/70 leading-relaxed max-w-2xl">
+          <p className="max-w-2xl text-base font-normal leading-relaxed text-foreground/75 sm:text-lg">
             {description}
           </p>
         )}

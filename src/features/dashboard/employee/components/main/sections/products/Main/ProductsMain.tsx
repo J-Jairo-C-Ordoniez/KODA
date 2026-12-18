@@ -88,11 +88,12 @@ export default function ProductsMain() {
           </div>
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-8">
-            {displayedVariants.map(variant => (
+            {displayedVariants.map((variant, index) => (
               <ReadOnlyVariantCard
                 key={variant.variantId}
                 variant={variant}
                 productName={variant.productName || selectedProduct?.name || 'Producto'}
+                eager={index < 3}
               />
             ))}
           </div>

@@ -1,6 +1,5 @@
 'use client';
 
-import { ShoppingBagIcon, WhatsappLogoIcon } from '@phosphor-icons/react';
 import Button from '@/shared/components/Button';
 
 interface Props {
@@ -30,9 +29,8 @@ export default function ProductActions({
         fullWidth
         disabled={isOutOfStock}
         onClick={onAddToBag}
-        leftIcon={<ShoppingBagIcon size={18} weight="bold" aria-hidden="true" />}
       >
-        {isOutOfStock ? 'Prenda agotada' : 'Agregar a la bolsa'}
+        {isOutOfStock ? 'Prenda agotada' : 'Añadir a la bolsa'}
       </Button>
 
       {whatsApp ? (
@@ -42,12 +40,11 @@ export default function ProductActions({
           size="lg"
           fullWidth
           onClick={onWhatsAppOrder}
-          leftIcon={<WhatsappLogoIcon size={18} weight="fill" aria-hidden="true" />}
         >
-          Pedir directo por WhatsApp
+          Pedir por WhatsApp
         </Button>
       ) : (
-        <p className="rounded-2xl bg-primary/5 p-3 text-center text-xs font-medium text-foreground/55">
+        <p className="rounded-2xl bg-primary/5 p-3 text-center text-xs font-medium text-foreground/60">
           WhatsApp no configurado en esta tienda
         </p>
       )}

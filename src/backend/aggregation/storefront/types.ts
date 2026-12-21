@@ -2,6 +2,23 @@ export type StoreGender = "hombre" | "mujer" | "mixto";
 
 export type StoreSortOption = "popular" | "newest" | "price_asc" | "price_desc";
 
+export type StoreHeroSlideItem =
+  | {
+      id: string;
+      kind: "image";
+      label: string;
+      image: {
+        src: string;
+        alt: string;
+      };
+    }
+  | {
+      id: string;
+      kind: "text";
+      variant: "solid" | "gradient";
+      title: string;
+    };
+
 export interface StorefrontSocialLinks {
   instagram?: string;
   facebook?: string;

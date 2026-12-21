@@ -4,36 +4,40 @@ import { useEffect, useRef, useState } from 'react';
 import Image from 'next/image';
 import gsap from 'gsap';
 import { useGSAP } from '@gsap/react';
-import {
-  STORE_GALLERY_DURATION,
-  storeGalleryItems,
-} from '@/features/store/components/main/sections/catalog/main/data/storeGallerySlides';
+import type { StoreHeroSlideItem } from '@/features/store/api/store.api';
 
 gsap.registerPlugin(useGSAP);
 
+const STORE_HERO_DURATION = 6_000;
+const EMPTY_SLIDES: StoreHeroSlideItem[] = [];
+
 interface Props {
   businessName: string;
+  slides?: StoreHeroSlideItem[];
 }
 
-export default function StoreHero({ businessName }: Props) {
+export default function StoreHero({ businessName, slides }: Props) {
   const heroRef = useRef<HTMLElement>(null);
+  const items = slides && slides.length > 0 ? slides : EMPTY_SLIDES;
+  const hasMultiple = items.length > 1;
   const [activeIndex, setActiveIndex] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
+  const safeActiveIndex = items.length > 0 && activeIndex < items.length ? activeIndex : 0;
 
   useEffect(() => {
-    if (isPaused) return;
+    if (!hasMultiple || isPaused) return;
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 
     const timer = window.setTimeout(() => {
-      setActiveIndex((index) => (index + 1) % storeGalleryItems.length);
-    }, STORE_GALLERY_DURATION);
+      setActiveIndex((index) => (index + 1) % items.length);
+    }, STORE_HERO_DURATION);
 
     return () => window.clearTimeout(timer);
-  }, [activeIndex, isPaused]);
+  }, [hasMultiple, safeActiveIndex, isPaused, items.length]);
 
   useGSAP(
     () => {
-      const currentItem = storeGalleryItems[activeIndex];
+      const currentItem = items[safeActiveIndex];
       if (!currentItem || currentItem.kind !== 'text') return;
       if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 
@@ -48,8 +52,12 @@ export default function StoreHero({ businessName }: Props) {
         { autoAlpha: 1, y: 0, scale: 1, duration: 0.75, ease: 'power2.out', clearProps: 'transform' }
       );
     },
-    { scope: heroRef, dependencies: [activeIndex] }
+    { scope: heroRef, dependencies: [safeActiveIndex, items] }
   );
+
+  if (items.length === 0) {
+    return null;
+  }
 
   return (
     <section
@@ -60,8 +68,8 @@ export default function StoreHero({ businessName }: Props) {
       onMouseEnter={() => setIsPaused(true)}
       onMouseLeave={() => setIsPaused(false)}
     >
-      {storeGalleryItems.map((item, index) => {
-        const isActive = index === activeIndex;
+      {items.map((item, index) => {
+        const isActive = index === safeActiveIndex;
 
         return (
           <article
@@ -117,37 +125,39 @@ export default function StoreHero({ businessName }: Props) {
         );
       })}
 
-      <nav
-        aria-label="Selector de galería"
-        className="pointer-events-auto absolute inset-x-0 bottom-6 z-20 flex justify-center px-4 sm:bottom-8"
-      >
-        <div className="flex items-center gap-2 rounded-full bg-primary/7 px-4 py-1.5">
-          {storeGalleryItems.map((item, index) => (
-            <button
-              key={item.id}
-              type="button"
-              onClick={() => setActiveIndex(index)}
-              className={`group grid h-10 shrink-0 place-items-center rounded-full transition-colors hover:bg-primary/8 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent cursor-pointer ${
-                index === activeIndex ? 'w-16' : 'w-10'
-              }`}
-              aria-label={
-                item.kind === 'image'
-                  ? `Ver imagen: ${item.label}`
-                  : `Ver mensaje: ${item.title}`
-              }
-              aria-pressed={index === activeIndex}
-            >
-              <span
-                className={`block rounded-full transition-all duration-300 ${
-                  index === activeIndex
-                    ? 'h-5 w-16 bg-primary'
-                    : 'h-5 w-5 bg-primary/45 group-hover:bg-primary/70'
+      {hasMultiple && (
+        <nav
+          aria-label="Selector de galería"
+          className="pointer-events-auto absolute inset-x-0 bottom-6 z-20 flex justify-center px-4 sm:bottom-8"
+        >
+          <div className="flex items-center gap-2 rounded-full bg-primary/7 px-4 py-1.5">
+            {items.map((item, index) => (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => setActiveIndex(index)}
+                className={`group grid h-10 shrink-0 place-items-center rounded-full transition-colors hover:bg-primary/8 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent cursor-pointer ${
+                  index === safeActiveIndex ? 'w-16' : 'w-10'
                 }`}
-              />
-            </button>
-          ))}
-        </div>
-      </nav>
+                aria-label={
+                  item.kind === 'image'
+                    ? `Ver imagen: ${item.label}`
+                    : `Ver mensaje: ${item.title}`
+                }
+                aria-pressed={index === safeActiveIndex}
+              >
+                <span
+                  className={`block rounded-full transition-all duration-300 ${
+                    index === safeActiveIndex
+                      ? 'h-5 w-16 bg-primary'
+                      : 'h-5 w-5 bg-primary/45 group-hover:bg-primary/70'
+                  }`}
+                />
+              </button>
+            ))}
+          </div>
+        </nav>
+      )}
     </section>
   );
 }

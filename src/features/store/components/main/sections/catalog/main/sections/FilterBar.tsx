@@ -26,12 +26,6 @@ const SORT_OPTIONS: readonly SortOptionItem[] = [
   { label: 'Mayor precio', value: 'price_desc' },
 ];
 
-const QUICK_DEPARTMENTS = [
-  { label: 'Todo', value: '' },
-  { label: 'Mujer', value: 'mujer' },
-  { label: 'Hombre', value: 'hombre' },
-] as const;
-
 export default function FilterBar({
   facets,
   filters,
@@ -87,28 +81,8 @@ export default function FilterBar({
           openPanel ? 'bg-background' : 'border-b bg-background/92 backdrop-blur-xl'
         }`}
       >
-        <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-2.5 px-4 py-3.5 sm:gap-3 sm:px-6">
-          <div className="flex flex-wrap items-center gap-2">
-            <div className="flex items-center gap-1 rounded-full bg-primary/6 p-1 lg:hidden">
-              {QUICK_DEPARTMENTS.map((dept) => {
-                const isSelected = filters.gender === dept.value;
-                return (
-                  <button
-                    key={dept.label}
-                    type="button"
-                    onClick={() => onApplyFilters({ gender: dept.value })}
-                    className={`shrink-0 rounded-full px-3.5 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
-                      isSelected
-                        ? 'bg-primary text-background shadow-xs'
-                        : 'text-primary/70 hover:text-primary'
-                    }`}
-                  >
-                    {dept.label}
-                  </button>
-                );
-              })}
-            </div>
-
+        <div className="mx-auto flex w-full max-w-6xl flex-nowrap items-center justify-between gap-2 overflow-x-auto px-4 py-3.5 [scrollbar-width:none] sm:gap-3 sm:px-6 [&::-webkit-scrollbar]:hidden">
+          <div className="flex shrink-0 items-center gap-2">
             {facets.sizes.length > 0 && (
               <button
                 type="button"
@@ -207,7 +181,7 @@ export default function FilterBar({
                   : 'bg-primary/7 text-primary hover:bg-primary/12'
               }`}
             >
-              <span className={openPanel === 'sort' ? 'text-background/70' : 'text-foreground/60'}>
+              <span className={`hidden sm:inline ${openPanel === 'sort' ? 'text-background/70' : 'text-foreground/60'}`}>
                 Ordenar:
               </span>
               <span className="font-semibold">{selectedSortLabel}</span>

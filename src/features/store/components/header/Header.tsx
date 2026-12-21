@@ -3,11 +3,12 @@
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { usePathname, useSearchParams } from 'next/navigation';
-import { MagnifyingGlassIcon, ShoppingBagIcon } from '@phosphor-icons/react';
+import { ListIcon, MagnifyingGlassIcon, ShoppingBagIcon, XIcon } from '@phosphor-icons/react';
 import type { StorefrontProfile } from '@/features/store/api/store.api';
 import { lockBodyScroll } from '@/shared/utils/bodyScrollLock';
 import { useStorefrontStore } from '@/store/useStorefrontStore';
 import StoreBagDrawer from './ui/StoreBagDrawer';
+import StoreMobileMenu from './ui/StoreMobileMenu';
 import StoreSearchCurtain from './ui/StoreSearchCurtain';
 
 interface Props {
@@ -37,12 +38,13 @@ export default function Header({ tenant }: Props) {
   const bagItems = useStorefrontStore((s) => s.bagsBySlug[slug]);
 
   const [isCatalogInView, setIsCatalogInView] = useState(false);
+  const [isMenuOpen, setIsMenuOpen] = useState(false);
 
   useEffect(() => {
     hydrateTenant(tenant);
   }, [tenant, hydrateTenant]);
 
-  const anyOverlayOpen = isSearchOpen || isBagOpen;
+  const anyOverlayOpen = isSearchOpen || isBagOpen || isMenuOpen;
 
   useEffect(() => {
     if (!anyOverlayOpen) return;
@@ -51,11 +53,24 @@ export default function Header({ tenant }: Props) {
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') closeAllOverlays();
+      if (e.key === 'Escape') {
+        closeAllOverlays();
+        setIsMenuOpen(false);
+      }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [closeAllOverlays]);
+
+  useEffect(() => {
+    const handleResize = () => {
+      if (window.matchMedia('(min-width: 1024px)').matches) {
+        setIsMenuOpen(false);
+      }
+    };
+    window.addEventListener('resize', handleResize);
+    return () => window.removeEventListener('resize', handleResize);
+  }, []);
 
   const bagCount = (bagItems ?? []).reduce((sum, item) => sum + item.quantity, 0);
   const isCatalogRoute = pathname === `/${slug}`;
@@ -99,18 +114,26 @@ export default function Header({ tenant }: Props) {
   }, [isCatalogRoute, hasNavigationContext]);
 
   const showCenterMenu = !isCatalogRoute || hasNavigationContext || isCatalogInView;
+  const mobileDepartmentLinks = DEPARTMENT_TABS.map((dept) => ({
+    label: dept.label,
+    value: dept.value,
+    href: dept.value ? `/${slug}?gender=${dept.value}` : `/${slug}#store-catalog`,
+  }));
 
   return (
     <>
       <header
         aria-label={`Navegación de ${businessName}`}
-        className="sticky top-0 z-40 h-[52px] w-full border-b border-primary/10 bg-background/92 px-4 backdrop-blur-xl sm:px-6"
+        className="sticky top-0 z-50 h-[52px] w-full border-b border-primary/10 bg-background/92 px-4 backdrop-blur-xl sm:px-6"
       >
         <div className="mx-auto grid h-full w-full max-w-6xl grid-cols-[1fr_auto] items-center gap-4 lg:grid-cols-[1fr_auto_1fr]">
           <div className="flex items-center justify-self-start">
             <Link
               href={`/${slug}`}
-              onClick={closeAllOverlays}
+              onClick={() => {
+                closeAllOverlays();
+                setIsMenuOpen(false);
+              }}
               className="max-w-[13rem] truncate text-lg font-medium leading-[0.92] tracking-tight text-primary transition-opacity hover:opacity-70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent sm:max-w-xs"
             >
               {businessName}
@@ -152,7 +175,10 @@ export default function Header({ tenant }: Props) {
           <div className="flex items-center justify-self-end gap-1.5">
             <button
               type="button"
-              onClick={() => setSearchOpen(!isSearchOpen)}
+              onClick={() => {
+                setIsMenuOpen(false);
+                setSearchOpen(!isSearchOpen);
+              }}
               aria-expanded={isSearchOpen}
               aria-label="Buscar prendas"
               className={`inline-flex h-9 w-9 items-center justify-center rounded-full transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent cursor-pointer ${
@@ -166,7 +192,10 @@ export default function Header({ tenant }: Props) {
 
             <button
               type="button"
-              onClick={() => setBagOpen(true)}
+              onClick={() => {
+                setIsMenuOpen(false);
+                setBagOpen(true);
+              }}
               aria-label={`Abrir bolsa de selección (${bagCount} prendas)`}
               className="relative inline-flex h-9 min-w-9 items-center justify-center gap-1.5 rounded-full px-2 text-primary/75 transition-colors hover:bg-primary/5 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent cursor-pointer"
             >
@@ -177,10 +206,37 @@ export default function Header({ tenant }: Props) {
                 </span>
               )}
             </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                closeAllOverlays();
+                setIsMenuOpen((open) => !open);
+              }}
+              aria-expanded={isMenuOpen}
+              aria-controls="store-mobile-menu"
+              aria-haspopup="dialog"
+              aria-label={isMenuOpen ? 'Cerrar menú de departamentos' : 'Abrir menú de departamentos'}
+              className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-primary/75 transition-colors hover:bg-primary/5 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent lg:hidden cursor-pointer"
+            >
+              {isMenuOpen ? (
+                <XIcon size={22} weight="regular" aria-hidden="true" />
+              ) : (
+                <ListIcon size={22} weight="regular" aria-hidden="true" />
+              )}
+            </button>
           </div>
         </div>
       </header>
 
+      <StoreMobileMenu
+        links={mobileDepartmentLinks}
+        activeValue={activeGender}
+        isCatalogRoute={isCatalogRoute}
+        hasActiveCategory={Boolean(activeCategory)}
+        isOpen={isMenuOpen}
+        onClose={() => setIsMenuOpen(false)}
+      />
       <StoreSearchCurtain slug={slug} />
       <StoreBagDrawer slug={slug} businessName={businessName} whatsApp={whatsApp} />
     </>

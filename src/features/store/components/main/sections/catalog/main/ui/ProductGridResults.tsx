@@ -8,6 +8,7 @@ interface Props {
   products: StoreProductCardItem[];
   slug: string;
   whatsApp?: string;
+  hideCategory?: boolean;
   page?: number;
   totalPages?: number;
   onPageChange?: (page: number) => void;
@@ -17,6 +18,7 @@ export default function ProductGridResults({
   products,
   slug,
   whatsApp,
+  hideCategory = false,
   page = 1,
   totalPages = 1,
   onPageChange,
@@ -32,6 +34,7 @@ export default function ProductGridResults({
             whatsApp={whatsApp}
             eager={index < 2}
             paletteIndex={index}
+            hideCategory={hideCategory}
           />
         ))}
       </div>

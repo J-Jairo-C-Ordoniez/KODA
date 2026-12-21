@@ -7,13 +7,48 @@ import {
   type StoreVariantSibling,
 } from '@/features/store/api/store.api';
 
-export function useProductDetail(slug: string, variantId: string) {
-  const [data, setData] = useState<StoreVariantDetail | null>(null);
-  const [selectedVariant, setSelectedVariant] = useState<StoreVariantSibling | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+function resolveInitialVariant(
+  res: StoreVariantDetail | null | undefined
+): StoreVariantSibling | null {
+  if (!res) return null;
+  return (
+    res.product.variants.find((v) => v.variantId === res.variantId) ?? {
+      variantId: res.variantId,
+      name: res.name,
+      sku: res.sku,
+      color: res.color,
+      size: res.size,
+      price: res.price,
+      stock: res.stock,
+      images: res.images,
+    }
+  );
+}
+
+export function useProductDetail(
+  slug: string,
+  variantId: string,
+  initialData?: StoreVariantDetail | null
+) {
+  const hasServerData = initialData !== undefined;
+  const [data, setData] = useState<StoreVariantDetail | null>(initialData ?? null);
+  const [selectedVariant, setSelectedVariant] = useState<StoreVariantSibling | null>(() =>
+    resolveInitialVariant(initialData)
+  );
+  const [isLoading, setIsLoading] = useState(!hasServerData);
+  const [error, setError] = useState<string | null>(
+    hasServerData && !initialData ? 'Prenda no disponible' : null
+  );
 
   useEffect(() => {
+    if (initialData !== undefined) {
+      setData(initialData);
+      setSelectedVariant(resolveInitialVariant(initialData));
+      setError(initialData ? null : 'Prenda no disponible');
+      setIsLoading(false);
+      return;
+    }
+
     if (!slug || !variantId) {
       setIsLoading(false);
       return;
@@ -27,18 +62,7 @@ export function useProductDetail(slug: string, variantId: string) {
       .getVariantDetail(slug, variantId, controller.signal)
       .then((res) => {
         setData(res);
-        const initialSibling =
-          res.product.variants.find((v) => v.variantId === res.variantId) ?? {
-            variantId: res.variantId,
-            name: res.name,
-            sku: res.sku,
-            color: res.color,
-            size: res.size,
-            price: res.price,
-            stock: res.stock,
-            images: res.images,
-          };
-        setSelectedVariant(initialSibling);
+        setSelectedVariant(resolveInitialVariant(res));
       })
       .catch((err) => {
         if (err instanceof DOMException && err.name === 'AbortError') return;
@@ -51,7 +75,7 @@ export function useProductDetail(slug: string, variantId: string) {
       });
 
     return () => controller.abort();
-  }, [slug, variantId]);
+  }, [slug, variantId, initialData]);
 
   return {
     data,

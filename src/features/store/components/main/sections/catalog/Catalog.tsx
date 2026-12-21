@@ -3,6 +3,7 @@
 import type {
   StoreCatalogResponse,
   StorefrontProfile,
+  StoreHeroSlideItem,
   StoreProductCardItem,
 } from '@/features/store/api/store.api';
 import { useStoreCatalog } from '@/features/store/hooks/useStoreCatalog';
@@ -19,6 +20,7 @@ interface Props {
   slug: string;
   initialCatalog?: StoreCatalogResponse;
   initialNewCollection?: StoreProductCardItem[];
+  initialHeroSlides?: StoreHeroSlideItem[];
   initialSearchParamsKey?: string;
 }
 
@@ -32,11 +34,11 @@ export default function Catalog({
   slug,
   initialCatalog,
   initialNewCollection,
+  initialHeroSlides,
   initialSearchParamsKey = '',
 }: Props) {
   const {
     products,
-    total,
     page,
     totalPages,
     facets,
@@ -64,28 +66,17 @@ export default function Catalog({
   return (
     <div className="pb-20">
       {hasNavigationContext ? (
-        <header className="mx-auto w-full max-w-6xl px-4 pt-8 pb-6 sm:px-6 sm:pt-12 sm:pb-8">
-          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-foreground/45">
-            {tenant.businessName}
-            {tenant.type ? ` · ${formatAttributeLabel(tenant.type)}` : ''}
-          </p>
-          <div className="mt-2 flex flex-wrap items-baseline justify-between gap-3">
-            <h1 className="text-3xl font-bold leading-tight tracking-tight text-primary sm:text-4xl">
-              {contextHeading}
-            </h1>
-            {!isLoading && (
-              <span className="text-sm font-medium text-foreground/55">
-                {total} {total === 1 ? 'prenda' : 'prendas'}
-              </span>
-            )}
-          </div>
+        <header className="mx-auto w-full max-w-6xl px-4 pt-8 pb-6 text-center sm:px-6 sm:pt-12 sm:pb-8">
+          <h1 className="text-3xl font-bold leading-tight tracking-tight text-primary sm:text-4xl">
+            {contextHeading}
+          </h1>
         </header>
       ) : (
         <>
           <h1 className="sr-only">
             {tenant.businessName} — Encuentra tu estilo
           </h1>
-          <StoreHero businessName={tenant.businessName} />
+          <StoreHero businessName={tenant.businessName} slides={initialHeroSlides} />
           <StoreCategories
             slug={slug}
             categories={facets.categories}
@@ -131,6 +122,7 @@ export default function Catalog({
             whatsApp={tenant.whatsApp}
             error={error}
             hasActiveFilter={hasFilters}
+            hideCategory={Boolean(filters.category)}
             filterLabel={filters.search || filters.category}
             page={page}
             totalPages={totalPages}

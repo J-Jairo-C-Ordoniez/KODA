@@ -11,6 +11,7 @@ import type {
   StorefrontProfile,
   StorefrontSocialLinks,
   StoreGender,
+  StoreHeroSlideItem,
   StoreProductCardItem,
   StoreSortOption,
   StoreVariantDetail,
@@ -122,6 +123,51 @@ const storefrontService = {
       throw new NotFoundError("La tienda solicitada no existe o no está disponible.");
     }
     return profile;
+  },
+
+  async getStorefrontHeroSlides(tenantId: string): Promise<StoreHeroSlideItem[]> {
+    const slides = await prisma.storeHeroSlide.findMany({
+      where: {
+        tenantId,
+        isActive: true,
+      },
+      orderBy: [{ order: "asc" }, { createdAt: "asc" }],
+      select: {
+        slideId: true,
+        kind: true,
+        label: true,
+        imageUrl: true,
+        imageAlt: true,
+        title: true,
+        variant: true,
+      },
+    });
+
+    const mapped: StoreHeroSlideItem[] = [];
+
+    for (const slide of slides) {
+      if (slide.kind === "image" && slide.imageUrl?.trim()) {
+        const label = slide.label?.trim() || "Destacado";
+        mapped.push({
+          id: slide.slideId,
+          kind: "image",
+          label,
+          image: {
+            src: slide.imageUrl.trim(),
+            alt: slide.imageAlt?.trim() || label,
+          },
+        });
+      } else if (slide.kind === "text" && slide.title?.trim()) {
+        mapped.push({
+          id: slide.slideId,
+          kind: "text",
+          variant: slide.variant === "gradient" ? "gradient" : "solid",
+          title: slide.title.trim(),
+        });
+      }
+    }
+
+    return mapped;
   },
 
   async getCatalogFacets(tenantId: string): Promise<StoreCatalogFacets> {

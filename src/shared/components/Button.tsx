@@ -11,23 +11,23 @@ const buttonVariants = cva(
         // Clásicas (compatibilidad con vistas existentes)
         primary:   "bg-secondary text-foreground-muted hover:bg-secondary/80",
         secondary: "text-foreground border border-secondary hover:bg-secondary hover:text-foreground-muted",
-        contrast:  "bg-primary text-background font-bold hover:bg-accent-hover",
-        outline:   "border border-primary/15 text-primary hover:bg-primary/5",
+        contrast:  "bg-primary text-background font-medium hover:bg-accent-hover",
+        outline:   "border border-primary/12 text-primary font-medium hover:bg-primary/5",
         navy:      "bg-[#3A3D3B] text-foreground hover:bg-[#4a4d4a]",
         ambulance: "text-foreground-muted hover:text-foreground hover:scale-105",
         
         // Modernas Koda
-        dark:      "bg-primary text-background hover:bg-primary/90 shadow-sm font-bold",
-        light:     "bg-background text-primary hover:bg-background/90 shadow-sm border border-primary/10 font-bold",
+        dark:      "bg-primary text-background hover:bg-primary/90 shadow-sm font-medium",
+        light:     "bg-background text-primary hover:bg-background/90 shadow-sm border border-primary/10 font-medium",
         subtle:    "bg-primary/5 text-primary hover:bg-primary/10 font-medium",
         ghost:     "text-primary hover:bg-primary/5 bg-transparent font-medium",
-        danger:    "bg-red-600 text-white hover:bg-red-700 shadow-sm font-bold",
+        danger:    "bg-red-600 text-white hover:bg-red-700 shadow-sm font-medium",
       },
       size: {
-        sm:   "px-3.5 py-1.5 text-xs font-bold tracking-tight",
-        md:   "px-5 py-2.5 text-xs sm:text-sm font-bold tracking-tight",
-        lg:   "px-7 py-3.5 text-sm sm:text-base font-bold tracking-tight",
-        xl:   "px-6 sm:px-8 py-3 text-base sm:text-lg md:text-xl font-bold tracking-tight",
+        sm:   "px-3.5 py-1.5 text-xs font-medium tracking-tight",
+        md:   "px-5 py-2.5 text-xs sm:text-sm font-medium tracking-tight",
+        lg:   "px-7 py-3.5 text-sm sm:text-base font-medium tracking-tight",
+        xl:   "px-6 sm:px-8 py-3 text-base sm:text-lg md:text-xl font-medium tracking-tight",
         icon: "h-10 w-10 p-0",
       },
       shape: {

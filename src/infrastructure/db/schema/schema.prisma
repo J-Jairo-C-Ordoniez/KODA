@@ -33,6 +33,7 @@ model Tenant {
   aboutUs      AboutUs[]
   categories   Category[]
   customers    Customer[]
+  heroSlides   StoreHeroSlide[]
   payments     Payment[]
   products     Product[]
   sales        Sale[]
@@ -271,6 +272,35 @@ model AboutUs {
 
   @@index([tenantId])
   @@map("about_us")
+}
+
+model StoreHeroSlide {
+  slideId   String           @id @unique @default(cuid())
+  tenantId  String
+  kind      HeroSlideKind
+  order     Int              @default(0)
+  isActive  Boolean          @default(true)
+  label     String?          @db.VarChar(80)
+  imageUrl  String?          @db.VarChar(255)
+  imageAlt  String?          @db.VarChar(160)
+  title     String?          @db.VarChar(120)
+  variant   HeroTextVariant?
+  createdAt DateTime         @default(now())
+  updatedAt DateTime         @updatedAt
+  tenant    Tenant           @relation(fields: [tenantId], references: [tenantId], onDelete: Cascade)
+
+  @@index([tenantId, isActive, order])
+  @@map("store_hero_slides")
+}
+
+enum HeroSlideKind {
+  image
+  text
+}
+
+enum HeroTextVariant {
+  solid
+  gradient
 }
 
 enum CodeType {

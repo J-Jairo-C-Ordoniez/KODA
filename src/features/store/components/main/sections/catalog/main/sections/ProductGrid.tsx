@@ -11,6 +11,7 @@ interface Props {
   whatsApp?: string;
   error: string | null;
   hasActiveFilter?: boolean;
+  hideCategory?: boolean;
   filterLabel?: string;
   page?: number;
   totalPages?: number;
@@ -25,6 +26,7 @@ export default function ProductGrid({
   whatsApp,
   error,
   hasActiveFilter,
+  hideCategory = false,
   filterLabel,
   page,
   totalPages,
@@ -57,6 +59,7 @@ export default function ProductGrid({
       products={products}
       slug={slug}
       whatsApp={whatsApp}
+      hideCategory={hideCategory}
       page={page}
       totalPages={totalPages}
       onPageChange={onPageChange}

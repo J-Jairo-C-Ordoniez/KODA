@@ -1,10 +1,11 @@
 'use client';
 
 import { useState } from 'react';
-import Link from 'next/link';
-import { ArrowLeftIcon } from '@phosphor-icons/react';
 import { useProductDetail } from '@/features/store/hooks/useProductDetail';
-import type { StorefrontProfile } from '@/features/store/api/store.api';
+import type {
+  StorefrontProfile,
+  StoreVariantDetail,
+} from '@/features/store/api/store.api';
 import { formatAttributeLabel } from '@/features/store/utils/colorSwatch';
 import { formatCurrency } from '@/lib/formatters';
 import { useStorefrontStore } from '@/store/useStorefrontStore';
@@ -20,12 +21,19 @@ interface Props {
   tenant: StorefrontProfile;
   slug: string;
   variantId: string;
+  initialData?: StoreVariantDetail | null;
 }
 
-export default function ProductDetailView({ tenant, slug, variantId }: Props) {
+export default function ProductDetailView({
+  tenant,
+  slug,
+  variantId,
+  initialData,
+}: Props) {
   const { data, selectedVariant, setSelectedVariant, isLoading, error } = useProductDetail(
     slug,
-    variantId
+    variantId,
+    initialData
   );
   const [activeImageIndex, setActiveImageIndex] = useState(0);
 
@@ -49,25 +57,27 @@ export default function ProductDetailView({ tenant, slug, variantId }: Props) {
     return (
       <article
         aria-label="Producto no disponible"
-        className="mx-auto flex max-w-lg flex-col items-center justify-center gap-5 px-6 py-32 text-center"
+        className="mx-auto flex min-h-[68svh] w-full max-w-3xl flex-col items-center justify-center px-6 py-24 text-center sm:px-8"
       >
-        <header className="space-y-2">
-          <h1 className="text-xl font-semibold tracking-tight text-primary">
-            {error || 'Prenda no disponible'}
+        <header className="space-y-4 sm:space-y-5">
+          <h1 className="text-[clamp(2.25rem,5vw,3.75rem)] font-medium leading-[1.02] tracking-tight text-primary">
+            {error || 'Prenda no disponible.'}
           </h1>
-          <p className="text-sm leading-relaxed text-foreground/65">
+          <p className="mx-auto max-w-lg text-lg font-normal leading-relaxed text-pretty text-foreground/75 sm:text-xl">
             Es posible que esta prenda haya sido desactivada o ya no esté en el catálogo.
           </p>
         </header>
-        <Button
-          href={`/${slug}`}
-          variant="dark"
-          shape="pill"
-          size="md"
-          leftIcon={<ArrowLeftIcon size={15} weight="bold" aria-hidden="true" />}
-        >
-          Volver al catálogo
-        </Button>
+
+        <div className="mt-8 sm:mt-10">
+          <Button
+            href={`/${slug}`}
+            variant="dark"
+            shape="pill"
+            size="lg"
+          >
+            Volver al catálogo
+          </Button>
+        </div>
       </article>
     );
   }
@@ -108,20 +118,18 @@ export default function ProductDetailView({ tenant, slug, variantId }: Props) {
   return (
     <article
       aria-label={`Detalle del producto ${parentProduct.name}`}
-      className="mx-auto w-full max-w-7xl px-4 pb-24 pt-6 sm:px-8 sm:pt-8 lg:px-12"
+      className="w-full pb-24"
     >
-      <nav aria-label="Volver a catálogo" className="mb-6 sm:mb-8">
-        <Link
-          href={`/${slug}`}
-          className="inline-flex items-center gap-2 rounded-full bg-primary/5 px-4 py-2 text-xs font-semibold text-primary/75 transition-colors hover:bg-primary/10 hover:text-primary sm:text-sm"
-        >
-          <ArrowLeftIcon size={15} weight="bold" aria-hidden="true" />
-          <span>Volver al catálogo</span>
-        </Link>
-      </nav>
+      <ProductHeaderInfo
+        productName={parentProduct.name}
+        price={selectedVariant.price}
+      />
 
-      <div className="grid grid-cols-1 items-start gap-10 md:grid-cols-12 lg:gap-16">
-        <section aria-label="Imágenes de la prenda" className="md:col-span-6 lg:col-span-7">
+      <div className="mx-auto grid w-full max-w-[96rem] grid-cols-1 items-start gap-10 px-4 pt-6 sm:px-8 sm:pt-10 lg:grid-cols-[minmax(0,1fr)_21rem] lg:gap-12 lg:px-14 xl:grid-cols-[minmax(0,1fr)_22.5rem] xl:gap-16">
+        <section
+          aria-label="Imágenes de la prenda"
+          className="lg:sticky lg:top-[132px]"
+        >
           <ProductGallery
             images={images}
             activeImageIndex={activeImageIndex}
@@ -131,34 +139,28 @@ export default function ProductDetailView({ tenant, slug, variantId }: Props) {
         </section>
 
         <section
-          aria-label="Información y opciones de compra"
-          className="flex flex-col gap-6 md:col-span-6 lg:col-span-5 md:sticky md:top-20"
+          aria-label="Opciones de compra"
+          className="flex flex-col gap-8"
         >
-          <ProductHeaderInfo
-            categoryName={parentProduct.category?.name}
-            productName={parentProduct.name}
-            price={selectedVariant.price}
-            color={selectedVariant.color}
-            size={selectedVariant.size}
-            stock={selectedVariant.stock}
-            description={parentProduct.description}
-          />
-
           <ProductVariantSelector
             variants={allVariants}
             selectedVariant={selectedVariant}
+            categoryName={parentProduct.category?.name}
+            description={parentProduct.description}
             onSelectVariant={(v) => {
               setSelectedVariant(v);
               setActiveImageIndex(0);
             }}
           />
 
-          <ProductActions
-            whatsApp={tenant.whatsApp}
-            stock={selectedVariant.stock}
-            onAddToBag={handleAddToBag}
-            onWhatsAppOrder={handleWhatsAppOrder}
-          />
+          <div className="border-t border-primary/10 pt-6">
+            <ProductActions
+              whatsApp={tenant.whatsApp}
+              stock={selectedVariant.stock}
+              onAddToBag={handleAddToBag}
+              onWhatsAppOrder={handleWhatsAppOrder}
+            />
+          </div>
         </section>
       </div>
     </article>

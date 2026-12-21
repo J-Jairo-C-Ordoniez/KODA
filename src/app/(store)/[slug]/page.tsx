@@ -43,21 +43,25 @@ export default async function StorePage({ params, searchParams }: Props) {
     initialFilters.search || initialFilters.category || initialFilters.gender
   );
 
-  const initialCatalog = await storefrontService.getStorefrontCatalogForProfile(tenant, {
-    ...initialFilters,
-    includeFacets: true,
-  });
-
-  const initialNewCollection = hasNavigationContext
-    ? undefined
-    : (
-        await storefrontService.getStorefrontCatalogForProfile(tenant, {
-          sort: 'newest',
-          recentDays: 30,
-          limit: 12,
-          includeFacets: false,
-        })
-      ).items;
+  const [initialCatalog, initialNewCollection, initialHeroSlides] = await Promise.all([
+    storefrontService.getStorefrontCatalogForProfile(tenant, {
+      ...initialFilters,
+      includeFacets: true,
+    }),
+    hasNavigationContext
+      ? Promise.resolve(undefined)
+      : storefrontService
+          .getStorefrontCatalogForProfile(tenant, {
+            sort: 'newest',
+            recentDays: 30,
+            limit: 12,
+            includeFacets: false,
+          })
+          .then((res) => res.items),
+    hasNavigationContext
+      ? Promise.resolve(undefined)
+      : storefrontService.getStorefrontHeroSlides(tenant.tenantId).catch(() => []),
+  ]);
 
   return (
     <Suspense
@@ -72,6 +76,7 @@ export default async function StorePage({ params, searchParams }: Props) {
         slug={slug}
         initialCatalog={initialCatalog}
         initialNewCollection={initialNewCollection}
+        initialHeroSlides={initialHeroSlides}
         initialSearchParamsKey={initialSearchParamsKey}
       />
     </Suspense>

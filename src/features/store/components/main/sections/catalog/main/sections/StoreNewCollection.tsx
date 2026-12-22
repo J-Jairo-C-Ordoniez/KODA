@@ -1,13 +1,13 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { useGSAP } from '@gsap/react';
 import { CaretLeftIcon, CaretRightIcon } from '@phosphor-icons/react';
 import type { StoreProductCardItem } from '@/features/store/api/store.api';
 import ProductCard from '@/features/store/components/Main/sections/catalog/main/ui/ProductCard';
-import { useStorefrontStore } from '@/store/useStorefrontStore';
+import { useStoreNewCollection } from '@/features/store/hooks/useStoreNewCollection';
 
 gsap.registerPlugin(useGSAP, ScrollTrigger);
 
@@ -23,30 +23,14 @@ export default function StoreNewCollection({ slug, whatsApp, initialItems }: Pro
   const [canScrollPrev, setCanScrollPrev] = useState(false);
   const [canScrollNext, setCanScrollNext] = useState(false);
 
-  const storeItems = useStorefrontStore((s) => s.newCollectionItems);
-  const newCollectionSlug = useStorefrontStore((s) => s.newCollectionSlug);
-  const isLoading = useStorefrontStore((s) => s.isNewCollectionLoading);
-  const hasLoaded = useStorefrontStore((s) => s.hasLoadedNewCollection);
-  const fetchNewCollection = useStorefrontStore((s) => s.fetchNewCollection);
-  const hydrateNewCollection = useStorefrontStore((s) => s.hydrateNewCollection);
-
-  const useInitialSnapshot =
-    initialItems !== undefined && (!hasLoaded || newCollectionSlug !== slug);
-  const items = useInitialSnapshot ? initialItems : storeItems;
-
-  useEffect(() => {
-    if (!slug) return;
-    if (initialItems !== undefined) {
-      if (!hasLoaded || newCollectionSlug !== slug) {
-        hydrateNewCollection(slug, initialItems);
-      }
-      return;
-    }
-
-    const controller = new AbortController();
-    fetchNewCollection(slug, controller.signal);
-    return () => controller.abort();
-  }, [slug, initialItems, hasLoaded, newCollectionSlug, fetchNewCollection, hydrateNewCollection]);
+  const { items, isLoading, hasLoaded, useInitialSnapshot } = useStoreNewCollection(
+    slug,
+    initialItems
+  );
+  const collectionKey = useMemo(
+    () => items.map((item) => item.variantId).join(','),
+    [items]
+  );
 
   const updateScrollState = useCallback(() => {
     const track = trackRef.current;
@@ -64,7 +48,7 @@ export default function StoreNewCollection({ slug, whatsApp, initialItems }: Pro
       window.cancelAnimationFrame(frameId);
       window.removeEventListener('resize', updateScrollState);
     };
-  }, [items.length, updateScrollState]);
+  }, [collectionKey, updateScrollState]);
 
   useGSAP(
     () => {
@@ -101,7 +85,7 @@ export default function StoreNewCollection({ slug, whatsApp, initialItems }: Pro
 
       return () => timeline.kill();
     },
-    { scope: frameRef, dependencies: [items.length] }
+    { scope: frameRef, dependencies: [collectionKey] }
   );
 
   const scrollByDirection = (direction: -1 | 1) => {

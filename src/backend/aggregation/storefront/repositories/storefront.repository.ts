@@ -145,42 +145,60 @@ const storefrontRepository = {
     });
   },
 
-  findCatalogCategories(tenantId: string) {
-    return prisma.category.findMany({
-      where: { tenantId },
-      orderBy: { name: "asc" },
-      select: {
-        categoryId: true,
-        name: true,
-        icon: true,
-      },
+  groupCatalogVariantsByColor(where: Prisma.VariantWhereInput) {
+    return prisma.variant.groupBy({
+      where,
+      by: ["color"],
+      _count: { _all: true },
     });
   },
 
-  findActiveVariantsForFacets(tenantId: string) {
-    return prisma.variant.findMany({
+  groupCatalogVariantsBySize(where: Prisma.VariantWhereInput) {
+    return prisma.variant.groupBy({
+      where,
+      by: ["size"],
+      _count: { _all: true },
+    });
+  },
+
+  groupCatalogVariantsByProduct(where: Prisma.VariantWhereInput) {
+    return prisma.variant.groupBy({
+      where,
+      by: ["productId"],
+      _count: { _all: true },
+    });
+  },
+
+  findCategoryPreviewsForProducts(tenantId: string, productIds: string[]) {
+    if (productIds.length === 0) return Promise.resolve([]);
+
+    return prisma.product.findMany({
       where: {
-        isActive: true,
-        inventories: {
-          some: { stock: { gt: 0 } },
-        },
-        product: {
-          tenantId,
-          isPublic: true,
-        },
+        tenantId,
+        productId: { in: productIds },
       },
-      orderBy: [{ popularity: "desc" }, { createdAt: "desc" }],
       select: {
-        color: true,
-        size: true,
-        images: {
-          orderBy: [{ isPrimary: "desc" }, { imageId: "asc" }],
-          select: { content: true },
-          take: 1,
-        },
-        product: {
+        productId: true,
+        category: {
           select: {
             categoryId: true,
+            name: true,
+            icon: true,
+          },
+        },
+        variants: {
+          where: {
+            isActive: true,
+            inventories: { some: { stock: { gt: 0 } } },
+          },
+          orderBy: [{ popularity: "desc" }, { createdAt: "desc" }],
+          take: 1,
+          select: {
+            images: {
+              orderBy: [{ isPrimary: "desc" }, { imageId: "asc" }],
+              take: 1,
+              select: { content: true },
+            },
           },
         },
       },
@@ -208,7 +226,6 @@ const storefrontRepository = {
         color: true,
         size: true,
         price: true,
-        popularity: true,
         inventories: {
           select: { stock: true },
         },

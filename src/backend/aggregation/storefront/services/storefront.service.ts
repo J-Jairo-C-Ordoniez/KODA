@@ -11,6 +11,7 @@ import type {
   StoreCategoryFacet,
   StoreFacetOption,
   StorefrontProfile,
+  StorefrontProfileInternal,
   StorefrontSocialLinks,
   StoreGender,
   StoreHeroSlideItem,
@@ -64,7 +65,7 @@ const PUBLIC_STOREFRONT_STATUSES = new Set<SubscriptionStatus>([
   "mora",
 ]);
 
-const getCachedProfileBySlug = cache(async (cleanSlug: string): Promise<StorefrontProfile | null> => {
+const getCachedProfileBySlug = cache(async (cleanSlug: string): Promise<StorefrontProfileInternal | null> => {
   const tenant = await storefrontRepository.findProfileBySlug(cleanSlug);
 
   if (!tenant || !PUBLIC_STOREFRONT_STATUSES.has(tenant.status)) {
@@ -128,11 +129,21 @@ const storefrontService = {
   async getStorefrontProfile(slug: string): Promise<StorefrontProfile | null> {
     const cleanSlug = slug.trim();
     if (!cleanSlug) return null;
-    return getCachedProfileBySlug(cleanSlug);
+    const profile = await getCachedProfileBySlug(cleanSlug);
+    if (!profile) return null;
+    return {
+      slug: profile.slug,
+      businessName: profile.businessName,
+      description: profile.description,
+      type: profile.type,
+      whatsApp: profile.whatsApp,
+      logo: profile.logo,
+    };
   },
 
-  async requireActiveStorefront(slug: string): Promise<StorefrontProfile> {
-    const profile = await this.getStorefrontProfile(slug);
+  async requireActiveStorefront(slug: string): Promise<StorefrontProfileInternal> {
+    const cleanSlug = slug.trim();
+    const profile = cleanSlug ? await getCachedProfileBySlug(cleanSlug) : null;
     if (!profile) {
       throw new NotFoundError("La tienda solicitada no existe o no está disponible.");
     }
@@ -173,58 +184,85 @@ const storefrontService = {
     return this.getStorefrontHeroSlides(profile.tenantId);
   },
 
-  async getCatalogFacets(tenantId: string): Promise<StoreCatalogFacets> {
-    const [categories, activeVariants] = await Promise.all([
-      storefrontRepository.findCatalogCategories(tenantId),
-      storefrontRepository.findActiveVariantsForFacets(tenantId),
-    ]);
+  async getCatalogFacets(
+    tenantId: string,
+    filters: Pick<
+      StoreCatalogFilters,
+      "category" | "gender" | "colors" | "sizes" | "recentDays" | "search"
+    > = {}
+  ): Promise<StoreCatalogFacets> {
+    const whereForFacet = (excluded: "category" | "colors" | "sizes") =>
+      buildCatalogWhereClause(tenantId, {
+        category: excluded === "category" ? undefined : filters.category,
+        gender: filters.gender,
+        colors: excluded === "colors" ? [] : filters.colors,
+        sizes: excluded === "sizes" ? [] : filters.sizes,
+        recentDays: filters.recentDays,
+        search: filters.search,
+      });
 
-    const categoryCounts = new Map<string, number>();
-    const categoryImages = new Map<string, string>();
+    const [categoryProducts, colorGroups, sizeGroups] = await Promise.all([
+      storefrontRepository.groupCatalogVariantsByProduct(whereForFacet("category")),
+      storefrontRepository.groupCatalogVariantsByColor(whereForFacet("colors")),
+      storefrontRepository.groupCatalogVariantsBySize(whereForFacet("sizes")),
+    ]);
+    const categoryPreviews = await storefrontRepository.findCategoryPreviewsForProducts(
+      tenantId,
+      categoryProducts.map((entry) => entry.productId)
+    );
+
+    const productCounts = new Map(
+      categoryProducts.map((entry) => [entry.productId, entry._count._all])
+    );
+    const categoryMap = new Map<
+      string,
+      { categoryId: string; name: string; icon: string | null; image: string | null; count: number }
+    >();
     const colorMap = new Map<string, { label: string; count: number }>();
     const sizeMap = new Map<string, { label: string; count: number }>();
 
-    for (const v of activeVariants) {
-      const catId = v.product.categoryId;
-      categoryCounts.set(catId, (categoryCounts.get(catId) ?? 0) + 1);
+    // Each aggregate keeps the active filters but omits its own filter.
+    for (const product of categoryPreviews) {
+      const count = productCounts.get(product.productId) ?? 0;
+      const current = categoryMap.get(product.category.categoryId);
+      categoryMap.set(product.category.categoryId, {
+        categoryId: product.category.categoryId,
+        name: product.category.name,
+        icon: product.category.icon,
+        image: current?.image ?? product.variants[0]?.images[0]?.content ?? null,
+        count: (current?.count ?? 0) + count,
+      });
+    }
 
-      const primaryImage = v.images[0]?.content;
-      if (primaryImage && !categoryImages.has(catId)) {
-        categoryImages.set(catId, primaryImage);
-      }
-
-      const rawColor = v.color.trim();
+    for (const entry of colorGroups) {
+      const rawColor = entry.color.trim();
       if (rawColor) {
         const key = rawColor.toLowerCase();
         const existing = colorMap.get(key);
         if (existing) {
-          existing.count += 1;
+          existing.count += entry._count._all;
         } else {
-          colorMap.set(key, { label: formatLabel(rawColor), count: 1 });
-        }
-      }
-
-      const rawSize = v.size.trim();
-      if (rawSize) {
-        const key = rawSize.toUpperCase();
-        const existing = sizeMap.get(key);
-        if (existing) {
-          existing.count += 1;
-        } else {
-          sizeMap.set(key, { label: key, count: 1 });
+          colorMap.set(key, { label: formatLabel(rawColor), count: entry._count._all });
         }
       }
     }
 
-    const categoryFacets: StoreCategoryFacet[] = categories
-      .map((cat) => ({
-        categoryId: cat.categoryId,
-        name: cat.name,
-        icon: cat.icon,
-        image: categoryImages.get(cat.categoryId) ?? null,
-        count: categoryCounts.get(cat.categoryId) ?? 0,
-      }))
-      .filter((cat) => cat.count > 0);
+    for (const entry of sizeGroups) {
+      const rawSize = entry.size.trim();
+      if (rawSize) {
+        const key = rawSize.toUpperCase();
+        const existing = sizeMap.get(key);
+        if (existing) {
+          existing.count += entry._count._all;
+        } else {
+          sizeMap.set(key, { label: key, count: entry._count._all });
+        }
+      }
+    }
+
+    const categoryFacets: StoreCategoryFacet[] = Array.from(categoryMap.values()).sort((a, b) =>
+      a.name.localeCompare(b.name, "es")
+    );
 
     const colorFacets: StoreFacetOption[] = Array.from(colorMap.entries())
       .map(([value, meta]) => ({
@@ -250,7 +288,7 @@ const storefrontService = {
   },
 
   async getStorefrontCatalogForProfile(
-    profile: StorefrontProfile,
+    profile: StorefrontProfileInternal,
     filters: StoreCatalogFilters = {}
   ): Promise<StoreCatalogResponse> {
     const {
@@ -266,8 +304,8 @@ const storefrontService = {
       limit = 12,
     } = filters;
 
-    const safePage = Math.max(1, page);
-    const safeLimit = Math.min(48, Math.max(1, limit));
+    const safePage = Number.isSafeInteger(page) ? Math.min(1_000, Math.max(1, page)) : 1;
+    const safeLimit = Number.isSafeInteger(limit) ? Math.min(48, Math.max(1, limit)) : 12;
 
     const whereClause = buildCatalogWhereClause(profile.tenantId, {
       category,
@@ -291,7 +329,16 @@ const storefrontService = {
       needsCount
         ? storefrontRepository.countCatalogVariants(whereClause)
         : Promise.resolve(variants.length),
-      includeFacets ? this.getCatalogFacets(profile.tenantId) : Promise.resolve(EMPTY_FACETS),
+      includeFacets
+        ? this.getCatalogFacets(profile.tenantId, {
+            category,
+            gender,
+            colors,
+            sizes,
+            recentDays,
+            search,
+          })
+        : Promise.resolve(EMPTY_FACETS),
     ]);
 
     const items: StoreProductCardItem[] = variants.map((v) => ({
@@ -302,7 +349,6 @@ const storefrontService = {
       color: v.color,
       size: v.size,
       price: Number(v.price),
-      popularity: v.popularity,
       stock: sumStock(v.inventories),
       images: v.images,
       product: {

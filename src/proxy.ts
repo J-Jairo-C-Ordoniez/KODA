@@ -111,6 +111,7 @@ export const config = {
     "/api/:tenantId/catalog/:path*",
     "/api/:tenantId/variants/:path*",
     "/api/:tenantId/summary/:path*",
+    "/api/store/:path*",
     "/api/tenants/:path*",
     "/api/subscriptions/:path*",
     "/api/plans/:path*",

@@ -106,10 +106,17 @@ export default function ProductDetailView({
   const handleWhatsAppOrder = () => {
     if (!tenant.whatsApp) return;
 
+    const details = [
+      selectedVariant.color ? `Color: ${formatAttributeLabel(selectedVariant.color)}` : null,
+      selectedVariant.size?.trim() && selectedVariant.size.trim().toUpperCase() !== 'N/A'
+        ? `Talla: ${selectedVariant.size.trim().toUpperCase()}`
+        : null,
+    ]
+      .filter(Boolean)
+      .join(' · ');
+
     const message = encodeURIComponent(
-      `Hola! Quisiera pedir:\n\n*${parentProduct.name}*\n${
-        selectedVariant.color ? `Color: ${formatAttributeLabel(selectedVariant.color)}` : ''
-      }${selectedVariant.size ? ` · Talla ${selectedVariant.size}` : ''}\nSKU: #${selectedVariant.sku}\nPrecio: ${formatCurrency(selectedVariant.price)}`
+      `Hola! Quisiera pedir:\n\n*${parentProduct.name}*${details ? `\n${details}` : ''}\nSKU: #${selectedVariant.sku}\nPrecio estimado: ${formatCurrency(selectedVariant.price)}\n\nPor favor, confírmame disponibilidad y precio final.`
     );
 
     window.open(`https://wa.me/57${tenant.whatsApp}?text=${message}`, '_blank', 'noopener,noreferrer');

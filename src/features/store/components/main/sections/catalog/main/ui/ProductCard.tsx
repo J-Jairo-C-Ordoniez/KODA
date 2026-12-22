@@ -40,12 +40,13 @@ export default function ProductCard({
   const colorLabel = product.color ? formatAttributeLabel(product.color) : '';
   const rawSize = product.size?.trim() ?? '';
   const sizeLabel = rawSize && rawSize.toUpperCase() !== 'N/A' ? rawSize.toUpperCase() : null;
-  // La query del catálogo en storefront.service.ts ya excluye stock <= 0.
-  const isLowStock = product.stock <= 2;
+  const isAvailable = product.stock > 0;
+  const isLowStock = isAvailable && product.stock <= 2;
 
   const handleAddToBag = (e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
+    if (!isAvailable) return;
 
     addToBag(slug, {
       variantId: product.variantId,
@@ -81,7 +82,7 @@ export default function ProductCard({
 
   return (
     <article
-      style={{ backgroundColor: palette.top, color: palette.text }}
+      style={{ backgroundColor: palette.top }}
       className="group relative flex h-[31rem] flex-col overflow-hidden rounded-3xl p-6 shadow-[0_14px_38px_rgba(9,9,11,0.08)] transition-shadow duration-300 hover:shadow-[0_20px_50px_rgba(9,9,11,0.12)] sm:h-[34rem] sm:p-8 md:h-[36rem] lg:h-[38rem] md:rounded-4xl"
     >
       <div
@@ -180,9 +181,12 @@ export default function ProductCard({
           <button
             type="button"
             onClick={handleAddToBag}
-            aria-label={`Añadir ${displayName} a la bolsa`}
-            title="Añadir a la bolsa"
-            className="inline-flex size-10 items-center justify-center rounded-full bg-background/95 text-primary shadow-[0_8px_24px_rgba(9,9,11,0.12)] backdrop-blur-xs transition-colors duration-200 hover:bg-primary hover:text-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent cursor-pointer"
+            disabled={!isAvailable}
+            aria-label={
+              isAvailable ? `Añadir ${displayName} a la bolsa` : `${displayName} está agotada`
+            }
+            title={isAvailable ? 'Añadir a la bolsa' : 'Prenda agotada'}
+            className="inline-flex size-10 items-center justify-center rounded-full bg-background/95 text-primary shadow-[0_8px_24px_rgba(9,9,11,0.12)] backdrop-blur-xs transition-colors duration-200 hover:bg-primary hover:text-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:cursor-not-allowed disabled:opacity-45 cursor-pointer"
           >
             <ShoppingBagIcon size={20} weight="regular" aria-hidden="true" />
           </button>

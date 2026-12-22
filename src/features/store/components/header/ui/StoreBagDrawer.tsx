@@ -35,6 +35,8 @@ export default function StoreBagDrawer({ slug, businessName, whatsApp }: Props) 
   const [shouldRender, setShouldRender] = useState(isOpen);
   const backdropRef = useRef<HTMLDivElement>(null);
   const panelRef = useRef<HTMLElement>(null);
+  const closeButtonRef = useRef<HTMLButtonElement>(null);
+  const previouslyFocusedElementRef = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
     if (isOpen) {
@@ -92,6 +94,46 @@ export default function StoreBagDrawer({ slug, businessName, whatsApp }: Props) 
     };
   }, [isOpen, shouldRender]);
 
+  useEffect(() => {
+    if (!isOpen) {
+      previouslyFocusedElementRef.current?.focus();
+      previouslyFocusedElementRef.current = null;
+      return;
+    }
+
+    const panel = panelRef.current;
+    if (!panel) return;
+
+    previouslyFocusedElementRef.current = document.activeElement as HTMLElement | null;
+    const frameId = window.requestAnimationFrame(() => closeButtonRef.current?.focus());
+    const focusableSelector =
+      'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
+    const trapFocus = (event: KeyboardEvent) => {
+      if (event.key !== 'Tab') return;
+      const focusableElements = Array.from(
+        panel.querySelectorAll<HTMLElement>(focusableSelector)
+      );
+      if (focusableElements.length === 0) return;
+
+      const first = focusableElements[0];
+      const last = focusableElements[focusableElements.length - 1];
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    };
+
+    document.addEventListener('keydown', trapFocus);
+    return () => {
+      window.cancelAnimationFrame(frameId);
+      document.removeEventListener('keydown', trapFocus);
+    };
+  }, [isOpen, shouldRender]);
+
   if (!shouldRender) return null;
 
   const subtotal = bag.reduce((sum, item) => sum + item.price * item.quantity, 0);
@@ -100,13 +142,21 @@ export default function StoreBagDrawer({ slug, businessName, whatsApp }: Props) 
   const handleWhatsAppCheckout = () => {
     if (!whatsApp || bag.length === 0) return;
 
-    const lines = bag.map(
-      (item, index) =>
-        `${index + 1}. *${item.name}* (${item.color} · Talla ${item.size}) x${item.quantity} — ${formatCurrency(item.price * item.quantity)}`
-    );
+    const lines = bag.map((item, index) => {
+      const details = [
+        item.color?.trim() ? `Color ${item.color.trim()}` : null,
+        item.size?.trim() && item.size.trim().toUpperCase() !== 'N/A'
+          ? `Talla ${item.size.trim().toUpperCase()}`
+          : null,
+      ]
+        .filter(Boolean)
+        .join(' · ');
+
+      return `${index + 1}. *${item.name}*${details ? ` (${details})` : ''} x${item.quantity} — ${formatCurrency(item.price * item.quantity)}`;
+    });
 
     const message = encodeURIComponent(
-      `Hola ${businessName}, quiero confirmar esta selección:\n\n${lines.join('\n')}\n\nTotal estimado: *${formatCurrency(subtotal)}*`
+      `Hola ${businessName}, quiero confirmar esta selección:\n\n${lines.join('\n')}\n\nTotal estimado: *${formatCurrency(subtotal)}*\n\nPor favor, confírmanos disponibilidad y precio final antes de realizar el pedido.`
     );
 
     window.open(`https://wa.me/57${whatsApp}?text=${message}`, '_blank', 'noopener,noreferrer');
@@ -140,6 +190,7 @@ export default function StoreBagDrawer({ slug, businessName, whatsApp }: Props) 
             </p>
           </div>
           <button
+            ref={closeButtonRef}
             type="button"
             onClick={() => setBagOpen(false)}
             aria-label="Cerrar bolsa"
@@ -177,6 +228,8 @@ export default function StoreBagDrawer({ slug, businessName, whatsApp }: Props) 
               {bag.map((item) => {
                 const rawSize = item.size?.trim() ?? '';
                 const hasSize = Boolean(rawSize) && rawSize.toUpperCase() !== 'N/A';
+                const isOutOfStock = item.stock <= 0;
+                const cannotIncrease = isOutOfStock || item.quantity >= item.stock;
 
                 return (
                   <li
@@ -217,6 +270,9 @@ export default function StoreBagDrawer({ slug, businessName, whatsApp }: Props) 
                             {item.color}
                             {hasSize ? ` · Talla ${rawSize.toUpperCase()}` : ''}
                           </p>
+                          {isOutOfStock && (
+                            <p className="text-xs font-medium text-red-700">Prenda agotada</p>
+                          )}
                         </div>
                         <button
                           type="button"
@@ -245,7 +301,8 @@ export default function StoreBagDrawer({ slug, businessName, whatsApp }: Props) 
                             type="button"
                             onClick={() => updateBagQuantity(slug, item.variantId, item.quantity + 1)}
                             aria-label="Aumentar cantidad"
-                            className="grid size-8 place-items-center rounded-full text-primary/70 transition-colors hover:bg-primary/10 hover:text-primary cursor-pointer"
+                            disabled={cannotIncrease}
+                            className="grid size-8 place-items-center rounded-full text-primary/70 transition-colors hover:bg-primary/10 hover:text-primary disabled:cursor-not-allowed disabled:opacity-35 cursor-pointer"
                           >
                             <PlusIcon size={13} weight="regular" />
                           </button>
@@ -271,6 +328,9 @@ export default function StoreBagDrawer({ slug, businessName, whatsApp }: Props) 
                 {formatCurrency(subtotal)}
               </span>
             </div>
+            <p className="text-sm leading-relaxed text-foreground/60">
+              El precio y la disponibilidad se confirman con la tienda antes de finalizar el pedido.
+            </p>
 
             <div className="space-y-2.5">
               {whatsApp ? (

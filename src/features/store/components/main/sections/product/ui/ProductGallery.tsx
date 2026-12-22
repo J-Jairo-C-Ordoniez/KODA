@@ -21,12 +21,13 @@ export default function ProductGallery({
   productName,
 }: Props) {
   const [isPaused, setIsPaused] = useState(false);
+  const [isPointerOver, setIsPointerOver] = useState(false);
   const safeIndex = images.length > 0 ? Math.min(activeImageIndex, images.length - 1) : 0;
   const hasMultiple = images.length > 1;
 
   // Auto-rotación opcional igual que en la galería de la ruta Home (solo cuando hay > 1 imagen)
   useEffect(() => {
-    if (!hasMultiple || isPaused) return;
+    if (!hasMultiple || isPaused || isPointerOver) return;
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 
     const timer = window.setTimeout(() => {
@@ -34,7 +35,7 @@ export default function ProductGallery({
     }, AUTO_SLIDE_DURATION_MS);
 
     return () => window.clearTimeout(timer);
-  }, [hasMultiple, isPaused, safeIndex, images.length, onSelectImage]);
+  }, [hasMultiple, isPaused, isPointerOver, safeIndex, images.length, onSelectImage]);
 
   const handlePrev = () => {
     if (!hasMultiple) return;
@@ -55,8 +56,8 @@ export default function ProductGallery({
     >
       <div
         className="relative h-[60svh] min-h-[24rem] max-h-[44rem] w-full overflow-hidden rounded-3xl bg-[#f5f5f7] sm:h-[66svh] md:rounded-4xl lg:h-[72svh]"
-        onMouseEnter={() => setIsPaused(true)}
-        onMouseLeave={() => setIsPaused(false)}
+        onMouseEnter={() => setIsPointerOver(true)}
+        onMouseLeave={() => setIsPointerOver(false)}
       >
         {images.length > 0 ? (
           images.map((img, idx) => {
@@ -116,6 +117,16 @@ export default function ProductGallery({
               className="absolute right-4 top-1/2 z-10 inline-flex size-10 -translate-y-1/2 items-center justify-center rounded-full bg-primary/8 text-primary/75 backdrop-blur-xs transition-colors hover:bg-primary/14 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent sm:right-6 cursor-pointer"
             >
               <CaretRightIcon size={18} weight="bold" aria-hidden="true" />
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setIsPaused((paused) => !paused)}
+              aria-label={isPaused ? 'Reanudar rotación automática' : 'Pausar rotación automática'}
+              aria-pressed={isPaused}
+              className="absolute bottom-4 left-1/2 z-10 -translate-x-1/2 rounded-full bg-background/90 px-3 py-1.5 text-xs font-medium text-primary shadow-sm backdrop-blur-xs transition-colors hover:bg-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent cursor-pointer"
+            >
+              {isPaused ? 'Reanudar' : 'Pausar'}
             </button>
           </>
         )}

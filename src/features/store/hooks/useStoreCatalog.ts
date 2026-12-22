@@ -1,17 +1,15 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useRef } from 'react';
-import { usePathname, useSearchParams } from 'next/navigation';
-import type { StoreCatalogResponse } from '@/features/store/api/store.api';
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
+import { storeApi, type StoreCatalogResponse } from '@/features/store/api/store.api';
 import {
   buildUrlParamsFromFilters,
-  parseFiltersFromSearchParams,
-} from '@/features/store/utils/storeFilters';
-import {
   countActiveStoreFilters,
+  parseFiltersFromSearchParams,
   type NormalizedStoreFilters,
-  useStorefrontStore,
-} from '@/store/useStorefrontStore';
+} from '@/features/store/utils/storeFilters';
+import { useStorefrontStore } from '@/store/useStorefrontStore';
 
 export { buildUrlParamsFromFilters, parseFiltersFromSearchParams };
 
@@ -22,6 +20,7 @@ export function useStoreCatalog(
 ) {
   const searchParams = useSearchParams();
   const pathname = usePathname();
+  const router = useRouter();
 
   const activeSlug = useStorefrontStore((s) => s.activeSlug);
   const items = useStorefrontStore((s) => s.items);
@@ -33,8 +32,10 @@ export function useStoreCatalog(
   const hasLoaded = useStorefrontStore((s) => s.hasLoadedCatalog);
   const error = useStorefrontStore((s) => s.catalogError);
   const lastHydratedCatalog = useStorefrontStore((s) => s.lastHydratedCatalog);
-  const fetchCatalog = useStorefrontStore((s) => s.fetchCatalog);
   const hydrateCatalog = useStorefrontStore((s) => s.hydrateCatalog);
+  const beginCatalogRequest = useStorefrontStore((s) => s.beginCatalogRequest);
+  const resolveCatalogRequest = useStorefrontStore((s) => s.resolveCatalogRequest);
+  const rejectCatalogRequest = useStorefrontStore((s) => s.rejectCatalogRequest);
 
   const lastFetchedKeyRef = useRef<string | null>(null);
   const searchParamsKey = searchParams.toString();
@@ -42,6 +43,30 @@ export function useStoreCatalog(
   const urlFilters = useMemo(
     () => parseFiltersFromSearchParams(new URLSearchParams(searchParamsKey)),
     [searchParamsKey]
+  );
+
+  const requestCatalog = useCallback(
+    async (filters: NormalizedStoreFilters, signal?: AbortSignal) => {
+      const requestId = beginCatalogRequest(slug);
+      try {
+        const catalog = await storeApi.getCatalog(
+          slug,
+          { ...filters, includeFacets: true },
+          signal
+        );
+        if (!signal?.aborted) resolveCatalogRequest(requestId, catalog);
+      } catch (error) {
+        if (error instanceof DOMException && error.name === 'AbortError') {
+          rejectCatalogRequest(requestId, null);
+          return;
+        }
+        rejectCatalogRequest(
+          requestId,
+          error instanceof Error ? error.message : 'No pudimos cargar el catálogo en este momento.'
+        );
+      }
+    },
+    [slug, beginCatalogRequest, resolveCatalogRequest, rejectCatalogRequest]
   );
 
   useEffect(() => {
@@ -69,7 +94,7 @@ export function useStoreCatalog(
     const controller = new AbortController();
     let completed = false;
 
-    fetchCatalog(slug, urlFilters, controller.signal).then(() => {
+    requestCatalog(urlFilters, controller.signal).then(() => {
       if (!controller.signal.aborted) {
         completed = true;
       }
@@ -88,8 +113,8 @@ export function useStoreCatalog(
     initialCatalog,
     initialSearchParamsKey,
     lastHydratedCatalog,
-    fetchCatalog,
     hydrateCatalog,
+    requestCatalog,
   ]);
 
   const applyFilters = useCallback(
@@ -102,9 +127,9 @@ export function useStoreCatalog(
       const params = buildUrlParamsFromFilters(next);
       const qs = params.toString();
       const nextUrl = qs ? `${pathname}?${qs}` : pathname;
-      window.history.pushState(null, '', nextUrl);
+      router.push(nextUrl);
     },
-    [urlFilters, pathname]
+    [urlFilters, pathname, router]
   );
 
   const toggleColor = useCallback(
@@ -132,8 +157,8 @@ export function useStoreCatalog(
   );
 
   const clearFilters = useCallback(() => {
-    window.history.pushState(null, '', pathname);
-  }, [pathname]);
+    router.push(pathname);
+  }, [pathname, router]);
 
   const activeFilterCount = useMemo(() => countActiveStoreFilters(urlFilters), [urlFilters]);
   const useInitialSnapshot =
@@ -157,6 +182,6 @@ export function useStoreCatalog(
     toggleColor,
     toggleSize,
     clearFilters,
-    refetch: () => fetchCatalog(slug, urlFilters),
+    refetch: () => requestCatalog(urlFilters),
   };
 }

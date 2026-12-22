@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { CaretDownIcon } from '@phosphor-icons/react';
 import type { StoreCatalogFacets } from '@/features/store/api/store.api';
 import { formatAttributeLabel, resolveColorHex } from '@/features/store/utils/colorSwatch';
-import type { NormalizedStoreFilters } from '@/store/useStorefrontStore';
+import type { NormalizedStoreFilters } from '@/features/store/utils/storeFilters';
 import CategoryFilterBar from '../ui/CategoryFilterBar';
 import FilterCurtainPanel, {
   type FilterPanelKey,

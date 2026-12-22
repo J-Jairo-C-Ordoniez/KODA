@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useReducer } from 'react';
 import {
   storeApi,
   type StoreVariantDetail,
@@ -31,57 +31,87 @@ export function useProductDetail(
   initialData?: StoreVariantDetail | null
 ) {
   const hasServerData = initialData !== undefined;
-  const [data, setData] = useState<StoreVariantDetail | null>(initialData ?? null);
-  const [selectedVariant, setSelectedVariant] = useState<StoreVariantSibling | null>(() =>
-    resolveInitialVariant(initialData)
-  );
-  const [isLoading, setIsLoading] = useState(!hasServerData);
-  const [error, setError] = useState<string | null>(
-    hasServerData && !initialData ? 'Prenda no disponible' : null
+  const [state, dispatch] = useReducer(
+    (
+      current: {
+        data: StoreVariantDetail | null;
+        selectedVariant: StoreVariantSibling | null;
+        isLoading: boolean;
+        error: string | null;
+      },
+      action:
+        | { type: 'RESOLVE_SERVER'; data: StoreVariantDetail | null }
+        | { type: 'LOAD_START' }
+        | { type: 'LOAD_SUCCESS'; data: StoreVariantDetail }
+        | { type: 'LOAD_ERROR'; error: string }
+        | { type: 'SELECT_VARIANT'; variant: StoreVariantSibling | null }
+        | { type: 'NO_PRODUCT' }
+    ) => {
+      switch (action.type) {
+        case 'RESOLVE_SERVER':
+          return {
+            data: action.data,
+            selectedVariant: resolveInitialVariant(action.data),
+            isLoading: false,
+            error: action.data ? null : 'Prenda no disponible',
+          };
+        case 'LOAD_START':
+          return { ...current, isLoading: true, error: null };
+        case 'LOAD_SUCCESS':
+          return {
+            data: action.data,
+            selectedVariant: resolveInitialVariant(action.data),
+            isLoading: false,
+            error: null,
+          };
+        case 'LOAD_ERROR':
+          return { data: null, selectedVariant: null, isLoading: false, error: action.error };
+        case 'SELECT_VARIANT':
+          return { ...current, selectedVariant: action.variant };
+        case 'NO_PRODUCT':
+          return { ...current, isLoading: false };
+        default:
+          return current;
+      }
+    },
+    {
+      data: initialData ?? null,
+      selectedVariant: resolveInitialVariant(initialData),
+      isLoading: !hasServerData,
+      error: hasServerData && !initialData ? 'Prenda no disponible' : null,
+    }
   );
 
   useEffect(() => {
     if (initialData !== undefined) {
-      setData(initialData);
-      setSelectedVariant(resolveInitialVariant(initialData));
-      setError(initialData ? null : 'Prenda no disponible');
-      setIsLoading(false);
+      dispatch({ type: 'RESOLVE_SERVER', data: initialData });
       return;
     }
 
     if (!slug || !variantId) {
-      setIsLoading(false);
+      dispatch({ type: 'NO_PRODUCT' });
       return;
     }
 
     const controller = new AbortController();
-    setIsLoading(true);
-    setError(null);
+    dispatch({ type: 'LOAD_START' });
 
     storeApi
       .getVariantDetail(slug, variantId, controller.signal)
       .then((res) => {
-        setData(res);
-        setSelectedVariant(resolveInitialVariant(res));
+        if (!controller.signal.aborted) dispatch({ type: 'LOAD_SUCCESS', data: res });
       })
       .catch((err) => {
         if (err instanceof DOMException && err.name === 'AbortError') return;
-        setError(err instanceof Error ? err.message : 'Prenda no encontrada');
-        setData(null);
-        setSelectedVariant(null);
-      })
-      .finally(() => {
-        if (!controller.signal.aborted) setIsLoading(false);
+        dispatch({ type: 'LOAD_ERROR', error: err instanceof Error ? err.message : 'Prenda no encontrada' });
       });
 
     return () => controller.abort();
   }, [slug, variantId, initialData]);
 
   return {
-    data,
-    selectedVariant,
-    setSelectedVariant,
-    isLoading,
-    error,
+    ...state,
+    setSelectedVariant: (variant: StoreVariantSibling | null) =>
+      dispatch({ type: 'SELECT_VARIANT', variant }),
   };
 }

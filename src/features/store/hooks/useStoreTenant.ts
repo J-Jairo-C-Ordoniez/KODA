@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useReducer } from 'react';
 import { storeApi, type StorefrontProfile } from '@/features/store/api/store.api';
 import { useStorefrontStore } from '@/store/useStorefrontStore';
 
@@ -11,45 +11,64 @@ export function useStoreTenant(slug: string, initialTenant: StorefrontProfile | 
   const cachedTenant =
     initialTenant ?? (storeTenant && storeTenant.slug === slug ? storeTenant : null);
 
-  const [tenant, setTenant] = useState<StorefrontProfile | null>(cachedTenant);
-  const [isLoading, setIsLoading] = useState(!cachedTenant && Boolean(slug));
-  const [error, setError] = useState<string | null>(null);
+  const [state, dispatch] = useReducer(
+    (
+      current: { tenant: StorefrontProfile | null; isLoading: boolean; error: string | null },
+      action:
+        | { type: 'RESOLVE_CACHE'; tenant: StorefrontProfile }
+        | { type: 'LOAD_START' }
+        | { type: 'LOAD_SUCCESS'; tenant: StorefrontProfile }
+        | { type: 'LOAD_ERROR'; error: string }
+        | { type: 'NO_SLUG' }
+    ) => {
+      switch (action.type) {
+        case 'RESOLVE_CACHE':
+        case 'LOAD_SUCCESS':
+          return { tenant: action.tenant, isLoading: false, error: null };
+        case 'LOAD_START':
+          return { ...current, isLoading: true, error: null };
+        case 'LOAD_ERROR':
+          return { tenant: null, isLoading: false, error: action.error };
+        case 'NO_SLUG':
+          return { ...current, isLoading: false };
+        default:
+          return current;
+      }
+    },
+    { tenant: cachedTenant, isLoading: !cachedTenant && Boolean(slug), error: null }
+  );
 
   useEffect(() => {
     if (cachedTenant) {
-      setTenant(cachedTenant);
+      dispatch({ type: 'RESOLVE_CACHE', tenant: cachedTenant });
       if (storeTenant?.slug !== cachedTenant.slug) {
         hydrateTenant(cachedTenant);
       }
-      setIsLoading(false);
       return;
     }
 
     if (!slug) {
-      setIsLoading(false);
+      dispatch({ type: 'NO_SLUG' });
       return;
     }
 
     const controller = new AbortController();
-    setIsLoading(true);
-    setError(null);
+    dispatch({ type: 'LOAD_START' });
 
     storeApi
       .getProfile(slug, controller.signal)
       .then((profile) => {
-        setTenant(profile);
+        if (controller.signal.aborted) return;
+        dispatch({ type: 'LOAD_SUCCESS', tenant: profile });
         hydrateTenant(profile);
       })
       .catch((err) => {
         if (err instanceof DOMException && err.name === 'AbortError') return;
-        setError(err instanceof Error ? err.message : 'La tienda no existe');
-      })
-      .finally(() => {
-        if (!controller.signal.aborted) setIsLoading(false);
+        dispatch({ type: 'LOAD_ERROR', error: err instanceof Error ? err.message : 'La tienda no existe' });
       });
 
     return () => controller.abort();
   }, [slug, cachedTenant, storeTenant?.slug, hydrateTenant]);
 
-  return { tenant, isLoading, error };
+  return state;
 }

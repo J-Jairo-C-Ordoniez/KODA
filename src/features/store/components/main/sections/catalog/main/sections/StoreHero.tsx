@@ -22,10 +22,11 @@ export default function StoreHero({ businessName, slides }: Props) {
   const hasMultiple = items.length > 1;
   const [activeIndex, setActiveIndex] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
+  const [isPointerOver, setIsPointerOver] = useState(false);
   const safeActiveIndex = items.length > 0 && activeIndex < items.length ? activeIndex : 0;
 
   useEffect(() => {
-    if (!hasMultiple || isPaused) return;
+    if (!hasMultiple || isPaused || isPointerOver) return;
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 
     const timer = window.setTimeout(() => {
@@ -33,7 +34,7 @@ export default function StoreHero({ businessName, slides }: Props) {
     }, STORE_HERO_DURATION);
 
     return () => window.clearTimeout(timer);
-  }, [hasMultiple, safeActiveIndex, isPaused, items.length]);
+  }, [hasMultiple, safeActiveIndex, isPaused, isPointerOver, items.length]);
 
   useGSAP(
     () => {
@@ -65,8 +66,8 @@ export default function StoreHero({ businessName, slides }: Props) {
       aria-roledescription="carousel"
       aria-label={`Presentación de ${businessName}`}
       className="relative h-[calc(100svh-52px)] min-h-[34rem] w-full overflow-hidden bg-background"
-      onMouseEnter={() => setIsPaused(true)}
-      onMouseLeave={() => setIsPaused(false)}
+      onMouseEnter={() => setIsPointerOver(true)}
+      onMouseLeave={() => setIsPointerOver(false)}
     >
       {items.map((item, index) => {
         const isActive = index === safeActiveIndex;
@@ -131,6 +132,15 @@ export default function StoreHero({ businessName, slides }: Props) {
           className="pointer-events-auto absolute inset-x-0 bottom-6 z-20 flex justify-center px-4 sm:bottom-8"
         >
           <div className="flex items-center gap-2 rounded-full bg-primary/7 px-4 py-1.5">
+            <button
+              type="button"
+              onClick={() => setIsPaused((paused) => !paused)}
+              aria-label={isPaused ? 'Reanudar presentación automática' : 'Pausar presentación automática'}
+              aria-pressed={isPaused}
+              className="rounded-full px-2 py-1 text-xs font-medium text-primary transition-colors hover:bg-primary/8 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent cursor-pointer"
+            >
+              {isPaused ? 'Reanudar' : 'Pausar'}
+            </button>
             {items.map((item, index) => (
               <button
                 key={item.id}

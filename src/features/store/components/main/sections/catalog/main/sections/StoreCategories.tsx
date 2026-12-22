@@ -91,7 +91,7 @@ export default function StoreCategories({ slug, categories, isLoading }: Props) 
     <section
       ref={frameRef}
       aria-label="Categorías de la tienda"
-      className="flex min-h-svh w-full flex-col justify-center py-16 sm:py-24"
+      className="flex min-h-[min(100svh,44rem)] w-full flex-col justify-center py-16 sm:min-h-[min(100svh,52rem)] sm:py-24"
     >
       {isLoading && categories.length === 0 ? (
         <ul

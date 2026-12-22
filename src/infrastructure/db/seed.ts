@@ -21,7 +21,6 @@ async function main() {
   const adapter = new PrismaPg(pool);
   const prisma = new PrismaClient({ adapter });
 
-  // 1. Create SaaS Plans
   console.log('Creating plans...');
   const planEmprendedor = await prisma.plan.upsert({
     where: { planId: 'plan_emprendedor' },

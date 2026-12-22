@@ -38,31 +38,38 @@ export default function ProductVariantSelector({
   const selectedColorKey = selectedVariant.color?.trim().toLowerCase() ?? '';
   const selectedSizeKey = selectedVariant.size?.trim().toUpperCase() ?? '';
 
+  const pickPreferredVariant = (
+    exactMatches: StoreVariantSibling[],
+    fallbackMatches: StoreVariantSibling[]
+  ) =>
+    exactMatches.find((variant) => variant.stock > 0) ??
+    fallbackMatches.find((variant) => variant.stock > 0) ??
+    exactMatches[0] ??
+    fallbackMatches[0];
+
   const handleSelectColor = (colorKey: string) => {
-    const exactMatch = variants.find(
+    const exactMatches = variants.filter(
       (v) =>
         v.color.trim().toLowerCase() === colorKey &&
         v.size.trim().toUpperCase() === selectedSizeKey
     );
-    const fallbackMatch = variants.find(
-      (v) => v.color.trim().toLowerCase() === colorKey
-    );
-    if (exactMatch || fallbackMatch) {
-      onSelectVariant((exactMatch || fallbackMatch)!);
+    const fallbackMatches = variants.filter((v) => v.color.trim().toLowerCase() === colorKey);
+    const nextVariant = pickPreferredVariant(exactMatches, fallbackMatches);
+    if (nextVariant) {
+      onSelectVariant(nextVariant);
     }
   };
 
   const handleSelectSize = (sizeKey: string) => {
-    const exactMatch = variants.find(
+    const exactMatches = variants.filter(
       (v) =>
         v.size.trim().toUpperCase() === sizeKey &&
         v.color.trim().toLowerCase() === selectedColorKey
     );
-    const fallbackMatch = variants.find(
-      (v) => v.size.trim().toUpperCase() === sizeKey
-    );
-    if (exactMatch || fallbackMatch) {
-      onSelectVariant((exactMatch || fallbackMatch)!);
+    const fallbackMatches = variants.filter((v) => v.size.trim().toUpperCase() === sizeKey);
+    const nextVariant = pickPreferredVariant(exactMatches, fallbackMatches);
+    if (nextVariant) {
+      onSelectVariant(nextVariant);
     }
   };
 
@@ -81,13 +88,15 @@ export default function ProductVariantSelector({
           <div className="space-y-3">
             {uniqueSizes.map(([sizeKey, rawSize]) => {
               const isSelected = sizeKey === selectedSizeKey;
-              const matchingVariant =
-                variants.find(
-                  (v) =>
-                    v.size.trim().toUpperCase() === sizeKey &&
-                    v.color.trim().toLowerCase() === selectedColorKey
-                ) ??
-                variants.find((v) => v.size.trim().toUpperCase() === sizeKey);
+              const exactMatches = variants.filter(
+                (v) =>
+                  v.size.trim().toUpperCase() === sizeKey &&
+                  v.color.trim().toLowerCase() === selectedColorKey
+              );
+              const fallbackMatches = variants.filter(
+                (v) => v.size.trim().toUpperCase() === sizeKey
+              );
+              const matchingVariant = pickPreferredVariant(exactMatches, fallbackMatches);
 
               const variantStock = matchingVariant?.stock ?? 0;
               const hasStock = variantStock > 0;
@@ -169,6 +178,9 @@ export default function ProductVariantSelector({
             <span className="font-normal text-foreground/75">
               {formatAttributeLabel(selectedVariant.color)}
             </span>
+            <span className={selectedVariant.stock > 0 ? 'text-emerald-700' : 'text-red-700'}>
+              {' '}· {selectedVariant.stock > 0 ? 'Disponible' : 'Agotado'}
+            </span>
           </p>
 
           <div className="flex flex-wrap items-center gap-3">
@@ -176,6 +188,9 @@ export default function ProductVariantSelector({
               const isSelected = colorKey === selectedColorKey;
               const swatch = resolveColorHex(rawColor) ?? '#D3D3CF';
               const label = formatAttributeLabel(rawColor);
+              const isAvailable = variants.some(
+                (variant) => variant.color.trim().toLowerCase() === colorKey && variant.stock > 0
+              );
 
               return (
                 <button
@@ -183,12 +198,14 @@ export default function ProductVariantSelector({
                   type="button"
                   onClick={() => handleSelectColor(colorKey)}
                   aria-pressed={isSelected}
-                  aria-label={`Color ${label}`}
-                  title={label}
+                  aria-label={`Color ${label}${isAvailable ? '' : ', agotado'}`}
+                  title={`${label}${isAvailable ? '' : ' · Agotado'}`}
                   className={`inline-flex size-9 items-center justify-center rounded-full border border-primary/15 transition-all cursor-pointer ${
                     isSelected
                       ? 'ring-2 ring-primary ring-offset-2 ring-offset-background'
-                      : 'hover:ring-2 hover:ring-primary/25 hover:ring-offset-2 hover:ring-offset-background'
+                      : isAvailable
+                        ? 'hover:ring-2 hover:ring-primary/25 hover:ring-offset-2 hover:ring-offset-background'
+                        : 'opacity-45 grayscale'
                   }`}
                   style={{ backgroundColor: swatch }}
                 />

@@ -65,7 +65,7 @@ export function resolveColorHex(colorName: string): string | null {
     if (normalized.includes(key)) return hex;
   }
 
-  return null;
+  return COLOR_HEX_MAP['khakis'];
 }
 
 export function formatAttributeLabel(value: string): string {

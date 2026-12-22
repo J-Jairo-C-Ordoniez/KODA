@@ -10,6 +10,10 @@ import StoreBagDrawer from '@/features/store/components/Header/ui/StoreBagDrawer
 import Link from 'next/link';
 import StoreMobileMenu from '@/features/store/components/Header/ui/StoreMobileMenu';
 import StoreSearchCurtain from '@/features/store/components/Header/ui/StoreSearchCurtain';
+import {
+  hasStoreNavigationContext,
+  parseFiltersFromSearchParams,
+} from '@/features/store/utils/storeFilters';
 
 interface Props {
   tenant: StorefrontProfile;
@@ -27,9 +31,6 @@ export default function Header({ tenant }: Props) {
   const { slug, businessName, whatsApp } = tenant;
 
   const hydrateTenant = useStorefrontStore((s) => s.hydrateTenant);
-  const fetchCatalog = useStorefrontStore((s) => s.fetchCatalog);
-  const hasLoadedCatalog = useStorefrontStore((s) => s.hasLoadedCatalog);
-  const isCatalogLoading = useStorefrontStore((s) => s.isCatalogLoading);
   const isSearchOpen = useStorefrontStore((s) => s.isSearchOpen);
   const isBagOpen = useStorefrontStore((s) => s.isBagOpen);
   const setSearchOpen = useStorefrontStore((s) => s.setSearchOpen);
@@ -74,19 +75,10 @@ export default function Header({ tenant }: Props) {
 
   const bagCount = (bagItems ?? []).reduce((sum, item) => sum + item.quantity, 0);
   const isCatalogRoute = pathname === `/${slug}`;
-  const activeGender = isCatalogRoute ? (searchParams.get('gender') ?? '').toLowerCase() : '';
-  const activeCategory = isCatalogRoute ? (searchParams.get('category') ?? '').toLowerCase() : '';
-  const activeSearch = isCatalogRoute ? (searchParams.get('search') ?? '').trim() : '';
-  const hasNavigationContext = Boolean(activeGender || activeCategory || activeSearch);
-
-  useEffect(() => {
-    if (isCatalogRoute || hasLoadedCatalog || isCatalogLoading) return;
-    if (!isSearchOpen) return;
-
-    const controller = new AbortController();
-    fetchCatalog(slug, { limit: 12 }, controller.signal);
-    return () => controller.abort();
-  }, [slug, isCatalogRoute, hasLoadedCatalog, isCatalogLoading, isSearchOpen, fetchCatalog]);
+  const activeFilters = parseFiltersFromSearchParams(new URLSearchParams(searchParams.toString()));
+  const activeGender = isCatalogRoute ? activeFilters.gender : '';
+  const activeCategory = isCatalogRoute ? activeFilters.category : '';
+  const hasNavigationContext = isCatalogRoute && hasStoreNavigationContext(activeFilters);
 
   useEffect(() => {
     if (!isCatalogRoute || hasNavigationContext) {

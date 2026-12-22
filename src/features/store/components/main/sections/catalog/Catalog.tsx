@@ -9,6 +9,7 @@ import type {
 import { useStoreCatalog } from '@/features/store/hooks/useStoreCatalog';
 import { useStoreHeroSlides } from '@/features/store/hooks/useStoreHeroSlides';
 import { formatAttributeLabel } from '@/features/store/utils/colorSwatch';
+import { hasStoreNavigationContext } from '@/features/store/utils/storeFilters';
 import FilterBar from '@/features/store/components/Main/sections/catalog/main/sections/FilterBar';
 import ProductGrid from '@/features/store/components/Main/sections/catalog/main/sections/ProductGrid';
 import ProductGridSkeleton from '@/features/store/components/Main/sections/catalog/main/ui/ProductGridSkeleton';
@@ -30,16 +31,10 @@ const GENDER_HEADING: Record<string, string> = {
   hombre: 'Colección Hombre',
 };
 
-export default function Catalog({
-  tenant,
-  slug,
-  initialCatalog,
-  initialNewCollection,
-  initialHeroSlides,
-  initialSearchParamsKey = '',
-}: Props) {
+export default function Catalog({tenant, slug, initialCatalog, initialNewCollection,initialHeroSlides,initialSearchParamsKey = '',}: Props) {
   const {
     products,
+    total,
     page,
     totalPages,
     facets,
@@ -54,7 +49,7 @@ export default function Catalog({
     refetch,
   } = useStoreCatalog(slug, initialCatalog, initialSearchParamsKey);
 
-  const hasNavigationContext = Boolean(filters.search || filters.category || filters.gender);
+  const hasNavigationContext = hasStoreNavigationContext(filters);
   const { slides: fetchedHeroSlides } = useStoreHeroSlides(
     slug,
     !hasNavigationContext && initialHeroSlides === undefined
@@ -76,6 +71,11 @@ export default function Catalog({
           <h1 className="text-3xl font-bold leading-tight tracking-tight text-primary sm:text-4xl">
             {contextHeading}
           </h1>
+          {filters.search && (
+            <p className="mt-2 text-sm text-foreground/65 sm:text-base">
+              {total} {total === 1 ? 'resultado' : 'resultados'}
+            </p>
+          )}
         </header>
       ) : (
         <>
@@ -99,7 +99,7 @@ export default function Catalog({
       <section
         id="store-catalog"
         aria-label="Catálogo de productos"
-        className={hasNavigationContext ? '' : 'scroll-mt-[52px] pt-10 sm:pt-14'}
+        className={hasNavigationContext ? '' : 'scroll-mt-13 pt-10 sm:pt-14'}
       >
         <div id="store-catalog-trigger" aria-hidden="true" className="h-px w-full" />
 

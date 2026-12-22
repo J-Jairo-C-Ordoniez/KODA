@@ -1,7 +1,9 @@
 import { cache } from "react";
-import { type Prisma, Gender } from "@prisma/client";
-import prisma from "@/infrastructure/db/client";
+import type { Prisma, SubscriptionStatus } from "@prisma/client";
 import { NotFoundError } from "@/backend/utils/appError";
+import storefrontRepository, {
+  buildCatalogWhereClause,
+} from "../repositories/storefront.repository";
 import type {
   StoreCatalogFacets,
   StoreCatalogFilters,
@@ -13,7 +15,6 @@ import type {
   StoreGender,
   StoreHeroSlideItem,
   StoreProductCardItem,
-  StoreSortOption,
   StoreVariantDetail,
 } from "../types";
 
@@ -46,20 +47,6 @@ function sumStock(inventories: Array<{ stock: number }>): number {
   return inventories.reduce((acc, inv) => acc + inv.stock, 0);
 }
 
-function buildOrderBy(sort: StoreSortOption = "popular"): Prisma.VariantOrderByWithRelationInput[] {
-  switch (sort) {
-    case "newest":
-      return [{ createdAt: "desc" }];
-    case "price_asc":
-      return [{ price: "asc" }, { popularity: "desc" }];
-    case "price_desc":
-      return [{ price: "desc" }, { popularity: "desc" }];
-    case "popular":
-    default:
-      return [{ popularity: "desc" }, { createdAt: "desc" }];
-  }
-}
-
 function normalizeSocialLinks(value: Prisma.JsonValue | null | undefined): StorefrontSocialLinks | null {
   if (!value || typeof value !== "object" || Array.isArray(value)) return null;
   return value as StorefrontSocialLinks;
@@ -71,28 +58,16 @@ const EMPTY_FACETS: StoreCatalogFacets = {
   sizes: [],
 };
 
-const getCachedProfileBySlug = cache(async (cleanSlug: string): Promise<StorefrontProfile | null> => {
-  const tenant = await prisma.tenant.findUnique({
-    where: { slug: cleanSlug },
-    select: {
-      tenantId: true,
-      slug: true,
-      businessName: true,
-      description: true,
-      type: true,
-      whatsApp: true,
-      status: true,
-      aboutUs: {
-        select: {
-          logo: true,
-          socialLinks: true,
-        },
-        take: 1,
-      },
-    },
-  });
+const PUBLIC_STOREFRONT_STATUSES = new Set<SubscriptionStatus>([
+  "active",
+  "pastDue",
+  "mora",
+]);
 
-  if (!tenant || tenant.status === "suspended") {
+const getCachedProfileBySlug = cache(async (cleanSlug: string): Promise<StorefrontProfile | null> => {
+  const tenant = await storefrontRepository.findProfileBySlug(cleanSlug);
+
+  if (!tenant || !PUBLIC_STOREFRONT_STATUSES.has(tenant.status)) {
     return null;
   }
 
@@ -110,6 +85,45 @@ const getCachedProfileBySlug = cache(async (cleanSlug: string): Promise<Storefro
   };
 });
 
+const getCachedVariantDetail = cache(
+  async (slug: string, variantId: string): Promise<StoreVariantDetail> => {
+    const profile = await storefrontService.requireActiveStorefront(slug);
+    const variant = await storefrontRepository.findVariantDetail(profile.tenantId, variantId);
+
+    if (!variant) {
+      throw new NotFoundError("La prenda solicitada no se encuentra disponible.");
+    }
+
+    return {
+      variantId: variant.variantId,
+      name: variant.name,
+      sku: variant.sku,
+      color: variant.color,
+      size: variant.size,
+      price: Number(variant.price),
+      stock: sumStock(variant.inventories),
+      images: variant.images,
+      product: {
+        productId: variant.product.productId,
+        name: variant.product.name,
+        description: variant.product.description,
+        gender: variant.product.gender as StoreGender,
+        category: variant.product.category,
+        variants: variant.product.variants.map((sibling) => ({
+          variantId: sibling.variantId,
+          name: sibling.name,
+          sku: sibling.sku,
+          color: sibling.color,
+          size: sibling.size,
+          price: Number(sibling.price),
+          stock: sumStock(sibling.inventories),
+          images: sibling.images,
+        })),
+      },
+    };
+  }
+);
+
 const storefrontService = {
   async getStorefrontProfile(slug: string): Promise<StorefrontProfile | null> {
     const cleanSlug = slug.trim();
@@ -126,23 +140,7 @@ const storefrontService = {
   },
 
   async getStorefrontHeroSlides(tenantId: string): Promise<StoreHeroSlideItem[]> {
-    const slides = await prisma.storeHeroSlide.findMany({
-      where: {
-        tenantId,
-        isActive: true,
-      },
-      orderBy: [{ order: "asc" }, { createdAt: "asc" }],
-      select: {
-        slideId: true,
-        kind: true,
-        label: true,
-        imageUrl: true,
-        imageAlt: true,
-        title: true,
-        variant: true,
-      },
-    });
-
+    const slides = await storefrontRepository.findHeroSlidesByTenant(tenantId);
     const mapped: StoreHeroSlideItem[] = [];
 
     for (const slide of slides) {
@@ -170,44 +168,15 @@ const storefrontService = {
     return mapped;
   },
 
+  async getStorefrontHeroSlidesBySlug(slug: string): Promise<StoreHeroSlideItem[]> {
+    const profile = await this.requireActiveStorefront(slug);
+    return this.getStorefrontHeroSlides(profile.tenantId);
+  },
+
   async getCatalogFacets(tenantId: string): Promise<StoreCatalogFacets> {
     const [categories, activeVariants] = await Promise.all([
-      prisma.category.findMany({
-        where: { tenantId },
-        orderBy: { name: "asc" },
-        select: {
-          categoryId: true,
-          name: true,
-          icon: true,
-        },
-      }),
-      prisma.variant.findMany({
-        where: {
-          isActive: true,
-          inventories: {
-            some: { stock: { gt: 0 } },
-          },
-          product: {
-            tenantId,
-            isPublic: true,
-          },
-        },
-        orderBy: [{ popularity: "desc" }, { createdAt: "desc" }],
-        select: {
-          color: true,
-          size: true,
-          images: {
-            orderBy: [{ isPrimary: "desc" }, { imageId: "asc" }],
-            select: { content: true },
-            take: 1,
-          },
-          product: {
-            select: {
-              categoryId: true,
-            },
-          },
-        },
-      }),
+      storefrontRepository.findCatalogCategories(tenantId),
+      storefrontRepository.findActiveVariantsForFacets(tenantId),
     ]);
 
     const categoryCounts = new Map<string, number>();
@@ -300,129 +269,28 @@ const storefrontService = {
     const safePage = Math.max(1, page);
     const safeLimit = Math.min(48, Math.max(1, limit));
 
-    const productFilter: Prisma.ProductWhereInput = {
-      tenantId: profile.tenantId,
-      isPublic: true,
-    };
-
-    if (category && category.trim().length > 0) {
-      const cat = category.trim();
-      productFilter.category = {
-        is: {
-          OR: [
-            { categoryId: cat },
-            { name: { equals: cat, mode: "insensitive" } },
-          ],
-        },
-      };
-    }
-
-    if (gender && (gender === "hombre" || gender === "mujer" || gender === "mixto")) {
-      productFilter.gender =
-        gender === "mixto"
-          ? Gender.mixto
-          : { in: [gender as Gender, Gender.mixto] };
-    }
-
-    const andConditions: Prisma.VariantWhereInput[] = [];
-
-    const cleanColors = colors.map((c) => c.trim()).filter(Boolean);
-    if (cleanColors.length > 0) {
-      andConditions.push({
-        OR: cleanColors.map((c) => ({
-          color: { equals: c, mode: "insensitive" },
-        })),
-      });
-    }
-
-    const cleanSizes = sizes.map((s) => s.trim()).filter(Boolean);
-    if (cleanSizes.length > 0) {
-      andConditions.push({
-        OR: cleanSizes.map((s) => ({
-          size: { equals: s, mode: "insensitive" },
-        })),
-      });
-    }
-
-    if (recentDays !== undefined && Number.isFinite(recentDays) && recentDays > 0) {
-      const clampedDays = Math.min(365, Math.floor(recentDays));
-      const cutoffDate = new Date(Date.now() - clampedDays * 24 * 60 * 60 * 1000);
-      andConditions.push({
-        createdAt: { gte: cutoffDate },
-      });
-    }
-
-    if (search && search.trim().length > 0) {
-      const s = search.trim();
-      andConditions.push({
-        OR: [
-          { name: { contains: s, mode: "insensitive" } },
-          { color: { contains: s, mode: "insensitive" } },
-          { size: { contains: s, mode: "insensitive" } },
-          { product: { is: { name: { contains: s, mode: "insensitive" } } } },
-          { product: { is: { description: { contains: s, mode: "insensitive" } } } },
-          { product: { is: { category: { is: { name: { contains: s, mode: "insensitive" } } } } } },
-        ],
-      });
-    }
-
-    const whereClause: Prisma.VariantWhereInput = {
-      isActive: true,
-      inventories: {
-        some: { stock: { gt: 0 } },
-      },
-      product: { is: productFilter },
-      ...(andConditions.length > 0 ? { AND: andConditions } : {}),
-    };
+    const whereClause = buildCatalogWhereClause(profile.tenantId, {
+      category,
+      gender,
+      colors,
+      sizes,
+      recentDays,
+      search,
+    });
 
     const skip = (safePage - 1) * safeLimit;
-
-    const variants = await prisma.variant.findMany({
+    const variants = await storefrontRepository.findCatalogVariants({
       where: whereClause,
-      orderBy: buildOrderBy(sort),
+      sort,
       skip,
       take: safeLimit,
-      select: {
-        variantId: true,
-        productId: true,
-        name: true,
-        sku: true,
-        color: true,
-        size: true,
-        price: true,
-        popularity: true,
-        inventories: {
-          select: { stock: true },
-        },
-        images: {
-          orderBy: [{ isPrimary: "desc" }, { imageId: "asc" }],
-          select: {
-            imageId: true,
-            content: true,
-            isPrimary: true,
-          },
-          take: 2,
-        },
-        product: {
-          select: {
-            productId: true,
-            name: true,
-            description: true,
-            gender: true,
-            category: {
-              select: {
-                categoryId: true,
-                name: true,
-              },
-            },
-          },
-        },
-      },
     });
 
     const needsCount = safePage > 1 || variants.length === safeLimit;
     const [total, facets] = await Promise.all([
-      needsCount ? prisma.variant.count({ where: whereClause }) : Promise.resolve(variants.length),
+      needsCount
+        ? storefrontRepository.countCatalogVariants(whereClause)
+        : Promise.resolve(variants.length),
       includeFacets ? this.getCatalogFacets(profile.tenantId) : Promise.resolve(EMPTY_FACETS),
     ]);
 
@@ -465,106 +333,7 @@ const storefrontService = {
   },
 
   async getStorefrontVariantDetail(slug: string, variantId: string): Promise<StoreVariantDetail> {
-    const profile = await this.requireActiveStorefront(slug);
-
-    const variant = await prisma.variant.findFirst({
-      where: {
-        variantId,
-        isActive: true,
-        product: {
-          tenantId: profile.tenantId,
-          isPublic: true,
-        },
-      },
-      select: {
-        variantId: true,
-        name: true,
-        sku: true,
-        color: true,
-        size: true,
-        price: true,
-        inventories: {
-          select: { stock: true },
-        },
-        images: {
-          orderBy: [{ isPrimary: "desc" }, { imageId: "asc" }],
-          select: {
-            imageId: true,
-            content: true,
-            isPrimary: true,
-          },
-        },
-        product: {
-          select: {
-            productId: true,
-            name: true,
-            description: true,
-            gender: true,
-            category: {
-              select: {
-                categoryId: true,
-                name: true,
-              },
-            },
-            variants: {
-              where: { isActive: true },
-              orderBy: [{ popularity: "desc" }, { createdAt: "asc" }],
-              select: {
-                variantId: true,
-                name: true,
-                sku: true,
-                color: true,
-                size: true,
-                price: true,
-                inventories: {
-                  select: { stock: true },
-                },
-                images: {
-                  orderBy: [{ isPrimary: "desc" }, { imageId: "asc" }],
-                  select: {
-                    imageId: true,
-                    content: true,
-                    isPrimary: true,
-                  },
-                },
-              },
-            },
-          },
-        },
-      },
-    });
-
-    if (!variant) {
-      throw new NotFoundError("La prenda solicitada no se encuentra disponible.");
-    }
-
-    return {
-      variantId: variant.variantId,
-      name: variant.name,
-      sku: variant.sku,
-      color: variant.color,
-      size: variant.size,
-      price: Number(variant.price),
-      stock: sumStock(variant.inventories),
-      images: variant.images,
-      product: {
-        productId: variant.product.productId,
-        name: variant.product.name,
-        description: variant.product.description,
-        gender: variant.product.gender as StoreGender,
-        category: variant.product.category,
-        variants: variant.product.variants.map((sibling) => ({
-          variantId: sibling.variantId,
-          name: sibling.name,
-          sku: sibling.sku,
-          color: sibling.color,
-          size: sibling.size,
-          price: Number(sibling.price),
-          stock: sumStock(sibling.inventories),
-          images: sibling.images,
-        })),
-      },
-    };
+    return getCachedVariantDetail(slug, variantId);
   },
 };
 

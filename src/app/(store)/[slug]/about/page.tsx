@@ -1,7 +1,6 @@
 import { Metadata } from 'next';
-import { redirect } from 'next/navigation';
 import storefrontService from '@/backend/aggregation/storefront/services/storefront.service';
-import About from '@/features/store/components/main/sections/about/About';
+import { StoreAbout } from '@/features/store/components/Store';
 
 interface Props {
   params: Promise<{ slug: string }>;
@@ -24,11 +23,6 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function AboutPage({ params }: Props) {
   const { slug } = await params;
-  const tenant = await storefrontService.getStorefrontProfile(slug);
 
-  if (!tenant) {
-    redirect('/');
-  }
-
-  return <About tenant={tenant} slug={slug} />;
+  return <StoreAbout slug={slug} />;
 }

@@ -72,8 +72,6 @@ export default function StoreSearchCurtain({ slug }: Props) {
     setSearchOpen(false);
     if (trimmed) {
       router.push(`/${slug}?search=${encodeURIComponent(trimmed)}`);
-    } else {
-      router.push(`/${slug}/search`);
     }
   };
 

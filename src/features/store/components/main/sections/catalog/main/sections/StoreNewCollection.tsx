@@ -6,7 +6,7 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { useGSAP } from '@gsap/react';
 import { CaretLeftIcon, CaretRightIcon } from '@phosphor-icons/react';
 import type { StoreProductCardItem } from '@/features/store/api/store.api';
-import ProductCard from '@/features/store/components/main/sections/catalog/main/ui/ProductCard';
+import ProductCard from '@/features/store/components/Main/sections/catalog/main/ui/ProductCard';
 import { useStorefrontStore } from '@/store/useStorefrontStore';
 
 gsap.registerPlugin(useGSAP, ScrollTrigger);

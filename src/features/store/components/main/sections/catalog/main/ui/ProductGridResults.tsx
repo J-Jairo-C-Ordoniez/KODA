@@ -2,7 +2,7 @@
 
 import { CaretLeftIcon, CaretRightIcon } from '@phosphor-icons/react';
 import type { StoreProductCardItem } from '@/features/store/api/store.api';
-import ProductCard from '@/features/store/components/main/sections/catalog/main/ui/ProductCard';
+import ProductCard from '@/features/store/components/Main/sections/catalog/main/ui/ProductCard';
 
 interface Props {
   products: StoreProductCardItem[];
@@ -62,11 +62,10 @@ export default function ProductGridResults({
                 type="button"
                 onClick={() => onPageChange(pageNumber)}
                 aria-current={isCurrent ? 'page' : undefined}
-                className={`inline-flex h-10 min-w-10 items-center justify-center rounded-full px-3.5 text-xs font-semibold transition-colors cursor-pointer ${
-                  isCurrent
-                    ? 'bg-primary text-background'
-                    : 'text-primary/65 hover:bg-primary/7 hover:text-primary'
-                }`}
+                className={`inline-flex h-10 min-w-10 items-center justify-center rounded-full px-3.5 text-xs font-semibold transition-colors cursor-pointer ${isCurrent
+                  ? 'bg-primary text-background'
+                  : 'text-primary/65 hover:bg-primary/7 hover:text-primary'
+                  }`}
               >
                 {pageNumber}
               </button>

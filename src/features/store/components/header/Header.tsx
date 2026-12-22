@@ -1,15 +1,15 @@
 'use client';
 
-import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { usePathname, useSearchParams } from 'next/navigation';
 import { ListIcon, MagnifyingGlassIcon, ShoppingBagIcon, XIcon } from '@phosphor-icons/react';
 import type { StorefrontProfile } from '@/features/store/api/store.api';
 import { lockBodyScroll } from '@/shared/utils/bodyScrollLock';
 import { useStorefrontStore } from '@/store/useStorefrontStore';
-import StoreBagDrawer from './ui/StoreBagDrawer';
-import StoreMobileMenu from './ui/StoreMobileMenu';
-import StoreSearchCurtain from './ui/StoreSearchCurtain';
+import StoreBagDrawer from '@/features/store/components/Header/ui/StoreBagDrawer';
+import Link from 'next/link';
+import StoreMobileMenu from '@/features/store/components/Header/ui/StoreMobileMenu';
+import StoreSearchCurtain from '@/features/store/components/Header/ui/StoreSearchCurtain';
 
 interface Props {
   tenant: StorefrontProfile;
@@ -124,7 +124,7 @@ export default function Header({ tenant }: Props) {
     <>
       <header
         aria-label={`Navegación de ${businessName}`}
-        className="sticky top-0 z-50 h-[52px] w-full border-b border-primary/10 bg-background/92 px-4 backdrop-blur-xl sm:px-6"
+        className="sticky top-0 z-50 h-13 w-full border-b border-primary/10 bg-background/92 px-4 backdrop-blur-xl sm:px-6"
       >
         <div className="mx-auto grid h-full w-full max-w-6xl grid-cols-[1fr_auto] items-center gap-4 lg:grid-cols-[1fr_auto_1fr]">
           <div className="flex items-center justify-self-start">
@@ -134,7 +134,7 @@ export default function Header({ tenant }: Props) {
                 closeAllOverlays();
                 setIsMenuOpen(false);
               }}
-              className="max-w-[13rem] truncate text-lg font-medium leading-[0.92] tracking-tight text-primary transition-opacity hover:opacity-70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent sm:max-w-xs"
+              className="max-w-52 truncate text-lg font-medium leading-[0.92] tracking-tight text-primary transition-opacity hover:opacity-70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent sm:max-w-xs"
             >
               {businessName}
             </Link>

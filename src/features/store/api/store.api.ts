@@ -34,6 +34,7 @@ export type {
 export const STORE_API_ROUTES = {
   profile: (slug: string) => `/api/store/${encodeURIComponent(slug)}`,
   catalog: (slug: string) => `/api/store/${encodeURIComponent(slug)}/catalog`,
+  heroSlides: (slug: string) => `/api/store/${encodeURIComponent(slug)}/hero-slides`,
   variant: (slug: string, variantId: string) =>
     `/api/store/${encodeURIComponent(slug)}/products/${encodeURIComponent(variantId)}`,
 } as const;
@@ -95,6 +96,13 @@ export const storeApi = {
     return apiRequest<StoreVariantDetail>(STORE_API_ROUTES.variant(slug, variantId), {
       signal,
       fallbackErrorMessage: "No pudimos cargar esta prenda en este momento.",
+    });
+  },
+
+  getHeroSlides(slug: string, signal?: AbortSignal): Promise<StoreHeroSlideItem[]> {
+    return apiRequest<StoreHeroSlideItem[]>(STORE_API_ROUTES.heroSlides(slug), {
+      signal,
+      fallbackErrorMessage: "No pudimos cargar los banners de la tienda.",
     });
   },
 };

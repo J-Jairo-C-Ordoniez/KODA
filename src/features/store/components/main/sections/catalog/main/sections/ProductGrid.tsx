@@ -1,9 +1,9 @@
 'use client';
 
 import type { StoreProductCardItem } from '@/features/store/api/store.api';
-import ProductGridEmpty from '@/features/store/components/main/sections/catalog/main/ui/ProductGridEmpty';
-import ProductGridError from '@/features/store/components/main/sections/catalog/main/ui/ProductGridError';
-import ProductGridResults from '@/features/store/components/main/sections/catalog/main/ui/ProductGridResults';
+import ProductGridEmpty from '@/features/store/components/Main/sections/catalog/main/ui/ProductGridEmpty';
+import ProductGridError from '@/features/store/components/Main/sections/catalog/main/ui/ProductGridError';
+import ProductGridResults from '@/features/store/components/Main/sections/catalog/main/ui/ProductGridResults';
 
 interface Props {
   products: StoreProductCardItem[];

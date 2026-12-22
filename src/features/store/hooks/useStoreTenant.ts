@@ -5,15 +5,22 @@ import { storeApi, type StorefrontProfile } from '@/features/store/api/store.api
 import { useStorefrontStore } from '@/store/useStorefrontStore';
 
 export function useStoreTenant(slug: string, initialTenant: StorefrontProfile | null = null) {
+  const storeTenant = useStorefrontStore((s) => s.tenant);
   const hydrateTenant = useStorefrontStore((s) => s.hydrateTenant);
-  const [tenant, setTenant] = useState<StorefrontProfile | null>(initialTenant);
-  const [isLoading, setIsLoading] = useState(!initialTenant);
+
+  const cachedTenant =
+    initialTenant ?? (storeTenant && storeTenant.slug === slug ? storeTenant : null);
+
+  const [tenant, setTenant] = useState<StorefrontProfile | null>(cachedTenant);
+  const [isLoading, setIsLoading] = useState(!cachedTenant && Boolean(slug));
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    if (initialTenant) {
-      setTenant(initialTenant);
-      hydrateTenant(initialTenant);
+    if (cachedTenant) {
+      setTenant(cachedTenant);
+      if (storeTenant?.slug !== cachedTenant.slug) {
+        hydrateTenant(cachedTenant);
+      }
       setIsLoading(false);
       return;
     }
@@ -42,7 +49,7 @@ export function useStoreTenant(slug: string, initialTenant: StorefrontProfile | 
       });
 
     return () => controller.abort();
-  }, [slug, initialTenant, hydrateTenant]);
+  }, [slug, cachedTenant, storeTenant?.slug, hydrateTenant]);
 
   return { tenant, isLoading, error };
 }

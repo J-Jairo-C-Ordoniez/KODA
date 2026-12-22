@@ -241,6 +241,9 @@ export const useStorefrontStore = create<StorefrontState>()(
           }));
         } catch (err) {
           if (err instanceof DOMException && err.name === "AbortError") {
+            if (get().latestRequestId === requestId) {
+              set({ isCatalogLoading: false });
+            }
             return;
           }
           if (get().latestRequestId !== requestId) return;

@@ -7,13 +7,14 @@ import type {
   StoreProductCardItem,
 } from '@/features/store/api/store.api';
 import { useStoreCatalog } from '@/features/store/hooks/useStoreCatalog';
+import { useStoreHeroSlides } from '@/features/store/hooks/useStoreHeroSlides';
 import { formatAttributeLabel } from '@/features/store/utils/colorSwatch';
-import FilterBar from '@/features/store/components/main/sections/catalog/main/sections/FilterBar';
-import ProductGrid from '@/features/store/components/main/sections/catalog/main/sections/ProductGrid';
-import ProductGridSkeleton from '@/features/store/components/main/sections/catalog/main/ui/ProductGridSkeleton';
-import StoreCategories from '@/features/store/components/main/sections/catalog/main/sections/StoreCategories';
-import StoreHero from '@/features/store/components/main/sections/catalog/main/sections/StoreHero';
-import StoreNewCollection from '@/features/store/components/main/sections/catalog/main/sections/StoreNewCollection';
+import FilterBar from '@/features/store/components/Main/sections/catalog/main/sections/FilterBar';
+import ProductGrid from '@/features/store/components/Main/sections/catalog/main/sections/ProductGrid';
+import ProductGridSkeleton from '@/features/store/components/Main/sections/catalog/main/ui/ProductGridSkeleton';
+import StoreCategories from '@/features/store/components/Main/sections/catalog/main/sections/StoreCategories';
+import StoreHero from '@/features/store/components/Main/sections/catalog/main/sections/StoreHero';
+import StoreNewCollection from '@/features/store/components/Main/sections/catalog/main/sections/StoreNewCollection';
 
 interface Props {
   tenant: StorefrontProfile;
@@ -54,6 +55,11 @@ export default function Catalog({
   } = useStoreCatalog(slug, initialCatalog, initialSearchParamsKey);
 
   const hasNavigationContext = Boolean(filters.search || filters.category || filters.gender);
+  const { slides: fetchedHeroSlides } = useStoreHeroSlides(
+    slug,
+    !hasNavigationContext && initialHeroSlides === undefined
+  );
+  const heroSlides = initialHeroSlides ?? fetchedHeroSlides;
 
   const contextHeading = filters.search
     ? `Resultados para "${filters.search}"`
@@ -76,7 +82,7 @@ export default function Catalog({
           <h1 className="sr-only">
             {tenant.businessName} — Encuentra tu estilo
           </h1>
-          <StoreHero businessName={tenant.businessName} slides={initialHeroSlides} />
+          <StoreHero businessName={tenant.businessName} slides={heroSlides} />
           <StoreCategories
             slug={slug}
             categories={facets.categories}

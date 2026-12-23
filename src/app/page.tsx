@@ -6,7 +6,7 @@ import { getDashboardHomeByRole } from "@/lib/dashboardRoutes";
 
 export const metadata = {
   title: "KODA",
-  description: "Koda es una plataforma integral para administrar negocios, ventas, inventario, fiados y empleados.",
+  description: "Koda es una plataforma integral para administrar tiendas de ropa: ventas, inventario, fiados y empleados.",
 };
 
 export default async function Home() {

@@ -1,83 +1,95 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useReducer } from 'react';
 import { storeApi, type StoreProductCardItem } from '@/features/store/api/store.api';
 
-export function useStoreSearch(slug: string) {
-  const [query, setQuery] = useState('');
-  const [results, setResults] = useState<StoreProductCardItem[]>([]);
-  const [popular, setPopular] = useState<StoreProductCardItem[]>([]);
-  const [isLoading, setIsLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [hasSearched, setHasSearched] = useState(false);
+interface State {
+  query: string;
+  results: StoreProductCardItem[];
+  total: number;
+  isLoading: boolean;
+  error: string | null;
+}
+
+type Action =
+  | { type: 'SET_QUERY'; query: string }
+  | { type: 'SEARCH_START' }
+  | { type: 'SEARCH_SUCCESS'; results: StoreProductCardItem[]; total: number }
+  | { type: 'SEARCH_ERROR'; error: string }
+  | { type: 'RESET' };
+
+const initialState: State = {
+  query: '',
+  results: [],
+  total: 0,
+  isLoading: false,
+  error: null,
+};
+
+function reducer(state: State, action: Action): State {
+  switch (action.type) {
+    case 'SET_QUERY':
+      return {
+        ...state,
+        query: action.query,
+        ...(action.query.trim() ? {} : { results: [], total: 0, isLoading: false, error: null }),
+      };
+    case 'SEARCH_START':
+      return { ...state, isLoading: true, error: null };
+    case 'SEARCH_SUCCESS':
+      return {
+        ...state,
+        results: action.results,
+        total: action.total,
+        isLoading: false,
+        error: null,
+      };
+    case 'SEARCH_ERROR':
+      return { ...state, results: [], total: 0, isLoading: false, error: action.error };
+    case 'RESET':
+      return initialState;
+    default:
+      return state;
+  }
+}
+
+export function useStoreSearch(slug: string, isOpen: boolean, limit = 4) {
+  const [state, dispatch] = useReducer(reducer, initialState);
 
   useEffect(() => {
-    if (!slug) return;
-    const controller = new AbortController();
-
-    storeApi
-      .getCatalog(slug, { limit: 6, sort: 'popular' }, controller.signal)
-      .then((res) => setPopular(res.items))
-      .catch(() => {});
-
-    return () => controller.abort();
-  }, [slug]);
-
-  useEffect(() => {
-    const trimmed = query.trim();
-    if (!trimmed) {
-      setResults([]);
-      setHasSearched(false);
-      setError(null);
-      setIsLoading(false);
-      return;
-    }
-
-    if (!slug) return;
+    const query = state.query.trim();
+    if (!isOpen || !query || !slug) return;
 
     const controller = new AbortController();
-    const timer = setTimeout(() => {
-      setIsLoading(true);
-      setError(null);
-
+    const timer = window.setTimeout(() => {
+      dispatch({ type: 'SEARCH_START' });
       storeApi
-        .getCatalog(slug, { search: trimmed, limit: 18 }, controller.signal)
-        .then((res) => {
-          setResults(res.items);
-          setHasSearched(true);
+        .getCatalog(slug, { search: query, limit, includeFacets: false }, controller.signal)
+        .then((response) => {
+          if (controller.signal.aborted) return;
+          dispatch({ type: 'SEARCH_SUCCESS', results: response.items, total: response.total });
         })
-        .catch((err) => {
-          if (err instanceof DOMException && err.name === 'AbortError') return;
-          setError(err instanceof Error ? err.message : 'Error al buscar prendas');
-          setResults([]);
-          setHasSearched(true);
-        })
-        .finally(() => {
-          if (!controller.signal.aborted) setIsLoading(false);
+        .catch((error) => {
+          if (error instanceof DOMException && error.name === 'AbortError') return;
+          dispatch({
+            type: 'SEARCH_ERROR',
+            error: error instanceof Error ? error.message : 'No pudimos buscar prendas.',
+          });
         });
-    }, 280);
+    }, 240);
 
     return () => {
-      clearTimeout(timer);
+      window.clearTimeout(timer);
       controller.abort();
     };
-  }, [query, slug]);
+  }, [isOpen, limit, slug, state.query]);
 
-  const clearSearch = () => {
-    setQuery('');
-    setResults([]);
-    setHasSearched(false);
-    setError(null);
-  };
+  const setQuery = useCallback((query: string) => dispatch({ type: 'SET_QUERY', query }), []);
+  const reset = useCallback(() => dispatch({ type: 'RESET' }), []);
 
   return {
-    query,
+    ...state,
     setQuery,
-    results,
-    popular,
-    isLoading,
-    error,
-    hasSearched,
-    clearSearch,
+    reset,
   };
 }

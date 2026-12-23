@@ -30,6 +30,15 @@ const storefrontController = {
       return handleApiError(error);
     }
   },
+
+  async getHeroSlides(slug: string) {
+    try {
+      const slides = await storefrontService.getStorefrontHeroSlidesBySlug(slug);
+      return apiResponse.success(slides);
+    } catch (error) {
+      return handleApiError(error);
+    }
+  },
 };
 
 export default storefrontController;

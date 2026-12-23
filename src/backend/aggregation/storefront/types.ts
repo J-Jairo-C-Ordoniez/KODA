@@ -1,6 +1,25 @@
 export type StoreGender = "hombre" | "mujer" | "mixto";
+export const STORE_GENDERS = ["hombre", "mujer", "mixto"] as const;
 
 export type StoreSortOption = "popular" | "newest" | "price_asc" | "price_desc";
+export const STORE_SORT_OPTIONS = ["popular", "newest", "price_asc", "price_desc"] as const;
+
+export type StoreHeroSlideItem =
+  | {
+      id: string;
+      kind: "image";
+      label: string;
+      image: {
+        src: string;
+        alt: string;
+      };
+    }
+  | {
+      id: string;
+      kind: "text";
+      variant: "solid" | "gradient";
+      title: string;
+    };
 
 export interface StorefrontSocialLinks {
   instagram?: string;
@@ -11,13 +30,16 @@ export interface StorefrontSocialLinks {
 }
 
 export interface StorefrontProfile {
-  tenantId: string;
   slug: string;
   businessName: string;
   description: string | null;
   type: string;
   whatsApp: string;
   logo: string | null;
+}
+
+export interface StorefrontProfileInternal extends StorefrontProfile {
+  tenantId: string;
   socialLinks: StorefrontSocialLinks | null;
 }
 
@@ -46,7 +68,6 @@ export interface StoreProductCardItem {
   color: string;
   size: string;
   price: number;
-  popularity: number;
   stock: number;
   images: StoreProductImage[];
   product: StoreProductSummary;

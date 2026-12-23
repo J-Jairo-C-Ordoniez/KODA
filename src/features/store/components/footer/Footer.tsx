@@ -42,14 +42,6 @@ export default function Footer({ businessName, slug, whatsApp }: Props) {
                   </li>
                   <li>
                     <Link
-                      href={`/${slug}/search`}
-                      className="rounded-sm text-sm font-normal leading-relaxed text-foreground/70 transition-colors hover:text-primary sm:text-base"
-                    >
-                      Buscar prendas
-                    </Link>
-                  </li>
-                  <li>
-                    <Link
                       href={`/${slug}/about`}
                       className="rounded-sm text-sm font-normal leading-relaxed text-foreground/70 transition-colors hover:text-primary sm:text-base"
                     >
@@ -100,26 +92,6 @@ export default function Footer({ businessName, slug, whatsApp }: Props) {
               </li>
             </ul>
           </nav>
-
-          <div>
-            <h2 className="mb-4 text-sm font-semibold tracking-tight text-primary">
-              Contacto
-            </h2>
-            <div className="space-y-2 text-sm font-normal leading-relaxed text-foreground/70 sm:text-base">
-              {whatsApp ? (
-                <a
-                  href={`https://wa.me/57${whatsApp}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-block transition-colors hover:text-primary"
-                >
-                  WhatsApp directo
-                </a>
-              ) : (
-                <p>Atención directa en tienda</p>
-              )}
-            </div>
-          </div>
         </div>
 
         <div className="mt-12 flex flex-col items-start justify-between gap-4 border-t border-primary/10 pt-8 sm:flex-row sm:items-center">

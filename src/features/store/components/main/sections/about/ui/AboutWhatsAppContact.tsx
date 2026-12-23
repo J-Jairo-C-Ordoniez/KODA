@@ -18,7 +18,7 @@ export default function AboutWhatsAppContact({ whatsApp, businessName }: Props) 
     >
       <div className="space-y-3">
         <div className="flex items-center gap-3 text-primary">
-          <span className="grid size-10 place-items-center rounded-full bg-[#4A7C6F]/12 text-[#4A7C6F]">
+          <span className="grid size-10 place-items-center rounded-full bg-success/12 text-success">
             <WhatsappLogoIcon size={20} weight="fill" aria-hidden="true" />
           </span>
           <h2 id="whatsapp-heading" className="text-lg font-semibold tracking-tight text-primary">

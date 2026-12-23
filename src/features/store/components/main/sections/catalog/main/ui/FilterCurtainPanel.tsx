@@ -7,7 +7,7 @@ import type {
   StoreSortOption,
 } from '@/features/store/api/store.api';
 import { resolveColorHex } from '@/features/store/utils/colorSwatch';
-import type { NormalizedStoreFilters } from '@/store/useStorefrontStore';
+import type { NormalizedStoreFilters } from '@/features/store/utils/storeFilters';
 
 export type FilterPanelKey = 'size' | 'color' | 'sort';
 

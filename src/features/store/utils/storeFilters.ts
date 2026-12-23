@@ -1,8 +1,34 @@
-import type { StoreGender, StoreSortOption } from '@/backend/aggregation/storefront/types';
-import { DEFAULT_STORE_FILTERS, type NormalizedStoreFilters } from '@/store/useStorefrontStore';
+import {
+  STORE_GENDERS,
+  STORE_SORT_OPTIONS,
+  type StoreGender,
+  type StoreSortOption,
+} from '@/backend/aggregation/storefront/types';
 
-const VALID_GENDERS = new Set<StoreGender>(['hombre', 'mujer', 'mixto']);
-const VALID_SORTS = new Set<StoreSortOption>(['popular', 'newest', 'price_asc', 'price_desc']);
+export interface NormalizedStoreFilters {
+  category: string;
+  gender: StoreGender | '';
+  colors: string[];
+  sizes: string[];
+  search: string;
+  sort: StoreSortOption;
+  page: number;
+  limit: number;
+}
+
+export const DEFAULT_STORE_FILTERS: NormalizedStoreFilters = {
+  category: '',
+  gender: '',
+  colors: [],
+  sizes: [],
+  search: '',
+  sort: 'popular',
+  page: 1,
+  limit: 12,
+};
+
+const VALID_GENDERS = new Set<StoreGender>(STORE_GENDERS);
+const VALID_SORTS = new Set<StoreSortOption>(STORE_SORT_OPTIONS);
 
 function parseList(raw: string | null): string[] {
   if (!raw) return [];
@@ -40,6 +66,29 @@ export function buildUrlParamsFromFilters(filters: NormalizedStoreFilters): URLS
   if (filters.page > 1) params.set('page', String(filters.page));
 
   return params;
+}
+
+export function hasStoreNavigationContext(filters: NormalizedStoreFilters): boolean {
+  return Boolean(
+    filters.category ||
+      filters.gender ||
+      filters.search ||
+      filters.colors.length > 0 ||
+      filters.sizes.length > 0 ||
+      filters.sort !== DEFAULT_STORE_FILTERS.sort ||
+      filters.page > DEFAULT_STORE_FILTERS.page
+  );
+}
+
+export function countActiveStoreFilters(filters: NormalizedStoreFilters): number {
+  let count = 0;
+  if (filters.category) count += 1;
+  if (filters.gender) count += 1;
+  count += filters.colors.length;
+  count += filters.sizes.length;
+  if (filters.search) count += 1;
+  if (filters.sort !== DEFAULT_STORE_FILTERS.sort) count += 1;
+  return count;
 }
 
 export function toURLSearchParams(

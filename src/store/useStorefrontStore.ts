@@ -1,13 +1,10 @@
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
 import {
-  storeApi,
   type StoreCatalogFacets,
   type StoreCatalogResponse,
   type StorefrontProfile,
-  type StoreGender,
   type StoreProductCardItem,
-  type StoreSortOption,
 } from "@/features/store/api/store.api";
 
 export interface StoreBagItem {
@@ -22,28 +19,6 @@ export interface StoreBagItem {
   image: string | null;
   quantity: number;
 }
-
-export interface NormalizedStoreFilters {
-  category: string;
-  gender: StoreGender | "";
-  colors: string[];
-  sizes: string[];
-  search: string;
-  sort: StoreSortOption;
-  page: number;
-  limit: number;
-}
-
-export const DEFAULT_STORE_FILTERS: NormalizedStoreFilters = {
-  category: "",
-  gender: "",
-  colors: [],
-  sizes: [],
-  search: "",
-  sort: "popular",
-  page: 1,
-  limit: 12,
-};
 
 export const EMPTY_STORE_FACETS: StoreCatalogFacets = {
   categories: [],
@@ -60,8 +35,6 @@ interface StorefrontState {
   page: number;
   totalPages: number;
   facets: StoreCatalogFacets;
-  filters: NormalizedStoreFilters;
-
   isCatalogLoading: boolean;
   hasLoadedCatalog: boolean;
   catalogError: string | null;
@@ -72,6 +45,7 @@ interface StorefrontState {
   newCollectionSlug: string | null;
   isNewCollectionLoading: boolean;
   hasLoadedNewCollection: boolean;
+  lastHydratedNewCollection: StoreProductCardItem[] | null;
 
   isSearchOpen: boolean;
   isBagOpen: boolean;
@@ -81,14 +55,12 @@ interface StorefrontState {
   hydrateTenant: (tenant: StorefrontProfile) => void;
   hydrateCatalog: (slug: string, catalog: StoreCatalogResponse) => void;
   hydrateNewCollection: (slug: string, items: StoreProductCardItem[]) => void;
-  setFilters: (partial: Partial<NormalizedStoreFilters>) => void;
-  resetFilters: () => void;
-  fetchCatalog: (
-    slug: string,
-    overrideFilters?: Partial<NormalizedStoreFilters>,
-    signal?: AbortSignal
-  ) => Promise<void>;
-  fetchNewCollection: (slug: string, signal?: AbortSignal) => Promise<void>;
+  beginCatalogRequest: (slug: string) => number;
+  resolveCatalogRequest: (requestId: number, catalog: StoreCatalogResponse) => void;
+  rejectCatalogRequest: (requestId: number, error: string | null) => void;
+  beginNewCollectionRequest: (slug: string) => void;
+  resolveNewCollectionRequest: (slug: string, items: StoreProductCardItem[]) => void;
+  rejectNewCollectionRequest: (slug: string) => void;
 
   setSearchOpen: (open: boolean) => void;
   setBagOpen: (open: boolean) => void;
@@ -111,8 +83,6 @@ export const useStorefrontStore = create<StorefrontState>()(
       page: 1,
       totalPages: 1,
       facets: EMPTY_STORE_FACETS,
-      filters: { ...DEFAULT_STORE_FILTERS },
-
       isCatalogLoading: false,
       hasLoadedCatalog: false,
       catalogError: null,
@@ -123,6 +93,7 @@ export const useStorefrontStore = create<StorefrontState>()(
       newCollectionSlug: null,
       isNewCollectionLoading: false,
       hasLoadedNewCollection: false,
+      lastHydratedNewCollection: null,
 
       isSearchOpen: false,
       isBagOpen: false,
@@ -140,7 +111,6 @@ export const useStorefrontStore = create<StorefrontState>()(
             page: 1,
             totalPages: 1,
             facets: EMPTY_STORE_FACETS,
-            filters: { ...DEFAULT_STORE_FILTERS },
             isCatalogLoading: false,
             hasLoadedCatalog: false,
             catalogError: null,
@@ -149,6 +119,7 @@ export const useStorefrontStore = create<StorefrontState>()(
             newCollectionSlug: null,
             isNewCollectionLoading: false,
             hasLoadedNewCollection: false,
+            lastHydratedNewCollection: null,
             isSearchOpen: false,
             isBagOpen: false,
           });
@@ -178,118 +149,63 @@ export const useStorefrontStore = create<StorefrontState>()(
           newCollectionItems: items,
           isNewCollectionLoading: false,
           hasLoadedNewCollection: true,
+          lastHydratedNewCollection: items,
         });
       },
 
-      setFilters: (partial) => {
-        set((state) => ({
-          filters: {
-            ...state.filters,
-            ...partial,
-          },
-        }));
-      },
-
-      resetFilters: () => {
-        set({ filters: { ...DEFAULT_STORE_FILTERS } });
-      },
-
-      fetchCatalog: async (slug, overrideFilters, signal) => {
-        const nextFilters: NormalizedStoreFilters = {
-          ...get().filters,
-          ...overrideFilters,
-        };
+      beginCatalogRequest: (slug) => {
         const requestId = get().latestRequestId + 1;
-        const shouldFetchFacets = !get().hasLoadedCatalog || get().activeSlug !== slug;
-
         set({
           activeSlug: slug,
-          filters: nextFilters,
           isCatalogLoading: true,
           catalogError: null,
           latestRequestId: requestId,
         });
-
-        try {
-          const response = await storeApi.getCatalog(
-            slug,
-            {
-              category: nextFilters.category || undefined,
-              gender: nextFilters.gender || undefined,
-              colors: nextFilters.colors,
-              sizes: nextFilters.sizes,
-              includeFacets: shouldFetchFacets,
-              search: nextFilters.search || undefined,
-              sort: nextFilters.sort,
-              page: nextFilters.page,
-              limit: nextFilters.limit,
-            },
-            signal
-          );
-
-          if (get().latestRequestId !== requestId) return;
-
-          set((state) => ({
-            items: response.items,
-            total: response.total,
-            page: response.page,
-            totalPages: response.totalPages,
-            facets: shouldFetchFacets ? response.facets : state.facets,
-            isCatalogLoading: false,
-            hasLoadedCatalog: true,
-            catalogError: null,
-          }));
-        } catch (err) {
-          if (err instanceof DOMException && err.name === "AbortError") {
-            return;
-          }
-          if (get().latestRequestId !== requestId) return;
-
-          const message =
-            err instanceof Error
-              ? err.message
-              : "No pudimos cargar el catálogo en este momento.";
-
-          set({
-            items: [],
-            isCatalogLoading: false,
-            hasLoadedCatalog: true,
-            catalogError: message,
-          });
-        }
+        return requestId;
       },
 
-      fetchNewCollection: async (slug, signal) => {
-        if (get().hasLoadedNewCollection && get().newCollectionSlug === slug) return;
+      resolveCatalogRequest: (requestId, catalog) => {
+        if (get().latestRequestId !== requestId) return;
+        set({
+          items: catalog.items,
+          total: catalog.total,
+          page: catalog.page,
+          totalPages: catalog.totalPages,
+          facets: catalog.facets,
+          isCatalogLoading: false,
+          hasLoadedCatalog: true,
+          catalogError: null,
+        });
+      },
 
+      rejectCatalogRequest: (requestId, error) => {
+        if (get().latestRequestId !== requestId) return;
+        set({
+          ...(error ? { items: [], hasLoadedCatalog: true, catalogError: error } : {}),
+          isCatalogLoading: false,
+        });
+      },
+
+      beginNewCollectionRequest: (slug) => {
         set({ isNewCollectionLoading: true, newCollectionSlug: slug });
-        try {
-          const response = await storeApi.getCatalog(
-            slug,
-            { sort: "newest", recentDays: 30, limit: 12, includeFacets: false },
-            signal
-          );
-          if (get().newCollectionSlug !== slug) return;
+      },
 
-          set({
-            newCollectionItems: response.items,
-            newCollectionSlug: slug,
-            isNewCollectionLoading: false,
-            hasLoadedNewCollection: true,
-          });
-        } catch (err) {
-          if (err instanceof DOMException && err.name === "AbortError") {
-            set({ isNewCollectionLoading: false });
-            return;
-          }
-          if (get().newCollectionSlug !== slug) return;
-          set({
-            newCollectionItems: [],
-            newCollectionSlug: slug,
-            isNewCollectionLoading: false,
-            hasLoadedNewCollection: true,
-          });
-        }
+      resolveNewCollectionRequest: (slug, items) => {
+        if (get().newCollectionSlug !== slug) return;
+        set({
+          newCollectionItems: items,
+          isNewCollectionLoading: false,
+          hasLoadedNewCollection: true,
+        });
+      },
+
+      rejectNewCollectionRequest: (slug) => {
+        if (get().newCollectionSlug !== slug) return;
+        set({
+          newCollectionItems: [],
+          isNewCollectionLoading: false,
+          hasLoadedNewCollection: true,
+        });
       },
 
       setSearchOpen: (open) =>
@@ -313,14 +229,28 @@ export const useStorefrontStore = create<StorefrontState>()(
       addToBag: (slug, item, qty = 1) => {
         set((state) => {
           const currentBag = state.bagsBySlug[slug] ?? [];
-          const maxAllowed = item.stock > 0 ? item.stock : 99;
+          const maxAllowed = Math.max(0, Math.floor(item.stock));
+          const requestedQuantity = Number.isFinite(qty) ? Math.floor(qty) : 1;
           const existingIndex = currentBag.findIndex((i) => i.variantId === item.variantId);
+
+          if (maxAllowed <= 0 || requestedQuantity <= 0) {
+            return {
+              bagsBySlug: {
+                ...state.bagsBySlug,
+                [slug]: currentBag.filter((entry) => entry.variantId !== item.variantId),
+              },
+            };
+          }
 
           let nextBag: StoreBagItem[];
           if (existingIndex > -1) {
             nextBag = currentBag.map((entry, idx) =>
               idx === existingIndex
-                ? { ...entry, quantity: Math.min(maxAllowed, entry.quantity + qty) }
+                ? {
+                    ...entry,
+                    ...item,
+                    quantity: Math.min(maxAllowed, entry.quantity + requestedQuantity),
+                  }
                 : entry
             );
           } else {
@@ -328,7 +258,7 @@ export const useStorefrontStore = create<StorefrontState>()(
               ...currentBag,
               {
                 ...item,
-                quantity: Math.min(maxAllowed, Math.max(1, qty)),
+                quantity: Math.min(maxAllowed, requestedQuantity),
               },
             ];
           }
@@ -345,13 +275,15 @@ export const useStorefrontStore = create<StorefrontState>()(
       updateBagQuantity: (slug, variantId, quantity) => {
         set((state) => {
           const currentBag = state.bagsBySlug[slug] ?? [];
+          const requestedQuantity = Number.isFinite(quantity) ? Math.floor(quantity) : 0;
           const nextBag =
-            quantity <= 0
+            requestedQuantity <= 0
               ? currentBag.filter((item) => item.variantId !== variantId)
-              : currentBag.map((item) => {
+              : currentBag.flatMap((item) => {
                   if (item.variantId !== variantId) return item;
-                  const maxAllowed = item.stock > 0 ? item.stock : 99;
-                  return { ...item, quantity: Math.min(maxAllowed, quantity) };
+                  const maxAllowed = Math.max(0, Math.floor(item.stock));
+                  if (maxAllowed <= 0) return [];
+                  return { ...item, quantity: Math.min(maxAllowed, requestedQuantity) };
                 });
 
           return {
@@ -391,13 +323,3 @@ export const useStorefrontStore = create<StorefrontState>()(
     }
   )
 );
-
-export function countActiveStoreFilters(filters: NormalizedStoreFilters): number {
-  let count = 0;
-  if (filters.category) count += 1;
-  if (filters.gender) count += 1;
-  count += filters.colors.length;
-  count += filters.sizes.length;
-  if (filters.search) count += 1;
-  return count;
-}

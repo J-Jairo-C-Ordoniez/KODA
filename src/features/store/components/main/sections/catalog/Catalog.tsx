@@ -3,22 +3,26 @@
 import type {
   StoreCatalogResponse,
   StorefrontProfile,
+  StoreHeroSlideItem,
   StoreProductCardItem,
 } from '@/features/store/api/store.api';
 import { useStoreCatalog } from '@/features/store/hooks/useStoreCatalog';
+import { useStoreHeroSlides } from '@/features/store/hooks/useStoreHeroSlides';
 import { formatAttributeLabel } from '@/features/store/utils/colorSwatch';
-import FilterBar from '@/features/store/components/main/sections/catalog/main/sections/FilterBar';
-import ProductGrid from '@/features/store/components/main/sections/catalog/main/sections/ProductGrid';
-import ProductGridSkeleton from '@/features/store/components/main/sections/catalog/main/ui/ProductGridSkeleton';
-import StoreCategories from '@/features/store/components/main/sections/catalog/main/sections/StoreCategories';
-import StoreHero from '@/features/store/components/main/sections/catalog/main/sections/StoreHero';
-import StoreNewCollection from '@/features/store/components/main/sections/catalog/main/sections/StoreNewCollection';
+import { hasStoreNavigationContext } from '@/features/store/utils/storeFilters';
+import FilterBar from '@/features/store/components/Main/sections/catalog/main/sections/FilterBar';
+import ProductGrid from '@/features/store/components/Main/sections/catalog/main/sections/ProductGrid';
+import ProductGridSkeleton from '@/features/store/components/Main/sections/catalog/main/ui/ProductGridSkeleton';
+import StoreCategories from '@/features/store/components/Main/sections/catalog/main/sections/StoreCategories';
+import StoreHero from '@/features/store/components/Main/sections/catalog/main/sections/StoreHero';
+import StoreNewCollection from '@/features/store/components/Main/sections/catalog/main/sections/StoreNewCollection';
 
 interface Props {
   tenant: StorefrontProfile;
   slug: string;
   initialCatalog?: StoreCatalogResponse;
   initialNewCollection?: StoreProductCardItem[];
+  initialHeroSlides?: StoreHeroSlideItem[];
   initialSearchParamsKey?: string;
 }
 
@@ -27,13 +31,7 @@ const GENDER_HEADING: Record<string, string> = {
   hombre: 'Colección Hombre',
 };
 
-export default function Catalog({
-  tenant,
-  slug,
-  initialCatalog,
-  initialNewCollection,
-  initialSearchParamsKey = '',
-}: Props) {
+export default function Catalog({tenant, slug, initialCatalog, initialNewCollection,initialHeroSlides,initialSearchParamsKey = '',}: Props) {
   const {
     products,
     total,
@@ -51,7 +49,12 @@ export default function Catalog({
     refetch,
   } = useStoreCatalog(slug, initialCatalog, initialSearchParamsKey);
 
-  const hasNavigationContext = Boolean(filters.search || filters.category || filters.gender);
+  const hasNavigationContext = hasStoreNavigationContext(filters);
+  const { slides: fetchedHeroSlides } = useStoreHeroSlides(
+    slug,
+    !hasNavigationContext && initialHeroSlides === undefined
+  );
+  const heroSlides = initialHeroSlides ?? fetchedHeroSlides;
 
   const contextHeading = filters.search
     ? `Resultados para "${filters.search}"`
@@ -64,28 +67,22 @@ export default function Catalog({
   return (
     <div className="pb-20">
       {hasNavigationContext ? (
-        <header className="mx-auto w-full max-w-6xl px-4 pt-8 pb-6 sm:px-6 sm:pt-12 sm:pb-8">
-          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-foreground/45">
-            {tenant.businessName}
-            {tenant.type ? ` · ${formatAttributeLabel(tenant.type)}` : ''}
-          </p>
-          <div className="mt-2 flex flex-wrap items-baseline justify-between gap-3">
-            <h1 className="text-3xl font-bold leading-tight tracking-tight text-primary sm:text-4xl">
-              {contextHeading}
-            </h1>
-            {!isLoading && (
-              <span className="text-sm font-medium text-foreground/55">
-                {total} {total === 1 ? 'prenda' : 'prendas'}
-              </span>
-            )}
-          </div>
+        <header className="mx-auto w-full max-w-6xl px-4 pt-8 pb-6 text-center sm:px-6 sm:pt-12 sm:pb-8">
+          <h1 className="text-3xl font-bold leading-tight tracking-tight text-primary sm:text-4xl">
+            {contextHeading}
+          </h1>
+          {filters.search && (
+            <p className="mt-2 text-sm text-foreground/65 sm:text-base">
+              {total} {total === 1 ? 'resultado' : 'resultados'}
+            </p>
+          )}
         </header>
       ) : (
         <>
           <h1 className="sr-only">
             {tenant.businessName} — Encuentra tu estilo
           </h1>
-          <StoreHero businessName={tenant.businessName} />
+          <StoreHero businessName={tenant.businessName} slides={heroSlides} />
           <StoreCategories
             slug={slug}
             categories={facets.categories}
@@ -102,7 +99,7 @@ export default function Catalog({
       <section
         id="store-catalog"
         aria-label="Catálogo de productos"
-        className={hasNavigationContext ? '' : 'scroll-mt-[52px] pt-10 sm:pt-14'}
+        className={hasNavigationContext ? '' : 'scroll-mt-13 pt-10 sm:pt-14'}
       >
         <div id="store-catalog-trigger" aria-hidden="true" className="h-px w-full" />
 
@@ -131,6 +128,7 @@ export default function Catalog({
             whatsApp={tenant.whatsApp}
             error={error}
             hasActiveFilter={hasFilters}
+            hideCategory={Boolean(filters.category)}
             filterLabel={filters.search || filters.category}
             page={page}
             totalPages={totalPages}

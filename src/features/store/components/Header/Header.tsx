@@ -75,6 +75,7 @@ export default function Header({ tenant }: Props) {
 
   const bagCount = (bagItems ?? []).reduce((sum, item) => sum + item.quantity, 0);
   const isCatalogRoute = pathname === `/${slug}`;
+  const isAboutRoute = pathname === `/${slug}/about`;
   const activeFilters = parseFiltersFromSearchParams(new URLSearchParams(searchParams.toString()));
   const activeGender = isCatalogRoute ? activeFilters.gender : '';
   const activeCategory = isCatalogRoute ? activeFilters.category : '';
@@ -106,6 +107,7 @@ export default function Header({ tenant }: Props) {
   }, [isCatalogRoute, hasNavigationContext]);
 
   const showCenterMenu = !isCatalogRoute || hasNavigationContext || isCatalogInView;
+  const showAboutLink = !showCenterMenu;
   const mobileDepartmentLinks = DEPARTMENT_TABS.map((dept) => ({
     label: dept.label,
     value: dept.value,
@@ -132,37 +134,52 @@ export default function Header({ tenant }: Props) {
             </Link>
           </div>
 
-          <nav
-            aria-label="Navegación de catálogo"
-            aria-hidden={!showCenterMenu}
-            inert={!showCenterMenu}
-            className={`hidden items-center justify-center gap-1 transition-[opacity,transform] duration-500 ease-out lg:flex ${
-              showCenterMenu
-                ? 'translate-y-0 opacity-100'
-                : 'pointer-events-none -translate-y-1 opacity-0'
-            }`}
-          >
-            {DEPARTMENT_TABS.map((dept) => {
-              const isActive = isCatalogRoute && activeGender === dept.value && !activeCategory;
-              const href = dept.value
-                ? `/${slug}?gender=${dept.value}`
-                : `/${slug}#store-catalog`;
+          <div className="relative hidden items-center justify-center lg:flex">
+            <Link
+              href={`/${slug}/about`}
+              aria-hidden={!showAboutLink}
+              inert={!showAboutLink}
+              className={`absolute rounded-full px-3 py-2 text-sm font-medium leading-[0.92] tracking-tight text-primary/70 transition-[opacity,transform,color,background-color] duration-500 ease-out hover:bg-primary/5 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
+                showAboutLink
+                  ? 'translate-y-0 opacity-100'
+                  : 'pointer-events-none -translate-y-1 opacity-0'
+              }`}
+            >
+              Nosotros
+            </Link>
 
-              return (
-                <Link
-                  key={dept.label}
-                  href={href}
-                  className={`rounded-full px-3 py-2 text-sm font-medium leading-[0.92] tracking-tight transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
-                    isActive
-                      ? 'bg-primary/8 text-primary'
-                      : 'text-primary/70 hover:bg-primary/5 hover:text-primary'
-                  }`}
-                >
-                  {dept.label}
-                </Link>
-              );
-            })}
-          </nav>
+            <nav
+              aria-label="Navegación de catálogo"
+              aria-hidden={!showCenterMenu}
+              inert={!showCenterMenu}
+              className={`flex items-center justify-center gap-1 transition-[opacity,transform] duration-500 ease-out ${
+                showCenterMenu
+                  ? 'translate-y-0 opacity-100'
+                  : 'pointer-events-none translate-y-1 opacity-0'
+              }`}
+            >
+              {DEPARTMENT_TABS.map((dept) => {
+                const isActive = isCatalogRoute && activeGender === dept.value && !activeCategory;
+                const href = dept.value
+                  ? `/${slug}?gender=${dept.value}`
+                  : `/${slug}#store-catalog`;
+
+                return (
+                  <Link
+                    key={dept.label}
+                    href={href}
+                    className={`rounded-full px-3 py-2 text-sm font-medium leading-[0.92] tracking-tight transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
+                      isActive
+                        ? 'bg-primary/8 text-primary'
+                        : 'text-primary/70 hover:bg-primary/5 hover:text-primary'
+                    }`}
+                  >
+                    {dept.label}
+                  </Link>
+                );
+              })}
+            </nav>
+          </div>
 
           <div className="flex items-center justify-self-end gap-1.5">
             <button
@@ -223,6 +240,8 @@ export default function Header({ tenant }: Props) {
 
       <StoreMobileMenu
         links={mobileDepartmentLinks}
+        aboutHref={`/${slug}/about`}
+        isAboutRoute={isAboutRoute}
         activeValue={activeGender}
         isCatalogRoute={isCatalogRoute}
         hasActiveCategory={Boolean(activeCategory)}

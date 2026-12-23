@@ -2,6 +2,7 @@
 
 import Header from '@/features/store/components/Header/Header';
 import Footer from '@/features/store/components/Footer/Footer';
+import type { StorefrontProfile } from '@/features/store/api/store.api';
 import { useStoreTenant } from '@/features/store/hooks/useStoreTenant';
 import Error from '@/shared/components/Error';
 import Loader from '@/shared/components/Loader';
@@ -9,11 +10,12 @@ import { StorefrontProvider } from '@/features/store/components/StorefrontContex
 
 interface Props {
   slug: string;
+  initialTenant: StorefrontProfile | null;
   children: React.ReactNode;
 }
 
-export default function StoreLayoutChrome({ slug, children }: Props) {
-  const { tenant, isLoading, error } = useStoreTenant(slug);
+export default function StoreLayoutChrome({ slug, initialTenant, children }: Props) {
+  const { tenant, isLoading, error } = useStoreTenant(slug, initialTenant);
 
   if (isLoading) {
     return (

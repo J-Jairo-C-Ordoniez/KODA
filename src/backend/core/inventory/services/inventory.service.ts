@@ -2,8 +2,8 @@ import inventoryRepository from '../repositories/inventory.repository';
 
 const inventoryService = {
   async checkStock(variantId: string) {
-    const inventory = await inventoryRepository.getInventoryByVariantId(variantId);
-    return { variantId, stock: inventory ? inventory.stock : 0 };
+    const stock = await inventoryRepository.getTotalStockByVariantId(variantId);
+    return { variantId, stock };
   },
 
   async decreaseStock(variantId: string, amount: number) {

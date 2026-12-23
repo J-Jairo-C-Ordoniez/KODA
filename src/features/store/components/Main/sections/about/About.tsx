@@ -1,40 +1,98 @@
 'use client';
 
-import type { StorefrontProfile } from '@/features/store/api/store.api';
+import { useRef } from 'react';
+import gsap from 'gsap';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import { useGSAP } from '@gsap/react';
+import type {
+  StorefrontAboutData,
+  StorefrontProfile,
+} from '@/features/store/api/store.api';
 import AboutHero from './ui/AboutHero';
-import AboutShippingInfo from './ui/AboutShippingInfo';
-import AboutWhatsAppContact from './ui/AboutWhatsAppContact';
+import AboutSocialLinks from './ui/AboutSocialLinks';
+
+gsap.registerPlugin(useGSAP, ScrollTrigger);
 
 interface Props {
   tenant: StorefrontProfile;
   slug: string;
+  about: StorefrontAboutData | null;
 }
 
-export default function AboutView({ tenant }: Props) {
+export default function AboutView({ tenant, slug, about }: Props) {
+  const containerRef = useRef<HTMLElement>(null);
+
+  useGSAP(
+    () => {
+      if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+      const select = gsap.utils.selector(containerRef);
+      const heroTargets = select('[data-about-hero-reveal]');
+
+      if (heroTargets.length > 0) {
+        gsap.fromTo(
+          heroTargets,
+          { autoAlpha: 0, y: 20 },
+          {
+            autoAlpha: 1,
+            y: 0,
+            duration: 0.7,
+            stagger: 0.08,
+            ease: 'power2.out',
+            clearProps: 'transform',
+          }
+        );
+      }
+
+      const bands = select('[data-about-band]');
+      bands.forEach((band) => {
+        const items = band.querySelectorAll('[data-about-reveal]');
+        if (items.length === 0) return;
+
+        gsap.fromTo(
+          items,
+          { autoAlpha: 0, y: 24 },
+          {
+            autoAlpha: 1,
+            y: 0,
+            duration: 0.65,
+            stagger: 0.08,
+            ease: 'power2.out',
+            clearProps: 'transform',
+            scrollTrigger: {
+              trigger: band,
+              start: 'top 80%',
+              toggleActions: 'play none none none',
+            },
+          }
+        );
+      });
+    },
+    { scope: containerRef }
+  );
+
   return (
     <article
-      aria-label={`Información institucional sobre ${tenant.businessName}`}
-      className="mx-auto w-full max-w-5xl px-4 py-12 pb-24 sm:px-8 sm:py-16 lg:px-12"
+      ref={containerRef}
+      aria-label={`Información sobre ${tenant.businessName}`}
+      className="w-full overflow-x-clip bg-background text-foreground"
     >
-      <div className="space-y-10 sm:space-y-12">
-        <AboutHero
+      <AboutHero
+        slug={slug}
+        businessName={tenant.businessName}
+        type={tenant.type}
+        description={tenant.description}
+        logo={tenant.logo}
+        whatsApp={tenant.whatsApp}
+        memberSinceYear={about?.memberSinceYear ?? null}
+      />
+
+      {tenant.socialLinks && (
+        <AboutSocialLinks
           businessName={tenant.businessName}
-          type={tenant.type}
-          description={tenant.description}
-          logo={tenant.logo}
+          socialLinks={tenant.socialLinks}
         />
-
-        <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:gap-8">
-          {tenant.whatsApp && (
-            <AboutWhatsAppContact
-              whatsApp={tenant.whatsApp}
-              businessName={tenant.businessName}
-            />
-          )}
-
-          <AboutShippingInfo />
-        </div>
-      </div>
+      )}
     </article>
   );
 }

@@ -18,12 +18,14 @@ function buildOrderBy(
   }
 }
 
-export function buildCatalogWhereClause(
+export type StoreCatalogQueryFilters = Pick<
+  StoreCatalogFilters,
+  "category" | "gender" | "colors" | "sizes" | "recentDays" | "search"
+>;
+
+function buildCatalogWhereClause(
   tenantId: string,
-  filters: Pick<
-    StoreCatalogFilters,
-    "category" | "gender" | "colors" | "sizes" | "recentDays" | "search"
-  >
+  filters: StoreCatalogQueryFilters = {}
 ): Prisma.VariantWhereInput {
   const { category, gender, colors = [], sizes = [], recentDays, search } = filters;
 
@@ -115,6 +117,7 @@ const storefrontRepository = {
         type: true,
         whatsApp: true,
         status: true,
+        createdAt: true,
         aboutUs: {
           select: {
             logo: true,
@@ -124,6 +127,109 @@ const storefrontRepository = {
         },
       },
     });
+  },
+
+  async findAboutSummaryByTenant(tenantId: string) {
+    const publicAvailableVariantFilter: Prisma.VariantWhereInput = {
+      isActive: true,
+      inventories: { some: { stock: { gt: 0 } } },
+    };
+
+    const [productCount, categoryCount, featuredBanner, featuredVariants, categories] =
+      await Promise.all([
+        prisma.product.count({
+          where: {
+            tenantId,
+            isPublic: true,
+            variants: { some: publicAvailableVariantFilter },
+          },
+        }),
+        prisma.category.count({
+          where: {
+            tenantId,
+            products: {
+              some: {
+                isPublic: true,
+                variants: { some: publicAvailableVariantFilter },
+              },
+            },
+          },
+        }),
+        prisma.storeHeroSlide.findFirst({
+          where: {
+            tenantId,
+            isActive: true,
+            kind: "image",
+            imageUrl: { not: null },
+          },
+          orderBy: [{ order: "asc" }, { createdAt: "asc" }],
+          select: {
+            imageUrl: true,
+            imageAlt: true,
+            label: true,
+          },
+        }),
+        prisma.variant.findMany({
+          where: {
+            ...publicAvailableVariantFilter,
+            product: { is: { tenantId, isPublic: true } },
+            images: { some: {} },
+          },
+          orderBy: [{ popularity: "desc" }, { createdAt: "desc" }],
+          take: 4,
+          select: {
+            variantId: true,
+            name: true,
+            product: {
+              select: {
+                name: true,
+              },
+            },
+            images: {
+              orderBy: [{ isPrimary: "desc" }, { imageId: "asc" }],
+              take: 1,
+              select: {
+                content: true,
+              },
+            },
+          },
+        }),
+        prisma.category.findMany({
+          where: {
+            tenantId,
+            products: {
+              some: {
+                isPublic: true,
+                variants: { some: publicAvailableVariantFilter },
+              },
+            },
+          },
+          orderBy: { name: "asc" },
+          take: 6,
+          select: {
+            categoryId: true,
+            name: true,
+            _count: {
+              select: {
+                products: {
+                  where: {
+                    isPublic: true,
+                    variants: { some: publicAvailableVariantFilter },
+                  },
+                },
+              },
+            },
+          },
+        }),
+      ]);
+
+    return {
+      productCount,
+      categoryCount,
+      featuredBanner,
+      featuredVariants,
+      categories,
+    };
   },
 
   findHeroSlidesByTenant(tenantId: string) {
@@ -145,25 +251,34 @@ const storefrontRepository = {
     });
   },
 
-  groupCatalogVariantsByColor(where: Prisma.VariantWhereInput) {
+  groupCatalogVariantsByColor(params: {
+    tenantId: string;
+    filters?: StoreCatalogQueryFilters;
+  }) {
     return prisma.variant.groupBy({
-      where,
+      where: buildCatalogWhereClause(params.tenantId, params.filters),
       by: ["color"],
       _count: { _all: true },
     });
   },
 
-  groupCatalogVariantsBySize(where: Prisma.VariantWhereInput) {
+  groupCatalogVariantsBySize(params: {
+    tenantId: string;
+    filters?: StoreCatalogQueryFilters;
+  }) {
     return prisma.variant.groupBy({
-      where,
+      where: buildCatalogWhereClause(params.tenantId, params.filters),
       by: ["size"],
       _count: { _all: true },
     });
   },
 
-  groupCatalogVariantsByProduct(where: Prisma.VariantWhereInput) {
+  groupCatalogVariantsByProduct(params: {
+    tenantId: string;
+    filters?: StoreCatalogQueryFilters;
+  }) {
     return prisma.variant.groupBy({
-      where,
+      where: buildCatalogWhereClause(params.tenantId, params.filters),
       by: ["productId"],
       _count: { _all: true },
     });
@@ -206,15 +321,16 @@ const storefrontRepository = {
   },
 
   findCatalogVariants(params: {
-    where: Prisma.VariantWhereInput;
+    tenantId: string;
+    filters?: StoreCatalogQueryFilters;
     sort: StoreSortOption;
     skip: number;
     take: number;
   }) {
-    const { where, sort, skip, take } = params;
+    const { tenantId, filters, sort, skip, take } = params;
 
     return prisma.variant.findMany({
-      where,
+      where: buildCatalogWhereClause(tenantId, filters),
       orderBy: buildOrderBy(sort),
       skip,
       take,
@@ -256,8 +372,13 @@ const storefrontRepository = {
     });
   },
 
-  countCatalogVariants(where: Prisma.VariantWhereInput) {
-    return prisma.variant.count({ where });
+  countCatalogVariants(params: {
+    tenantId: string;
+    filters?: StoreCatalogQueryFilters;
+  }) {
+    return prisma.variant.count({
+      where: buildCatalogWhereClause(params.tenantId, params.filters),
+    });
   },
 
   findVariantDetail(tenantId: string, variantId: string) {

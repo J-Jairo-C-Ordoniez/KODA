@@ -15,6 +15,8 @@ interface DepartmentLink {
 
 interface Props {
   links: readonly DepartmentLink[];
+  aboutHref: string;
+  isAboutRoute: boolean;
   activeValue: string;
   isCatalogRoute: boolean;
   hasActiveCategory: boolean;
@@ -24,6 +26,8 @@ interface Props {
 
 export default function StoreMobileMenu({
   links,
+  aboutHref,
+  isAboutRoute,
   activeValue,
   isCatalogRoute,
   hasActiveCategory,
@@ -114,6 +118,21 @@ export default function StoreMobileMenu({
                 </li>
               );
             })}
+            <li className="store-menu-link invisible">
+              <Link
+                href={aboutHref}
+                onClick={onClose}
+                className={`group flex w-fit items-center rounded-full px-6 py-3.5 outline-none transition-colors duration-200 focus-visible:ring-2 focus-visible:ring-accent ${
+                  isAboutRoute
+                    ? 'bg-primary/8 text-primary'
+                    : 'text-primary/80 hover:bg-primary/10 hover:text-primary'
+                }`}
+              >
+                <span className="text-xl font-medium leading-tight tracking-tight sm:text-2xl">
+                  Nosotros
+                </span>
+              </Link>
+            </li>
           </ul>
         </nav>
       </div>

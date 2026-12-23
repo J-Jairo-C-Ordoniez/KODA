@@ -23,10 +23,8 @@ export default function StoreNewCollection({ slug, whatsApp, initialItems }: Pro
   const [canScrollPrev, setCanScrollPrev] = useState(false);
   const [canScrollNext, setCanScrollNext] = useState(false);
 
-  const { items, isLoading, hasLoaded, useInitialSnapshot } = useStoreNewCollection(
-    slug,
-    initialItems
-  );
+  const { items, isLoading, hasLoaded, error, useInitialSnapshot, refetch } =
+    useStoreNewCollection(slug, initialItems);
   const collectionKey = useMemo(
     () => items.map((item) => item.variantId).join(','),
     [items]
@@ -96,7 +94,7 @@ export default function StoreNewCollection({ slug, whatsApp, initialItems }: Pro
     track.scrollBy({ left: direction * step, behavior: 'smooth' });
   };
 
-  if ((hasLoaded || initialItems !== undefined) && !isLoading && items.length === 0) {
+  if ((hasLoaded || initialItems !== undefined) && !isLoading && !error && items.length === 0) {
     return null;
   }
 
@@ -112,7 +110,21 @@ export default function StoreNewCollection({ slug, whatsApp, initialItems }: Pro
         </h2>
       </header>
 
-      {!useInitialSnapshot && (isLoading || !hasLoaded) && items.length === 0 ? (
+      {error && items.length === 0 && !isLoading ? (
+        <div
+          role="alert"
+          className="mx-auto flex max-w-md flex-col items-center gap-4 px-6 py-12 text-center"
+        >
+          <p className="text-sm text-foreground/75">{error}</p>
+          <button
+            type="button"
+            onClick={refetch}
+            className="cursor-pointer rounded-full border border-primary/20 px-5 py-2 text-sm font-medium text-primary transition-colors hover:bg-primary/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+          >
+            Reintentar
+          </button>
+        </div>
+      ) : !useInitialSnapshot && (isLoading || !hasLoaded) && items.length === 0 ? (
         <ul
           aria-hidden="true"
           className="flex gap-8 overflow-hidden px-6 pt-6 pb-16 sm:gap-10 sm:px-8 lg:gap-12 lg:pl-[35vw] lg:pr-16"

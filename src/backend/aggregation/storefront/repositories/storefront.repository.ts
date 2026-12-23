@@ -117,6 +117,7 @@ const storefrontRepository = {
         type: true,
         whatsApp: true,
         status: true,
+        createdAt: true,
         aboutUs: {
           select: {
             logo: true,
@@ -126,6 +127,109 @@ const storefrontRepository = {
         },
       },
     });
+  },
+
+  async findAboutSummaryByTenant(tenantId: string) {
+    const publicAvailableVariantFilter: Prisma.VariantWhereInput = {
+      isActive: true,
+      inventories: { some: { stock: { gt: 0 } } },
+    };
+
+    const [productCount, categoryCount, featuredBanner, featuredVariants, categories] =
+      await Promise.all([
+        prisma.product.count({
+          where: {
+            tenantId,
+            isPublic: true,
+            variants: { some: publicAvailableVariantFilter },
+          },
+        }),
+        prisma.category.count({
+          where: {
+            tenantId,
+            products: {
+              some: {
+                isPublic: true,
+                variants: { some: publicAvailableVariantFilter },
+              },
+            },
+          },
+        }),
+        prisma.storeHeroSlide.findFirst({
+          where: {
+            tenantId,
+            isActive: true,
+            kind: "image",
+            imageUrl: { not: null },
+          },
+          orderBy: [{ order: "asc" }, { createdAt: "asc" }],
+          select: {
+            imageUrl: true,
+            imageAlt: true,
+            label: true,
+          },
+        }),
+        prisma.variant.findMany({
+          where: {
+            ...publicAvailableVariantFilter,
+            product: { is: { tenantId, isPublic: true } },
+            images: { some: {} },
+          },
+          orderBy: [{ popularity: "desc" }, { createdAt: "desc" }],
+          take: 4,
+          select: {
+            variantId: true,
+            name: true,
+            product: {
+              select: {
+                name: true,
+              },
+            },
+            images: {
+              orderBy: [{ isPrimary: "desc" }, { imageId: "asc" }],
+              take: 1,
+              select: {
+                content: true,
+              },
+            },
+          },
+        }),
+        prisma.category.findMany({
+          where: {
+            tenantId,
+            products: {
+              some: {
+                isPublic: true,
+                variants: { some: publicAvailableVariantFilter },
+              },
+            },
+          },
+          orderBy: { name: "asc" },
+          take: 6,
+          select: {
+            categoryId: true,
+            name: true,
+            _count: {
+              select: {
+                products: {
+                  where: {
+                    isPublic: true,
+                    variants: { some: publicAvailableVariantFilter },
+                  },
+                },
+              },
+            },
+          },
+        }),
+      ]);
+
+    return {
+      productCount,
+      categoryCount,
+      featuredBanner,
+      featuredVariants,
+      categories,
+    };
   },
 
   findHeroSlidesByTenant(tenantId: string) {

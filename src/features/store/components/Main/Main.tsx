@@ -3,6 +3,7 @@
 import { Suspense } from 'react';
 import type {
   StoreCatalogResponse,
+  StorefrontAboutData,
   StoreHeroSlideItem,
   StoreProductCardItem,
   StoreVariantDetail,
@@ -26,6 +27,7 @@ type MainProps =
   | {
       view: 'about';
       slug: string;
+      initialAbout?: StorefrontAboutData | null;
     }
   | {
       view: 'product';
@@ -64,5 +66,5 @@ export default function Main(props: MainProps) {
     );
   }
 
-  return <About tenant={tenant} slug={slug} />;
+  return <About tenant={tenant} slug={slug} about={props.initialAbout ?? null} />;
 }

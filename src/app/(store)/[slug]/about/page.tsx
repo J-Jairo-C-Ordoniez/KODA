@@ -23,6 +23,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function AboutPage({ params }: Props) {
   const { slug } = await params;
+  const aboutData = await storefrontService.getStorefrontAboutData(slug);
 
-  return <StoreAbout slug={slug} />;
+  return <StoreAbout slug={slug} initialAbout={aboutData} />;
 }

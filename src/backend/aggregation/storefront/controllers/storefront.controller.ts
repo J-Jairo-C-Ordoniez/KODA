@@ -14,6 +14,7 @@ const storefrontController = {
         type: profile.type,
         whatsApp: profile.whatsApp,
         logo: profile.logo,
+        socialLinks: profile.socialLinks,
       };
       return apiResponse.success(publicProfile);
     } catch (error) {

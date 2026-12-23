@@ -36,11 +36,37 @@ export interface StorefrontProfile {
   type: string;
   whatsApp: string;
   logo: string | null;
+  socialLinks: StorefrontSocialLinks | null;
 }
 
 export interface StorefrontProfileInternal extends StorefrontProfile {
   tenantId: string;
-  socialLinks: StorefrontSocialLinks | null;
+  createdAt: Date;
+}
+
+export interface StorefrontAboutCategory {
+  categoryId: string;
+  name: string;
+  count: number;
+}
+
+export interface StorefrontAboutImage {
+  variantId: string;
+  src: string;
+  alt: string;
+  label: string;
+}
+
+export interface StorefrontAboutData {
+  memberSinceYear: number;
+  productCount: number;
+  categoryCount: number;
+  featuredBanner: {
+    src: string;
+    alt: string;
+  } | null;
+  featuredImages: StorefrontAboutImage[];
+  categories: StorefrontAboutCategory[];
 }
 
 export interface StoreProductImage {

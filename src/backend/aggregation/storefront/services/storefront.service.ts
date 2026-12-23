@@ -8,6 +8,7 @@ import type {
   StoreCatalogResponse,
   StoreCategoryFacet,
   StoreFacetOption,
+  StorefrontAboutData,
   StorefrontProfile,
   StorefrontProfileInternal,
   StorefrontSocialLinks,
@@ -48,7 +49,16 @@ function sumStock(inventories: Array<{ stock: number }>): number {
 
 function normalizeSocialLinks(value: Prisma.JsonValue | null | undefined): StorefrontSocialLinks | null {
   if (!value || typeof value !== "object" || Array.isArray(value)) return null;
-  return value as StorefrontSocialLinks;
+  const normalized: StorefrontSocialLinks = {};
+  for (const [key, raw] of Object.entries(value)) {
+    if (typeof raw !== "string") continue;
+    const trimmed = raw.trim();
+    if (!trimmed) continue;
+    if (/^https?:\/\//i.test(trimmed)) {
+      normalized[key] = trimmed;
+    }
+  }
+  return Object.keys(normalized).length > 0 ? normalized : null;
 }
 
 const EMPTY_FACETS: StoreCatalogFacets = {
@@ -81,6 +91,7 @@ const getCachedProfileBySlug = cache(async (cleanSlug: string): Promise<Storefro
     whatsApp: tenant.whatsApp,
     logo: about?.logo ?? null,
     socialLinks: normalizeSocialLinks(about?.socialLinks),
+    createdAt: tenant.createdAt,
   };
 });
 
@@ -136,6 +147,53 @@ const storefrontService = {
       type: profile.type,
       whatsApp: profile.whatsApp,
       logo: profile.logo,
+      socialLinks: profile.socialLinks,
+    };
+  },
+
+  async getStorefrontAboutData(slug: string): Promise<StorefrontAboutData | null> {
+    const cleanSlug = slug.trim();
+    if (!cleanSlug) return null;
+    const profile = await getCachedProfileBySlug(cleanSlug);
+    if (!profile) return null;
+
+    const summary = await storefrontRepository.findAboutSummaryByTenant(profile.tenantId);
+    const featuredBanner =
+      summary.featuredBanner?.imageUrl?.trim()
+        ? {
+            src: summary.featuredBanner.imageUrl.trim(),
+            alt:
+              summary.featuredBanner.imageAlt?.trim() ||
+              summary.featuredBanner.label?.trim() ||
+              profile.businessName,
+          }
+        : null;
+
+    const featuredImages = summary.featuredVariants.flatMap((variant) => {
+      const src = variant.images[0]?.content?.trim();
+      if (!src) return [];
+      const label = variant.product.name || variant.name;
+      return [
+        {
+          variantId: variant.variantId,
+          src,
+          alt: `${label} — ${profile.businessName}`,
+          label,
+        },
+      ];
+    });
+
+    return {
+      memberSinceYear: profile.createdAt.getFullYear(),
+      productCount: summary.productCount,
+      categoryCount: summary.categoryCount,
+      featuredBanner,
+      featuredImages,
+      categories: summary.categories.map((cat) => ({
+        categoryId: cat.categoryId,
+        name: cat.name,
+        count: cat._count.products,
+      })),
     };
   },
 

@@ -1,6 +1,7 @@
 import Main from '@/features/store/components/Main/Main';
 import type {
   StoreCatalogResponse,
+  StorefrontAboutData,
   StoreHeroSlideItem,
   StoreProductCardItem,
   StoreVariantDetail,
@@ -16,6 +17,7 @@ interface StoreCatalogProps {
 
 interface StoreSlugProps {
   slug: string;
+  initialAbout?: StorefrontAboutData | null;
 }
 
 interface StoreProductProps {
@@ -43,8 +45,8 @@ export function StoreCatalog({
   );
 }
 
-export function StoreAbout({ slug }: StoreSlugProps) {
-  return <Main view="about" slug={slug} />;
+export function StoreAbout({ slug, initialAbout }: StoreSlugProps) {
+  return <Main view="about" slug={slug} initialAbout={initialAbout} />;
 }
 
 export function StoreProduct({ slug, variantId, initialData }: StoreProductProps) {

@@ -68,7 +68,6 @@ export function buildUrlParamsFromFilters(filters: NormalizedStoreFilters): URLS
   return params;
 }
 
-/** True when the catalog is displaying a navigated or filtered state rather than the storefront. */
 export function hasStoreNavigationContext(filters: NormalizedStoreFilters): boolean {
   return Boolean(
     filters.category ||

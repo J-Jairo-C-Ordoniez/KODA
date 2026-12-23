@@ -132,10 +132,10 @@ export default function ProductDetailView({
         price={selectedVariant.price}
       />
 
-      <div className="mx-auto grid w-full max-w-[96rem] grid-cols-1 items-start gap-10 px-4 pt-6 sm:px-8 sm:pt-10 lg:grid-cols-[minmax(0,1fr)_21rem] lg:gap-12 lg:px-14 xl:grid-cols-[minmax(0,1fr)_22.5rem] xl:gap-16">
+      <div className="mx-auto grid w-full max-w-384 grid-cols-1 items-start gap-10 px-4 pt-6 sm:px-8 sm:pt-10 lg:grid-cols-[minmax(0,1fr)_21rem] lg:gap-12 lg:px-14 xl:grid-cols-[minmax(0,1fr)_22.5rem] xl:gap-16">
         <section
           aria-label="Imágenes de la prenda"
-          className="lg:sticky lg:top-[132px]"
+          className="lg:sticky lg:top-33"
         >
           <ProductGallery
             images={images}

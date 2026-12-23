@@ -7,12 +7,12 @@ export interface FashionCardPalette {
 }
 
 export const FASHION_CARD_PALETTES: readonly FashionCardPalette[] = [
-  { top: '#F5E4E7', bottom: '#E9C8CE', text: '#09090B' }, // Rosa empolvado / Blush
-  { top: '#F3ECE2', bottom: '#E4D6C3', text: '#09090B' }, // Lino / Arena cálida
-  { top: '#E3EBE5', bottom: '#C9DACA', text: '#09090B' }, // Salvia / Oliva suave
-  { top: '#E3EAF4', bottom: '#C6D4E9', text: '#09090B' }, // Denim lavado / Pizarra
-  { top: '#ECE5F3', bottom: '#D6C8E8', text: '#09090B' }, // Malva / Lavanda sutil
-  { top: '#F5E7DD', bottom: '#E6CCB9', text: '#09090B' }, // Arcilla / Durazno editorial
+  { top: '#F5E4E7', bottom: '#E9C8CE', text: '#09090B' },
+  { top: '#F3ECE2', bottom: '#E4D6C3', text: '#09090B' },
+  { top: '#E3EBE5', bottom: '#C9DACA', text: '#09090B' },
+  { top: '#E3EAF4', bottom: '#C6D4E9', text: '#09090B' },
+  { top: '#ECE5F3', bottom: '#D6C8E8', text: '#09090B' },
+  { top: '#F5E7DD', bottom: '#E6CCB9', text: '#09090B' },
 ];
 
 export function getFashionCardPalette(index: number): FashionCardPalette {
@@ -63,8 +63,6 @@ export function resolveGarmentCardPalette(
   if (!rgb) {
     return getFashionCardPalette(fallbackIndex);
   }
-
-  // Perceived brightness (0..255) to give light colors (e.g. beige, crema, menta) enough tonal depth.
   const brightness = (rgb[0] * 299 + rgb[1] * 587 + rgb[2] * 114) / 1000;
   const isVeryLight = brightness > 195;
   const isVeryDark = brightness < 60;

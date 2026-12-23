@@ -12,6 +12,7 @@ export function useStoreNewCollection(
   const collectionSlug = useStorefrontStore((state) => state.newCollectionSlug);
   const isLoading = useStorefrontStore((state) => state.isNewCollectionLoading);
   const hasLoaded = useStorefrontStore((state) => state.hasLoadedNewCollection);
+  const error = useStorefrontStore((state) => state.newCollectionError);
   const lastHydrated = useStorefrontStore((state) => state.lastHydratedNewCollection);
   const hydrate = useStorefrontStore((state) => state.hydrateNewCollection);
   const beginRequest = useStorefrontStore((state) => state.beginNewCollectionRequest);
@@ -28,9 +29,14 @@ export function useStoreNewCollection(
           signal
         );
         if (!signal?.aborted) resolveRequest(slug, response.items);
-      } catch (error) {
-        if (error instanceof DOMException && error.name === 'AbortError') return;
-        rejectRequest(slug);
+      } catch (err) {
+        if (err instanceof DOMException && err.name === 'AbortError') return;
+        const message =
+          err instanceof Error
+            ? err.message
+            : 'No pudimos cargar la nueva colección en este momento.';
+        console.error('[useStoreNewCollection] Error cargando nueva colección:', err);
+        rejectRequest(slug, message);
       }
     },
     [slug, beginRequest, resolveRequest, rejectRequest]
@@ -67,6 +73,8 @@ export function useStoreNewCollection(
     items: useInitialSnapshot ? initialItems! : items,
     isLoading: useInitialSnapshot ? false : isLoading,
     hasLoaded: useInitialSnapshot || hasLoaded,
+    error: useInitialSnapshot ? null : error,
     useInitialSnapshot,
+    refetch: () => requestCollection(),
   };
 }

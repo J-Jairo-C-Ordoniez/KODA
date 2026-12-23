@@ -1,5 +1,6 @@
 'use client';
 
+import { useEffect } from 'react';
 import type {
   StoreCatalogResponse,
   StorefrontProfile,
@@ -50,19 +51,47 @@ export default function Catalog({tenant, slug, initialCatalog, initialNewCollect
   } = useStoreCatalog(slug, initialCatalog, initialSearchParamsKey);
 
   const hasNavigationContext = hasStoreNavigationContext(filters);
-  const { slides: fetchedHeroSlides } = useStoreHeroSlides(
+  const { slides: fetchedHeroSlides, error: heroSlidesError } = useStoreHeroSlides(
     slug,
     !hasNavigationContext && initialHeroSlides === undefined
   );
   const heroSlides = initialHeroSlides ?? fetchedHeroSlides;
 
+  useEffect(() => {
+    if (heroSlidesError) {
+      console.error('[Catalog] Error cargando slides del hero:', heroSlidesError);
+    }
+  }, [heroSlidesError]);
+
+  const colorLabels = filters.colors.map((color) => formatAttributeLabel(color)).filter(Boolean);
+  const sizeLabels = filters.sizes.map((size) => size.trim().toUpperCase()).filter(Boolean);
+  const attributeParts = [
+    ...colorLabels,
+    sizeLabels.length === 1
+      ? `Talla ${sizeLabels[0]}`
+      : sizeLabels.length > 1
+        ? `Tallas ${sizeLabels.join(', ')}`
+        : '',
+  ].filter(Boolean);
+
+  const baseHeading = filters.category
+    ? formatAttributeLabel(filters.category)
+    : filters.gender
+      ? (GENDER_HEADING[filters.gender] ?? tenant.businessName)
+      : attributeParts.length > 0
+        ? 'Resultados'
+        : tenant.businessName;
+
   const contextHeading = filters.search
     ? `Resultados para "${filters.search}"`
-    : filters.category
-      ? formatAttributeLabel(filters.category)
-      : filters.gender
-        ? (GENDER_HEADING[filters.gender] ?? tenant.businessName)
-        : tenant.businessName;
+    : [baseHeading, ...attributeParts].filter(Boolean).join(' · ');
+
+  const filterLabel =
+    filters.search ||
+    [filters.category ? formatAttributeLabel(filters.category) : '', ...attributeParts]
+      .filter(Boolean)
+      .join(' · ') ||
+    undefined;
 
   return (
     <div className="pb-20">
@@ -129,7 +158,7 @@ export default function Catalog({tenant, slug, initialCatalog, initialNewCollect
             error={error}
             hasActiveFilter={hasFilters}
             hideCategory={Boolean(filters.category)}
-            filterLabel={filters.search || filters.category}
+            filterLabel={filterLabel}
             page={page}
             totalPages={totalPages}
             onPageChange={(nextPage) => {

@@ -1,9 +1,7 @@
 import { cache } from "react";
 import type { Prisma, SubscriptionStatus } from "@prisma/client";
 import { NotFoundError } from "@/backend/utils/appError";
-import storefrontRepository, {
-  buildCatalogWhereClause,
-} from "../repositories/storefront.repository";
+import storefrontRepository from "../repositories/storefront.repository";
 import type {
   StoreCatalogFacets,
   StoreCatalogFilters,
@@ -191,20 +189,28 @@ const storefrontService = {
       "category" | "gender" | "colors" | "sizes" | "recentDays" | "search"
     > = {}
   ): Promise<StoreCatalogFacets> {
-    const whereForFacet = (excluded: "category" | "colors" | "sizes") =>
-      buildCatalogWhereClause(tenantId, {
-        category: excluded === "category" ? undefined : filters.category,
-        gender: filters.gender,
-        colors: excluded === "colors" ? [] : filters.colors,
-        sizes: excluded === "sizes" ? [] : filters.sizes,
-        recentDays: filters.recentDays,
-        search: filters.search,
-      });
+    const filtersWithout = (excluded: "category" | "colors" | "sizes") => ({
+      category: excluded === "category" ? undefined : filters.category,
+      gender: filters.gender,
+      colors: excluded === "colors" ? [] : filters.colors,
+      sizes: excluded === "sizes" ? [] : filters.sizes,
+      recentDays: filters.recentDays,
+      search: filters.search,
+    });
 
     const [categoryProducts, colorGroups, sizeGroups] = await Promise.all([
-      storefrontRepository.groupCatalogVariantsByProduct(whereForFacet("category")),
-      storefrontRepository.groupCatalogVariantsByColor(whereForFacet("colors")),
-      storefrontRepository.groupCatalogVariantsBySize(whereForFacet("sizes")),
+      storefrontRepository.groupCatalogVariantsByProduct({
+        tenantId,
+        filters: filtersWithout("category"),
+      }),
+      storefrontRepository.groupCatalogVariantsByColor({
+        tenantId,
+        filters: filtersWithout("colors"),
+      }),
+      storefrontRepository.groupCatalogVariantsBySize({
+        tenantId,
+        filters: filtersWithout("sizes"),
+      }),
     ]);
     const categoryPreviews = await storefrontRepository.findCategoryPreviewsForProducts(
       tenantId,
@@ -307,18 +313,19 @@ const storefrontService = {
     const safePage = Number.isSafeInteger(page) ? Math.min(1_000, Math.max(1, page)) : 1;
     const safeLimit = Number.isSafeInteger(limit) ? Math.min(48, Math.max(1, limit)) : 12;
 
-    const whereClause = buildCatalogWhereClause(profile.tenantId, {
+    const catalogFilters = {
       category,
       gender,
       colors,
       sizes,
       recentDays,
       search,
-    });
+    };
 
     const skip = (safePage - 1) * safeLimit;
     const variants = await storefrontRepository.findCatalogVariants({
-      where: whereClause,
+      tenantId: profile.tenantId,
+      filters: catalogFilters,
       sort,
       skip,
       take: safeLimit,
@@ -327,17 +334,13 @@ const storefrontService = {
     const needsCount = safePage > 1 || variants.length === safeLimit;
     const [total, facets] = await Promise.all([
       needsCount
-        ? storefrontRepository.countCatalogVariants(whereClause)
+        ? storefrontRepository.countCatalogVariants({
+            tenantId: profile.tenantId,
+            filters: catalogFilters,
+          })
         : Promise.resolve(variants.length),
       includeFacets
-        ? this.getCatalogFacets(profile.tenantId, {
-            category,
-            gender,
-            colors,
-            sizes,
-            recentDays,
-            search,
-          })
+        ? this.getCatalogFacets(profile.tenantId, catalogFilters)
         : Promise.resolve(EMPTY_FACETS),
     ]);
 

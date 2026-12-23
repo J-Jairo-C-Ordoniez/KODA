@@ -18,12 +18,14 @@ function buildOrderBy(
   }
 }
 
-export function buildCatalogWhereClause(
+export type StoreCatalogQueryFilters = Pick<
+  StoreCatalogFilters,
+  "category" | "gender" | "colors" | "sizes" | "recentDays" | "search"
+>;
+
+function buildCatalogWhereClause(
   tenantId: string,
-  filters: Pick<
-    StoreCatalogFilters,
-    "category" | "gender" | "colors" | "sizes" | "recentDays" | "search"
-  >
+  filters: StoreCatalogQueryFilters = {}
 ): Prisma.VariantWhereInput {
   const { category, gender, colors = [], sizes = [], recentDays, search } = filters;
 
@@ -145,25 +147,34 @@ const storefrontRepository = {
     });
   },
 
-  groupCatalogVariantsByColor(where: Prisma.VariantWhereInput) {
+  groupCatalogVariantsByColor(params: {
+    tenantId: string;
+    filters?: StoreCatalogQueryFilters;
+  }) {
     return prisma.variant.groupBy({
-      where,
+      where: buildCatalogWhereClause(params.tenantId, params.filters),
       by: ["color"],
       _count: { _all: true },
     });
   },
 
-  groupCatalogVariantsBySize(where: Prisma.VariantWhereInput) {
+  groupCatalogVariantsBySize(params: {
+    tenantId: string;
+    filters?: StoreCatalogQueryFilters;
+  }) {
     return prisma.variant.groupBy({
-      where,
+      where: buildCatalogWhereClause(params.tenantId, params.filters),
       by: ["size"],
       _count: { _all: true },
     });
   },
 
-  groupCatalogVariantsByProduct(where: Prisma.VariantWhereInput) {
+  groupCatalogVariantsByProduct(params: {
+    tenantId: string;
+    filters?: StoreCatalogQueryFilters;
+  }) {
     return prisma.variant.groupBy({
-      where,
+      where: buildCatalogWhereClause(params.tenantId, params.filters),
       by: ["productId"],
       _count: { _all: true },
     });
@@ -206,15 +217,16 @@ const storefrontRepository = {
   },
 
   findCatalogVariants(params: {
-    where: Prisma.VariantWhereInput;
+    tenantId: string;
+    filters?: StoreCatalogQueryFilters;
     sort: StoreSortOption;
     skip: number;
     take: number;
   }) {
-    const { where, sort, skip, take } = params;
+    const { tenantId, filters, sort, skip, take } = params;
 
     return prisma.variant.findMany({
-      where,
+      where: buildCatalogWhereClause(tenantId, filters),
       orderBy: buildOrderBy(sort),
       skip,
       take,
@@ -256,8 +268,13 @@ const storefrontRepository = {
     });
   },
 
-  countCatalogVariants(where: Prisma.VariantWhereInput) {
-    return prisma.variant.count({ where });
+  countCatalogVariants(params: {
+    tenantId: string;
+    filters?: StoreCatalogQueryFilters;
+  }) {
+    return prisma.variant.count({
+      where: buildCatalogWhereClause(params.tenantId, params.filters),
+    });
   },
 
   findVariantDetail(tenantId: string, variantId: string) {

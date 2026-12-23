@@ -30,5 +30,17 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function ProductPage({ params }: Props) {
   const { slug, id } = await params;
 
-  return <StoreProduct slug={slug} variantId={id} />;
+  let initialData: Awaited<
+    ReturnType<typeof storefrontService.getStorefrontVariantDetail>
+  > | null = null;
+
+  try {
+    initialData = await storefrontService.getStorefrontVariantDetail(slug, id);
+  } catch (error) {
+    if (!(error instanceof NotFoundError)) {
+      throw error;
+    }
+  }
+
+  return <StoreProduct slug={slug} variantId={id} initialData={initialData} />;
 }

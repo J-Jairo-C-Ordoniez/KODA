@@ -32,7 +32,10 @@ function reducer(state: State, action: Action): State {
       return {
         ...state,
         query: action.query,
-        ...(action.query.trim() ? {} : { results: [], total: 0, isLoading: false, error: null }),
+        results: [],
+        total: 0,
+        error: null,
+        isLoading: Boolean(action.query.trim()),
       };
     case 'SEARCH_START':
       return { ...state, isLoading: true, error: null };

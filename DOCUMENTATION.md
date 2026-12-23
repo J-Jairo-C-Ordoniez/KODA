@@ -215,6 +215,27 @@ KODA implementa un modelo multi-inquilino de base de datos compartida con esquem
 └────────────────────────────────────────────────────────┘
 ```
 
+### 4.3 Reglas de Frontera Arquitectónica y Carga SSR (ADR — Storefront)
+
+Para evitar el waterfall de peticiones en cliente (bloqueo de `Header`, `Footer` y contenido inicial mientras se resuelve el perfil y el catálogo) **sin acoplar los componentes cliente al backend**, se adopta formalmente la siguiente arquitectura de capas:
+
+1. **Los controladores son la entrada de las operaciones HTTP.**
+2. **Los servicios son la entrada de los casos de uso.**
+3. **Los repositorios son la única capa que conoce la persistencia** (construyen internamente las cláusulas `where` de Prisma y reciben parámetros de negocio).
+4. **Los Server Components pueden invocar servicios directamente** (evitando un *fetch* HTTP desde el servidor a su propia API).
+5. **Los Client Components nunca deben importar servicios ni repositorios** (reciben snapshots serializables por props y usan los hooks para interacciones posteriores).
+
+#### División de responsabilidades en `src/app/(store)/[slug]/*`
+- **Layout (`layout.tsx`):** Resuelve **únicamente** el contexto compartido de la tienda (`storefrontService.getStorefrontProfile(slug)`). **Nunca** debe cargar el catálogo completo, banners ni detalles de producto.
+- **Página principal (`page.tsx`):** Carga únicamente el catálogo correspondiente a `searchParams` y, solo cuando no hay filtros/contexto de navegación activos, carga en paralelo la colección nueva y los slides del hero.
+- **Página About (`about/page.tsx`):** Reutiliza el perfil ya resuelto por el Layout a través de `StorefrontProvider`.
+- **Detalle de producto (`product/[id]/page.tsx`):** Carga únicamente el detalle de la variante (`storefrontService.getStorefrontVariantDetail(slug, id)`).
+
+#### Caché, revalidación y aislamiento por `slug`
+- **Renderizado dinámico explícito:** `src/app/(store)/[slug]/layout.tsx` exporta `export const dynamic = 'force-dynamic'`, garantizando stock, precios y estado de suscripción actualizados e impidiendo reutilizar páginas estáticas entre comercios.
+- **Deduplicación solo por request:** `storefront.service.ts` usa `React.cache()` en `getCachedProfileBySlug(cleanSlug)` y `getCachedVariantDetail(slug, variantId)`, que se aísla estrictamente al ciclo de vida de cada petición (sin `unstable_cache` ni caché global compartida entre slugs).
+- **Aislamiento en cliente (Zustand):** `useStorefrontStore.hydrateTenant` limpia catálogo, facetas y colección nueva cada vez que cambia `activeSlug`, y `bagsBySlug` mantiene la bolsa particionada por `slug`.
+
 ---
 
 ## 5. Estructura del Código Fuente y Organización del Directorio
@@ -912,4 +933,14 @@ Al ejecutar el script de sembrado se generan automáticamente:
 - **Accesibilidad, Semántica y Preferencias:**
   - `LoginForm.tsx` incorpora `autoComplete="current-password"`, `inputMode="email"`, `aria-invalid`, `aria-describedby` enlazado a errores por campo (`email-error`, `password-error`) y al error global (`login-form-error`), y botón toggle con `aria-label` dinámico y `aria-pressed`.
   - `AuthWrapper.tsx` adopta la estética limpia de la landing (`rounded-3xl md:rounded-4xl`, tipografía de `home`), elimina el retraso de `2.2s` y respeta `prefers-reduced-motion: reduce` sin dejar elementos ocultos.
+
+#### 14. Recuperación de Carga SSR por Ruta y Desacoplamiento del Repositorio en Storefront (`(store)/[slug]/*`, `storefront.repository.ts`, `storefront.service.ts`)
+- **Desacoplamiento Prisma (P2):** `buildCatalogWhereClause` pasó a ser interno en `storefront.repository.ts`. Los métodos de listado, conteo y agregación de facetas ahora reciben parámetros de negocio (`tenantId`, `filters`, `sort`, `skip`, `take`).
+- **SSR selectivo y sin bloqueo inicial (P1):**
+  - `layout.tsx` exporta `dynamic = 'force-dynamic'` y carga únicamente el perfil del comercio (`getStorefrontProfile`), pasándolo como `initialTenant` a `StoreLayoutChrome`.
+  - `page.tsx` carga en servidor el catálogo filtrado y, solo en la vista base (sin filtros), la colección nueva y los slides del hero, pasándolos a `StoreCatalog` -> `Main` -> `Catalog`.
+  - `product/[id]/page.tsx` pasa `initialData` (o `null` si `NotFoundError`) a `StoreProduct` -> `Main` -> `Product`.
+  - `useStoreTenant` ahora distingue `undefined` (sin resultado de servidor) de `null` (tienda no disponible), evitando fetches redundantes y fugas de caché entre slugs.
+  - Se documentaron las 5 reglas de frontera arquitectónica y la estrategia de caché/aislamiento por `slug` en la **Sección 4.3**.
+
 

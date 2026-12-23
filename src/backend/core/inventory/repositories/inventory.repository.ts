@@ -8,6 +8,14 @@ const inventoryRepository = {
     });
   },
 
+  async getTotalStockByVariantId(variantId: string): Promise<number> {
+    const result = await prisma.inventory.aggregate({
+      where: { variantId },
+      _sum: { stock: true },
+    });
+    return result._sum.stock ?? 0;
+  },
+
   async getAllProductsWithInventory(tenantId: string) {
     return prisma.product.findMany({
       where: { tenantId },
@@ -33,8 +41,7 @@ const inventoryRepository = {
             isActive: true,
             inventories: {
               select: { inventoryId: true, stock: true },
-              take: 1,
-              orderBy: { createdAt: 'desc' }
+              orderBy: { createdAt: 'asc' }
             }
           }
         }
@@ -46,20 +53,45 @@ const inventoryRepository = {
   },
 
   async createOrUpdateStock(variantId: string, stock: number) {
-    const existing = await inventoryRepository.getInventoryByVariantId(variantId);
-    if (existing) {
-      return prisma.inventory.update({
-        where: { inventoryId: existing.inventoryId },
-        data: { stock }
-      });
-    } else {
-      return prisma.inventory.create({
-        data: {
-          variantId,
-          stock
-        }
-      });
+    const stockVal = Number(stock);
+    if (!Number.isFinite(stockVal) || stockVal < 0) {
+      throw new Error('El stock debe ser un número válido mayor o igual a 0');
     }
+    const normalizedStock = Math.floor(stockVal);
+
+    return prisma.$transaction(async (tx) => {
+      const existingInventories = await tx.inventory.findMany({
+        where: { variantId },
+        orderBy: { createdAt: 'asc' },
+        select: { inventoryId: true },
+      });
+
+      if (existingInventories.length === 0) {
+        return tx.inventory.create({
+          data: {
+            variantId,
+            stock: normalizedStock,
+          },
+        });
+      }
+
+      const [primary, ...extras] = existingInventories;
+      const updated = await tx.inventory.update({
+        where: { inventoryId: primary.inventoryId },
+        data: { stock: normalizedStock },
+      });
+
+      if (extras.length > 0) {
+        await tx.inventory.updateMany({
+          where: {
+            inventoryId: { in: extras.map((inv) => inv.inventoryId) },
+          },
+          data: { stock: 0 },
+        });
+      }
+
+      return updated;
+    });
   },
 
   async getLowStockItems(tenantId: string) {

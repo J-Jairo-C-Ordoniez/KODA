@@ -131,23 +131,40 @@ const variantRepository = {
       }
 
       if (data.stock !== undefined) {
-        const stockVal = Number(data.stock);
-        const existingStock = await tx.inventory.findFirst({
-          where: { variantId }
+        const rawStock = Number(data.stock);
+        if (!Number.isFinite(rawStock) || rawStock < 0) {
+          throw new Error('El stock debe ser un número válido mayor o igual a 0');
+        }
+        const stockVal = Math.floor(rawStock);
+
+        const existingInventories = await tx.inventory.findMany({
+          where: { variantId },
+          orderBy: { createdAt: 'asc' },
+          select: { inventoryId: true },
         });
 
-        if (existingStock) {
-          await tx.inventory.update({
-            where: { inventoryId: existingStock.inventoryId },
-            data: { stock: stockVal }
-          });
-        } else {
+        if (existingInventories.length === 0) {
           await tx.inventory.create({
             data: {
               variantId,
-              stock: stockVal
-            }
+              stock: stockVal,
+            },
           });
+        } else {
+          const [primary, ...extras] = existingInventories;
+          await tx.inventory.update({
+            where: { inventoryId: primary.inventoryId },
+            data: { stock: stockVal },
+          });
+
+          if (extras.length > 0) {
+            await tx.inventory.updateMany({
+              where: {
+                inventoryId: { in: extras.map((inv) => inv.inventoryId) },
+              },
+              data: { stock: 0 },
+            });
+          }
         }
       }
 

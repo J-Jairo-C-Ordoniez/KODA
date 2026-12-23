@@ -53,7 +53,6 @@ const salesRepository = {
           inventories: {
             select: { inventoryId: true, stock: true },
             orderBy: { createdAt: 'asc' },
-            take: 1,
           },
         },
       });
@@ -66,21 +65,33 @@ const salesRepository = {
 
       for (const variant of variants) {
         const quantity = quantitiesByVariant.get(variant.variantId)!;
-        const inventory = variant.inventories[0];
 
-        if (!inventory) {
+        if (variant.inventories.length === 0) {
           throw new Error('La variante no tiene inventario configurado');
         }
 
-        const stockUpdate = await tx.inventory.updateMany({
-          where: {
-            inventoryId: inventory.inventoryId,
-            stock: { gte: quantity },
-          },
-          data: { stock: { decrement: quantity } },
-        });
+        let remaining = quantity;
+        for (const inventory of variant.inventories) {
+          if (remaining <= 0) break;
+          if (inventory.stock <= 0) continue;
 
-        if (stockUpdate.count !== 1) {
+          const deduction = Math.min(inventory.stock, remaining);
+          const stockUpdate = await tx.inventory.updateMany({
+            where: {
+              inventoryId: inventory.inventoryId,
+              stock: { gte: deduction },
+            },
+            data: { stock: { decrement: deduction } },
+          });
+
+          if (stockUpdate.count !== 1) {
+            throw new Error(`Stock insuficiente para una de las variantes seleccionadas`);
+          }
+
+          remaining -= deduction;
+        }
+
+        if (remaining > 0) {
           throw new Error(`Stock insuficiente para una de las variantes seleccionadas`);
         }
 

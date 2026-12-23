@@ -45,6 +45,7 @@ interface StorefrontState {
   newCollectionSlug: string | null;
   isNewCollectionLoading: boolean;
   hasLoadedNewCollection: boolean;
+  newCollectionError: string | null;
   lastHydratedNewCollection: StoreProductCardItem[] | null;
 
   isSearchOpen: boolean;
@@ -60,7 +61,7 @@ interface StorefrontState {
   rejectCatalogRequest: (requestId: number, error: string | null) => void;
   beginNewCollectionRequest: (slug: string) => void;
   resolveNewCollectionRequest: (slug: string, items: StoreProductCardItem[]) => void;
-  rejectNewCollectionRequest: (slug: string) => void;
+  rejectNewCollectionRequest: (slug: string, error: string) => void;
 
   setSearchOpen: (open: boolean) => void;
   setBagOpen: (open: boolean) => void;
@@ -93,6 +94,7 @@ export const useStorefrontStore = create<StorefrontState>()(
       newCollectionSlug: null,
       isNewCollectionLoading: false,
       hasLoadedNewCollection: false,
+      newCollectionError: null,
       lastHydratedNewCollection: null,
 
       isSearchOpen: false,
@@ -119,6 +121,7 @@ export const useStorefrontStore = create<StorefrontState>()(
             newCollectionSlug: null,
             isNewCollectionLoading: false,
             hasLoadedNewCollection: false,
+            newCollectionError: null,
             lastHydratedNewCollection: null,
             isSearchOpen: false,
             isBagOpen: false,
@@ -149,6 +152,7 @@ export const useStorefrontStore = create<StorefrontState>()(
           newCollectionItems: items,
           isNewCollectionLoading: false,
           hasLoadedNewCollection: true,
+          newCollectionError: null,
           lastHydratedNewCollection: items,
         });
       },
@@ -187,7 +191,11 @@ export const useStorefrontStore = create<StorefrontState>()(
       },
 
       beginNewCollectionRequest: (slug) => {
-        set({ isNewCollectionLoading: true, newCollectionSlug: slug });
+        set({
+          isNewCollectionLoading: true,
+          newCollectionSlug: slug,
+          newCollectionError: null,
+        });
       },
 
       resolveNewCollectionRequest: (slug, items) => {
@@ -196,15 +204,17 @@ export const useStorefrontStore = create<StorefrontState>()(
           newCollectionItems: items,
           isNewCollectionLoading: false,
           hasLoadedNewCollection: true,
+          newCollectionError: null,
         });
       },
 
-      rejectNewCollectionRequest: (slug) => {
+      rejectNewCollectionRequest: (slug, error) => {
         if (get().newCollectionSlug !== slug) return;
         set({
           newCollectionItems: [],
           isNewCollectionLoading: false,
           hasLoadedNewCollection: true,
+          newCollectionError: error,
         });
       },
 
@@ -233,7 +243,11 @@ export const useStorefrontStore = create<StorefrontState>()(
           const requestedQuantity = Number.isFinite(qty) ? Math.floor(qty) : 1;
           const existingIndex = currentBag.findIndex((i) => i.variantId === item.variantId);
 
-          if (maxAllowed <= 0 || requestedQuantity <= 0) {
+          if (requestedQuantity <= 0) {
+            return state;
+          }
+
+          if (maxAllowed <= 0) {
             return {
               bagsBySlug: {
                 ...state.bagsBySlug,

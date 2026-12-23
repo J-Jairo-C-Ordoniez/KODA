@@ -38,6 +38,14 @@ function parseList(raw: string | null): string[] {
     .filter(Boolean);
 }
 
+const MAX_STORE_PAGE = 1_000;
+
+function parsePage(raw: string | null): number {
+  const parsed = Number(raw);
+  if (!Number.isFinite(parsed)) return DEFAULT_STORE_FILTERS.page;
+  return Math.min(MAX_STORE_PAGE, Math.max(1, Math.floor(parsed)));
+}
+
 export function parseFiltersFromSearchParams(searchParams: URLSearchParams): NormalizedStoreFilters {
   const rawGender = searchParams.get('gender')?.trim().toLowerCase() ?? '';
   const rawSort = searchParams.get('sort')?.trim() ?? 'popular';
@@ -49,7 +57,7 @@ export function parseFiltersFromSearchParams(searchParams: URLSearchParams): Nor
     sizes: parseList(searchParams.get('size')),
     search: searchParams.get('search')?.trim() ?? '',
     sort: VALID_SORTS.has(rawSort as StoreSortOption) ? (rawSort as StoreSortOption) : 'popular',
-    page: Math.max(1, Number(searchParams.get('page')) || 1),
+    page: parsePage(searchParams.get('page')),
     limit: DEFAULT_STORE_FILTERS.limit,
   };
 }
@@ -68,16 +76,22 @@ export function buildUrlParamsFromFilters(filters: NormalizedStoreFilters): URLS
   return params;
 }
 
-export function hasStoreNavigationContext(filters: NormalizedStoreFilters): boolean {
+export function hasActiveStoreFilters(filters: NormalizedStoreFilters): boolean {
   return Boolean(
     filters.category ||
       filters.gender ||
       filters.search ||
       filters.colors.length > 0 ||
-      filters.sizes.length > 0 ||
-      filters.sort !== DEFAULT_STORE_FILTERS.sort ||
-      filters.page > DEFAULT_STORE_FILTERS.page
+      filters.sizes.length > 0
   );
+}
+
+export function hasCustomStoreSort(filters: NormalizedStoreFilters): boolean {
+  return filters.sort !== DEFAULT_STORE_FILTERS.sort;
+}
+
+export function hasStoreNavigationContext(filters: NormalizedStoreFilters): boolean {
+  return hasActiveStoreFilters(filters) || filters.page > DEFAULT_STORE_FILTERS.page;
 }
 
 export function countActiveStoreFilters(filters: NormalizedStoreFilters): number {

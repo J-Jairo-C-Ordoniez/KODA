@@ -64,13 +64,17 @@ export default function StoreSearchCurtain({ slug }: Props) {
 
   if (!isOpen) return null;
 
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
+  const navigateToSearch = () => {
     const trimmed = query.trim();
     setSearchOpen(false);
     if (trimmed) {
       router.push(`/${slug}?search=${encodeURIComponent(trimmed)}`);
     }
+  };
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    navigateToSearch();
   };
 
   return (
@@ -132,7 +136,7 @@ export default function StoreSearchCurtain({ slug }: Props) {
             isLoading={isLoading}
             error={error}
             onClose={() => setSearchOpen(false)}
-            onViewAll={handleSubmit}
+            onViewAll={navigateToSearch}
           />
         </div>
       </div>

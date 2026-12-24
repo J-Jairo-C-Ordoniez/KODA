@@ -38,7 +38,7 @@ export const authOptions: AuthOptions = {
         }
 
         const rateKey = `login:${credentials.email.trim().toLowerCase()}`;
-        const rateStatus = checkRateLimit(rateKey, LOGIN_RATE_LIMIT);
+        const rateStatus = await checkRateLimit(rateKey, LOGIN_RATE_LIMIT);
         if (!rateStatus.allowed) {
           console.warn("[AUTH_RATE_LIMITED]", { rateKey });
           throw new Error("AUTH_RATE_LIMITED");
@@ -51,11 +51,11 @@ export const authOptions: AuthOptions = {
           );
 
           if (!user) {
-            consumeRateLimit(rateKey, LOGIN_RATE_LIMIT);
+            await consumeRateLimit(rateKey, LOGIN_RATE_LIMIT);
             return null;
           }
 
-          resetRateLimit(rateKey);
+          await resetRateLimit(rateKey);
 
           return {
             id: user.userId,
@@ -71,7 +71,7 @@ export const authOptions: AuthOptions = {
             (error.message === "TENANT_SUSPENDED" ||
               error.message === "EMAIL_NOT_VERIFIED")
           ) {
-            resetRateLimit(rateKey);
+            await resetRateLimit(rateKey);
             throw new Error(error.message);
           }
 

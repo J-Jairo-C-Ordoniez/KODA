@@ -1,79 +1,104 @@
-type RateLimitEntry = {
-  count: number;
-  resetAt: number;
-};
+import prisma from "@/infrastructure/db/client";
 
 export type RateLimitOptions = {
   maxAttempts: number;
   windowMs: number;
 };
 
-const store = new Map<string, RateLimitEntry>();
-
-function pruneExpired(now: number): void {
-  if (store.size < 500) return;
-  for (const [key, entry] of store.entries()) {
-    if (entry.resetAt <= now) {
-      store.delete(key);
-    }
-  }
-}
-
-export function checkRateLimit(key: string, options: RateLimitOptions): {
+export type RateLimitResult = {
   allowed: boolean;
   remaining: number;
   resetAt: number;
-} {
-  const now = Date.now();
-  pruneExpired(now);
+};
 
-  const entry = store.get(key);
-  if (!entry || entry.resetAt <= now) {
-    const resetAt = now + options.windowMs;
+const MAX_KEY_LENGTH = 255;
+
+function normalizeKey(key: string): string {
+  const trimmed = key.trim();
+  return trimmed.length > MAX_KEY_LENGTH ? trimmed.slice(0, MAX_KEY_LENGTH) : trimmed;
+}
+
+function maybePruneExpired(now: Date): void {
+  if (Math.random() > 0.02) return;
+  void prisma.rateLimit
+    .deleteMany({
+      where: {
+        resetAt: { lte: now },
+      },
+    })
+    .catch((err) => {
+      console.warn("[RATE_LIMIT_PRUNE_ERROR]", err);
+    });
+}
+
+export async function checkRateLimit(
+  key: string,
+  options: RateLimitOptions
+): Promise<RateLimitResult> {
+  const safeKey = normalizeKey(key);
+  const now = new Date();
+  const nowMs = now.getTime();
+
+  const entry = await prisma.rateLimit.findUnique({
+    where: { key: safeKey },
+    select: { count: true, resetAt: true },
+  });
+
+  if (!entry || entry.resetAt.getTime() <= nowMs) {
     return {
-      allowed: true,
-      remaining: options.maxAttempts,
-      resetAt,
+      allowed: options.maxAttempts >= 1,
+      remaining: Math.max(options.maxAttempts, 0),
+      resetAt: nowMs + options.windowMs,
     };
   }
 
-  const remaining = Math.max(options.maxAttempts - entry.count, 0);
   return {
     allowed: entry.count < options.maxAttempts,
-    remaining,
-    resetAt: entry.resetAt,
+    remaining: Math.max(options.maxAttempts - entry.count, 0),
+    resetAt: entry.resetAt.getTime(),
   };
 }
 
-export function consumeRateLimit(key: string, options: RateLimitOptions): {
-  allowed: boolean;
-  remaining: number;
-  resetAt: number;
-} {
-  const now = Date.now();
-  pruneExpired(now);
+export async function consumeRateLimit(
+  key: string,
+  options: RateLimitOptions
+): Promise<RateLimitResult> {
+  const safeKey = normalizeKey(key);
+  const now = new Date();
+  const nextResetAt = new Date(now.getTime() + options.windowMs);
 
-  const current = store.get(key);
-  if (!current || current.resetAt <= now) {
-    const next: RateLimitEntry = { count: 1, resetAt: now + options.windowMs };
-    store.set(key, next);
-    return {
-      allowed: options.maxAttempts > 1,
-      remaining: Math.max(options.maxAttempts - 1, 0),
-      resetAt: next.resetAt,
-    };
-  }
+  const rows = await prisma.$queryRaw<Array<{ count: number; resetAt: Date }>>`
+    INSERT INTO "rate_limits" ("key", "count", "resetAt", "updatedAt")
+    VALUES (${safeKey}, 1, ${nextResetAt}, ${now})
+    ON CONFLICT ("key") DO UPDATE SET
+      "count" = CASE
+        WHEN "rate_limits"."resetAt" <= ${now} THEN 1
+        ELSE "rate_limits"."count" + 1
+      END,
+      "resetAt" = CASE
+        WHEN "rate_limits"."resetAt" <= ${now} THEN ${nextResetAt}
+        ELSE "rate_limits"."resetAt"
+      END,
+      "updatedAt" = ${now}
+    RETURNING "count", "resetAt"
+  `;
 
-  current.count += 1;
-  store.set(key, current);
+  maybePruneExpired(now);
+
+  const row = rows[0];
+  const count = Number(row?.count ?? 1);
+  const resetAtMs = row?.resetAt instanceof Date ? row.resetAt.getTime() : nextResetAt.getTime();
 
   return {
-    allowed: current.count <= options.maxAttempts,
-    remaining: Math.max(options.maxAttempts - current.count, 0),
-    resetAt: current.resetAt,
+    allowed: count <= options.maxAttempts,
+    remaining: Math.max(options.maxAttempts - count, 0),
+    resetAt: resetAtMs,
   };
 }
 
-export function resetRateLimit(key: string): void {
-  store.delete(key);
+export async function resetRateLimit(key: string): Promise<void> {
+  const safeKey = normalizeKey(key);
+  await prisma.rateLimit.deleteMany({
+    where: { key: safeKey },
+  });
 }

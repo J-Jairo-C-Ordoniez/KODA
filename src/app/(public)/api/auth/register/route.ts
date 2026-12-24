@@ -26,7 +26,7 @@ function getClientIp(req: NextRequest): string {
 export async function POST(req: NextRequest): Promise<NextResponse> {
   const ip = getClientIp(req);
   const rateKey = `register:ip:${ip}`;
-  const rateStatus = checkRateLimit(rateKey, REGISTER_RATE_LIMIT);
+  const rateStatus = await checkRateLimit(rateKey, REGISTER_RATE_LIMIT);
 
   if (!rateStatus.allowed) {
     console.warn("[REGISTER_RATE_LIMITED]", { ip });
@@ -95,7 +95,7 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
     });
   }
 
-  consumeRateLimit(rateKey, REGISTER_RATE_LIMIT);
+  await consumeRateLimit(rateKey, REGISTER_RATE_LIMIT);
 
   return tenantController.registerBusiness(data);
 }

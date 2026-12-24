@@ -7,12 +7,12 @@ function getClientIdentifier(request: NextRequest): string {
   return forwarded || request.headers.get('x-real-ip')?.trim() || 'unknown';
 }
 
-export function enforcePublicStorefrontRateLimit(
+export async function enforcePublicStorefrontRateLimit(
   request: NextRequest,
   scope: 'catalog' | 'profile' | 'product' | 'hero'
-): NextResponse | null {
+): Promise<NextResponse | null> {
   const maxAttempts = scope === 'catalog' ? 60 : 120;
-  const result = consumeRateLimit(`public-storefront:${scope}:${getClientIdentifier(request)}`, {
+  const result = await consumeRateLimit(`public-storefront:${scope}:${getClientIdentifier(request)}`, {
     maxAttempts,
     windowMs: 60_000,
   });

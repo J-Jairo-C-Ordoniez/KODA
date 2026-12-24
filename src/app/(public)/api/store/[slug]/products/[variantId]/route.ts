@@ -6,7 +6,7 @@ export async function GET(
   _req: NextRequest,
   { params }: { params: Promise<{ slug: string; variantId: string }> }
 ): Promise<NextResponse> {
-  const rateLimitResponse = enforcePublicStorefrontRateLimit(_req, "product");
+  const rateLimitResponse = await enforcePublicStorefrontRateLimit(_req, "product");
   if (rateLimitResponse) return rateLimitResponse;
   const { slug, variantId } = await params;
   return storefrontController.getVariantDetail(slug, variantId);

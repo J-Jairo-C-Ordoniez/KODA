@@ -293,6 +293,16 @@ model StoreHeroSlide {
   @@map("store_hero_slides")
 }
 
+model RateLimit {
+  key       String   @id @db.VarChar(255)
+  count     Int      @default(1)
+  resetAt   DateTime
+  updatedAt DateTime @updatedAt
+
+  @@index([resetAt])
+  @@map("rate_limits")
+}
+
 enum HeroSlideKind {
   image
   text

@@ -8,7 +8,7 @@ export async function GET(
   req: NextRequest,
   { params }: { params: Promise<{ slug: string }> }
 ): Promise<NextResponse> {
-  const rateLimitResponse = enforcePublicStorefrontRateLimit(req, "catalog");
+  const rateLimitResponse = await enforcePublicStorefrontRateLimit(req, "catalog");
   if (rateLimitResponse) return rateLimitResponse;
 
   const { slug } = await params;

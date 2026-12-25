@@ -41,7 +41,7 @@ export default function Finances({ activeTab, onRefreshSidebar }: FinancesProps)
 
   return (
     <section className="space-y-5 animate-in fade-in duration-500">
-      <header className="flex flex-col gap-3 xl:flex-row xl:items-end xl:justify-between">
+      <header className="flex flex-col gap-3 @3xl:flex-row @3xl:items-end @3xl:justify-between">
         <div>
           <h2 className="text-2xl tracking-tight leading-tight font-bold">
             Finanzas y Cuentas por Cobrar
@@ -99,7 +99,7 @@ export default function Finances({ activeTab, onRefreshSidebar }: FinancesProps)
 
       {data && (
         <>
-          <div className="grid grid-cols-1 xl:grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 @lg:grid-cols-2 @3xl:grid-cols-3 gap-4">
             <KPIs
               title={`Ventas (${data.periodLabel})`}
               value={formatCurrency(data.salesMonth.totalRevenue)}
@@ -162,7 +162,7 @@ export default function Finances({ activeTab, onRefreshSidebar }: FinancesProps)
             />
           </div>
 
-          <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 @3xl:grid-cols-2 gap-4">
             <PendingCollectionsCard debtors={data.topDebtors} />
             <ProfitMarginCard
               profitData={data.profitMonth}

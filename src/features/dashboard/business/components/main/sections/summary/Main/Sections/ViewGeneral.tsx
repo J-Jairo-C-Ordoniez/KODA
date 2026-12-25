@@ -42,7 +42,7 @@ export default function ViewGeneral({ activeTab, onRefreshSidebar }: ViewGeneral
 
   return (
     <section className="space-y-5 animate-in fade-in duration-500">
-      <header className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+      <header className="flex flex-col gap-3 @lg:flex-row @lg:items-end @lg:justify-between">
         <div>
           <h2 className="text-2xl tracking-tight leading-tight font-bold">
             Resumen del día
@@ -74,7 +74,7 @@ export default function ViewGeneral({ activeTab, onRefreshSidebar }: ViewGeneral
 
       {data && (
         <>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 @lg:grid-cols-2 gap-4">
             <KPIs
               title="Entró hoy"
               value={formatCurrency(data.cashFlowToday.totalIn)}
@@ -204,8 +204,8 @@ export default function ViewGeneral({ activeTab, onRefreshSidebar }: ViewGeneral
             />
           </div>
 
-          <div className="grid grid-cols-1 min-[1680px]:grid-cols-12 gap-4">
-            <div className="min-[1680px]:col-span-7">
+          <div className="grid grid-cols-1 @4xl:grid-cols-12 gap-4">
+            <div className="@4xl:col-span-7 min-w-0">
               <SalesTrendCard
                 salesTrend={data.salesTrend}
                 trendDays={trendDays}
@@ -213,7 +213,7 @@ export default function ViewGeneral({ activeTab, onRefreshSidebar }: ViewGeneral
               />
             </div>
 
-            <div className="min-[1680px]:col-span-5">
+            <div className="@4xl:col-span-5 min-w-0">
               <TeamTodayCard members={data.teamToday} />
             </div>
           </div>

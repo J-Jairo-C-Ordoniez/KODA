@@ -101,7 +101,7 @@ export default function Inventory({ activeTab, onRefreshSidebar }: InventoryProp
 
   return (
     <section className="space-y-5 animate-in fade-in duration-500">
-      <header className="flex flex-col gap-3 xl:flex-row xl:items-end xl:justify-between">
+      <header className="flex flex-col gap-3 @3xl:flex-row @3xl:items-end @3xl:justify-between">
         <div>
           <h2 className="text-2xl tracking-tight leading-tight font-bold">
             Rendimiento de Inventario
@@ -159,7 +159,7 @@ export default function Inventory({ activeTab, onRefreshSidebar }: InventoryProp
 
       {data && (
         <>
-          <div className="grid grid-cols-1 xl:grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 @lg:grid-cols-2 @3xl:grid-cols-3 gap-4">
             <KPIs
               title="Prendas listas"
               value={data.metrics.totalPhysicalItems}
@@ -224,7 +224,7 @@ export default function Inventory({ activeTab, onRefreshSidebar }: InventoryProp
             />
           </div>
 
-          <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 @3xl:grid-cols-2 gap-4">
             <InventoryListCard
               title={`Categorías que más venden (${data.periodLabel})`}
               description="Las líneas que mejor rotan en el período seleccionado"

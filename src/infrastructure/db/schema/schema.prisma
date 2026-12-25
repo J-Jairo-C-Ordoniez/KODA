@@ -89,9 +89,10 @@ model User {
   name       String   @db.VarChar(100)
   email      String   @unique @db.VarChar(50)
   password   String   @db.VarChar(255)
-  avatar     String?  @db.VarChar(255)
-  isVerified Boolean  @default(false)
-  createdAt  DateTime @default(now())
+  avatar       String?   @db.VarChar(255)
+  isVerified   Boolean   @default(false)
+  tokenVersion Int       @default(0)
+  createdAt    DateTime  @default(now())
   updatedAt  DateTime @updatedAt
   codes      Code[]
   payments   Payment[]

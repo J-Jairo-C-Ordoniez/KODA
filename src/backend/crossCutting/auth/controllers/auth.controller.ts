@@ -26,15 +26,6 @@ const EMAIL_RESEND_LIMIT = {
 };
 
 const authController = {
-  async register(data: { email: string; password: string; name: string; role: string }) {
-    try {
-      const user = await authService.registerUser(data.email, data.password, data.name, data.role);
-      return apiResponse.success(user, 201);
-    } catch (error: any) {
-      return apiResponse.error(error.message || 'Error al registrar usuario', 400);
-    }
-  },
-
   async requestReset(data: unknown) {
     const parsed = forgotPasswordRequestSchema.safeParse(data);
     if (!parsed.success) {

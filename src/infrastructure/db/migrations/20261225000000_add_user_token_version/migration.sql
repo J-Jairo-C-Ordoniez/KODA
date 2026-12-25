@@ -1,0 +1,3 @@
+-- AlterTable
+ALTER TABLE "users"
+ADD COLUMN IF NOT EXISTS "tokenVersion" INTEGER NOT NULL DEFAULT 0;

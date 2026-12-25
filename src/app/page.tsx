@@ -5,8 +5,8 @@ import { authOptions } from "@/lib/auth";
 import { getDashboardHomeByRole } from "@/lib/dashboardRoutes";
 
 export const metadata = {
-  title: "KODA",
-  description: "Koda es una plataforma integral para administrar tiendas de ropa: ventas, inventario, fiados y empleados.",
+  title: "KODA — Gestión para tiendas de ropa",
+  description: "Plataforma para administrar tiendas de ropa: inventario por talla y color, ventas rápidas, control de fiados, empleados y catálogo público con pedidos por WhatsApp.",
 };
 
 export default async function Home() {

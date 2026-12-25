@@ -88,7 +88,7 @@ export default function Main() {
       <section
         ref={heroRef}
         aria-labelledby="support-heading"
-        className="mx-auto flex min-h-svh w-full max-w-6xl flex-col items-center justify-center px-6 text-center sm:px-8 lg:px-20"
+        className="mx-auto flex min-h-[calc(100svh-52px)] w-full max-w-6xl flex-col items-center justify-center px-6 py-16 text-center sm:px-8 lg:px-20"
       >
         <div
           aria-hidden="true"

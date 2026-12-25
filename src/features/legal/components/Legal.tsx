@@ -1,14 +1,14 @@
-import Header from "@/features/legal/components/Header/Header";
-import Footer from "@/features/legal/components/Footer/Footer";
+import PublicHeader from "@/shared/components/PublicHeader";
+import PublicFooter from "@/shared/components/PublicFooter";
 import Main from "@/features/legal/components/Main/Main";
 
 function LegalLayout({ children }: { children: React.ReactNode }) {
   return (
-    <>
-      <Header />
-      {children}
-      <Footer />
-    </>
+    <div className="flex min-h-screen flex-col bg-background text-foreground">
+      <PublicHeader />
+      <div className="grow">{children}</div>
+      <PublicFooter />
+    </div>
   );
 }
 

@@ -19,7 +19,7 @@ export const gallerySlides: GallerySlide[] = [
     message: 'Inventario por talla y color, siempre claro.',
     layout: 'inventory',
     image: {
-      src: '/galleryInventory.png',
+      src: '/images/home/gallery/inventory-overview.png',
       alt: 'Una persona organiza el inventario de su tienda desde Koda en un portátil.',
     },
   },
@@ -28,8 +28,8 @@ export const gallerySlides: GallerySlide[] = [
     message: 'Registra ventas rápidas sin perder el ritmo.',
     layout: 'overlay',
     image: {
-      src: '/gallery2.jpg',
-      alt: 'Una persona trabaja con un portátil desde su habitación.',
+      src: '/images/home/gallery/fast-sales-desk.png',
+      alt: 'Vendedor atendiendo tranquilamente en el mostrador de una tienda de ropa usando un portátil.',
     },
   },
   {

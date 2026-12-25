@@ -15,6 +15,7 @@ declare module "next-auth" {
     tenantId: string | null;
     role: string;
     tenantSlug: string | null;
+    tokenVersion: number;
   }
 }
 
@@ -24,5 +25,7 @@ declare module "next-auth/jwt" {
     tenantId: string | null;
     role: string;
     tenantSlug: string | null;
+    tokenVersion: number;
+    revoked?: boolean;
   }
 }

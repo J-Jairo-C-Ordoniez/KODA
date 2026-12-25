@@ -47,6 +47,12 @@ function sumStock(inventories: Array<{ stock: number }>): number {
   return inventories.reduce((acc, inv) => acc + inv.stock, 0);
 }
 
+const MAX_PUBLIC_PURCHASE_QUANTITY = 3;
+
+function toPublicStock(inventories: Array<{ stock: number }>): number {
+  return Math.min(MAX_PUBLIC_PURCHASE_QUANTITY, Math.max(0, sumStock(inventories)));
+}
+
 function normalizeSocialLinks(value: Prisma.JsonValue | null | undefined): StorefrontSocialLinks | null {
   if (!value || typeof value !== "object" || Array.isArray(value)) return null;
   const normalized: StorefrontSocialLinks = {};
@@ -111,7 +117,7 @@ const getCachedVariantDetail = cache(
       color: variant.color,
       size: variant.size,
       price: Number(variant.price),
-      stock: sumStock(variant.inventories),
+      stock: toPublicStock(variant.inventories),
       images: variant.images,
       product: {
         productId: variant.product.productId,
@@ -126,7 +132,7 @@ const getCachedVariantDetail = cache(
           color: sibling.color,
           size: sibling.size,
           price: Number(sibling.price),
-          stock: sumStock(sibling.inventories),
+          stock: toPublicStock(sibling.inventories),
           images: sibling.images,
         })),
       },
@@ -410,7 +416,7 @@ const storefrontService = {
       color: v.color,
       size: v.size,
       price: Number(v.price),
-      stock: sumStock(v.inventories),
+      stock: toPublicStock(v.inventories),
       images: v.images,
       product: {
         productId: v.product.productId,

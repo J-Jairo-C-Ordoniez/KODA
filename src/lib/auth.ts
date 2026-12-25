@@ -2,6 +2,7 @@ import { AuthOptions } from "next-auth";
 import CredentialsProvider from "next-auth/providers/credentials";
 import { Prisma } from "@prisma/client";
 
+import authRepository from "@/backend/crossCutting/auth/repositories/auth.repository";
 import authService from "@/backend/crossCutting/auth/services/auth.service";
 import { ForbiddenError } from "@/backend/utils/appError";
 import {
@@ -64,6 +65,7 @@ export const authOptions: AuthOptions = {
             tenantId: user.tenantId,
             role: user.role,
             tenantSlug: user.tenant?.slug || null,
+            tokenVersion: user.tokenVersion,
           };
         } catch (error: unknown) {
           if (
@@ -103,10 +105,39 @@ export const authOptions: AuthOptions = {
         token.tenantId = user.tenantId;
         token.role = user.role;
         token.tenantSlug = user.tenantSlug;
+        token.tokenVersion = user.tokenVersion;
+        token.revoked = false;
+        return token;
       }
+
+      if (!token.id || token.revoked) {
+        return token;
+      }
+
+      try {
+        const currentUser = await authRepository.getUserTokenVersion(token.id);
+        if (!currentUser || currentUser.tokenVersion !== (token.tokenVersion ?? 0)) {
+          token.id = "";
+          token.tenantId = null;
+          token.role = "";
+          token.tenantSlug = null;
+          token.revoked = true;
+        }
+      } catch (error) {
+        console.error("[AUTH_TOKEN_VERSION_CHECK_ERROR]", error);
+      }
+
       return token;
     },
     async session({ session, token }) {
+      if (token.revoked || !token.id) {
+        session.user.id = "";
+        session.user.tenantId = null;
+        session.user.role = "";
+        session.user.tenantSlug = null;
+        return session;
+      }
+
       if (token) {
         session.user.id = token.id as string;
         session.user.tenantId = token.tenantId as string;

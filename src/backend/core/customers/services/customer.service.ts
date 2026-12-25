@@ -21,6 +21,7 @@ const customerService = {
   async registerPayment(tenantId: string, customerId: string, data: CustomerPaymentDTO) {
     if (!customerId) throw new Error('ID de cliente requerido');
     if (!data.amount || data.amount <= 0) throw new Error('El monto del abono debe ser mayor a 0');
+    if (!data.userId?.trim()) throw new Error('El responsable del abono es obligatorio');
     return customerRepository.registerPayment(tenantId, customerId, data);
   },
 

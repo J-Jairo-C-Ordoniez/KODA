@@ -5,6 +5,7 @@ import {
   fetchFinanceStatsApi,
   fetchInventoryStatsApi,
   type FinancePeriod,
+  type InventoryPeriod,
 } from '@/features/dashboard/business/api/dashboard.api';
 
 type SummaryTab = 'view-general' | 'finances' | 'inventory' | string;
@@ -12,6 +13,7 @@ type SummaryTab = 'view-general' | 'finances' | 'inventory' | string;
 export interface TabQueryOptions {
   trendDays?: 7 | 30;
   period?: FinancePeriod;
+  inventoryPeriod?: InventoryPeriod;
 }
 
 type State<T> = {
@@ -36,6 +38,9 @@ function getCacheKey(tenantId: string, activeTab: SummaryTab, options?: TabQuery
   }
   if (activeTab === 'finances') {
     return `${tenantId}:finances:${options?.period ?? 'current_month'}`;
+  }
+  if (activeTab === 'inventory') {
+    return `${tenantId}:inventory:${options?.inventoryPeriod ?? 'last_30_days'}`;
   }
   return `${tenantId}:${activeTab}`;
 }
@@ -78,6 +83,7 @@ export default function useTabStats<T>(activeTab: SummaryTab, options?: TabQuery
   const tenantId = session?.user?.tenantId;
   const trendDays = options?.trendDays ?? 30;
   const period = options?.period ?? 'current_month';
+  const inventoryPeriod = options?.inventoryPeriod ?? 'last_30_days';
   const abortRef = useRef<AbortController | null>(null);
 
   const [state, dispatch] = useReducer(reducer<T>, {
@@ -92,7 +98,7 @@ export default function useTabStats<T>(activeTab: SummaryTab, options?: TabQuery
     async (force = false) => {
       if (!activeTab || !tenantId) return;
 
-      const cacheKey = getCacheKey(tenantId, activeTab, { trendDays, period });
+      const cacheKey = getCacheKey(tenantId, activeTab, { trendDays, period, inventoryPeriod });
       const cached = tabCache.get(cacheKey);
       const isFresh = cached && Date.now() - cached.timestamp < CACHE_TTL_MS;
 
@@ -126,7 +132,7 @@ export default function useTabStats<T>(activeTab: SummaryTab, options?: TabQuery
             break;
 
           case 'inventory':
-            data = (await fetchInventoryStatsApi(tenantId, controller.signal)) as T;
+            data = (await fetchInventoryStatsApi(tenantId, inventoryPeriod, controller.signal)) as T;
             break;
         }
 
@@ -151,7 +157,7 @@ export default function useTabStats<T>(activeTab: SummaryTab, options?: TabQuery
         });
       }
     },
-    [activeTab, tenantId, trendDays, period]
+    [activeTab, tenantId, trendDays, period, inventoryPeriod]
   );
 
   useEffect(() => {

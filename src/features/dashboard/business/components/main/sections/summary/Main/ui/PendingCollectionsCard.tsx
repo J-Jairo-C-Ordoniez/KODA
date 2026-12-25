@@ -63,14 +63,16 @@ export default function PendingCollectionsCard({ debtors }: PendingCollectionsCa
                     <div className="flex flex-wrap items-center gap-2 text-sm">
                       <span className="font-medium leading-relaxed text-foreground/50">
                         {debtor.daysPending === 0
-                          ? 'Fiado hoy'
-                          : `Hace ${debtor.daysPending} ${debtor.daysPending === 1 ? 'día' : 'días'}`}
+                          ? 'Saldo de hoy'
+                          : `Saldo más antiguo: hace ${debtor.daysPending} ${debtor.daysPending === 1 ? 'día' : 'días'}`}
                       </span>
 
                       {debtor.isOverdue && (
                         <span className="flex gap-2 items-center text-red-400 font-semibold">
                           <span className="w-1 h-1 rounded-full bg-red-400" aria-hidden="true"></span>
-                          Vencida (+30 días)
+                          {debtor.overdueAmount > 0 && debtor.overdueAmount < debtor.totalDebt
+                            ? `Vencido ${formatCurrency(debtor.overdueAmount)} (+30d)`
+                            : 'Vencida (+30 días)'}
                         </span>
                       )}
                     </div>

@@ -21,10 +21,19 @@ export async function POST(
     const denied = requireRoles(ctx, ['admin', 'employee', 'superAdmin']);
     if (denied) return denied;
 
+    if (!ctx.userId) {
+      return secureHeaders(
+        NextResponse.json(
+          { success: false, error: 'Se requiere un usuario autenticado para registrar el abono' },
+          { status: 401 }
+        )
+      );
+    }
+
     const body = await req.json();
     const result = (await customerController.registerPayment(ctx.tenantId, customerId, {
       ...body,
-      userId: ctx.userId || undefined,
+      userId: ctx.userId,
     })) as NextResponse;
     return secureHeaders(result);
   } catch (error) {

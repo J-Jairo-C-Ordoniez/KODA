@@ -23,7 +23,8 @@ export async function GET(
     const roleGuard = requireRoles(ctx, ['admin', 'superAdmin']);
     if (roleGuard) return roleGuard;
 
-    const result = await dashboardController.getInventoryStats(tenantId);
+    const period = req.nextUrl.searchParams.get('period');
+    const result = await dashboardController.getInventoryStats(tenantId, { period });
     return secureHeaders(result);
   } catch (error) {
     return handleApiError(error);

@@ -61,10 +61,15 @@ const salesService = {
     if (!tenantId) {
       return {
         totalRevenue: 0,
+        knownRevenue: 0,
+        unknownRevenue: 0,
+        uncostedRevenuePercent: 0,
         totalCost: 0,
+        totalDiscounts: 0,
         totalProfit: 0,
         margin: 0,
         itemsWithoutCost: 0,
+        isPartial: false,
       };
     }
     return salesRepository.getProfitMonth(tenantId, period);

@@ -1,6 +1,7 @@
 import { ensureOnline } from '@/shared/utils/network';
 
 export type FinancePeriod = 'current_month' | 'last_30_days' | 'previous_month';
+export type InventoryPeriod = 'last_30_days' | 'current_month' | 'previous_month' | 'all_time';
 
 export type ApiResponse<T> =
   | { success: true; data: T }
@@ -96,10 +97,15 @@ export interface GeneralStats {
 
 export interface ProfitPeriod {
   totalRevenue: number;
+  knownRevenue: number;
+  unknownRevenue: number;
+  uncostedRevenuePercent: number;
   totalCost: number;
+  totalDiscounts: number;
   totalProfit: number;
   margin: number;
   itemsWithoutCost: number;
+  isPartial: boolean;
 }
 
 export interface Debtor {
@@ -107,6 +113,7 @@ export interface Debtor {
   name: string;
   phone?: string;
   totalDebt: number;
+  overdueAmount: number;
   daysPending: number;
   isOverdue: boolean;
 }
@@ -165,6 +172,7 @@ export interface StagnantVariant {
   stock: number;
   immobilizedCapital: number;
   daysWithoutSale: number;
+  daysSinceStockUpdate?: number | null;
 }
 
 export interface OutOfStockVariant {
@@ -177,6 +185,8 @@ export interface OutOfStockVariant {
 }
 
 export interface InventoryStats {
+  period: InventoryPeriod;
+  periodLabel: string;
   metrics: InventoryMetrics;
   topCategories: TopCategory[];
   topSales: TopVariant[];
@@ -275,10 +285,11 @@ export async function fetchFinanceStatsApi(
 
 export async function fetchInventoryStatsApi(
   tenantId: string,
+  period: InventoryPeriod = 'last_30_days',
   signal?: AbortSignal
 ): Promise<InventoryStats> {
   return fetchSummaryJson<InventoryStats>(
-    `/api/${encodeURIComponent(tenantId)}/summary/inventory`,
+    `/api/${encodeURIComponent(tenantId)}/summary/inventory?period=${encodeURIComponent(period)}`,
     {
       network: 'No pudimos conectarnos para cargar el estado de tu mercancía. Intenta de nuevo.',
       parse: 'No pudimos procesar la respuesta de inventario en este momento.',

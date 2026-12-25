@@ -1,9 +1,12 @@
 import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
+import type { SaleDiscountType } from '@/lib/saleDiscount';
 
 export interface CartItemReference {
   variantId: string;
   quantity: number;
+  discountType?: SaleDiscountType | null;
+  discountValue?: number | null;
 }
 
 interface CartState {
@@ -11,6 +14,11 @@ interface CartState {
   addItem: (variantId: string, qty?: number) => void;
   removeItem: (variantId: string) => void;
   updateQuantity: (variantId: string, quantity: number) => void;
+  updateDiscount: (
+    variantId: string,
+    discountType: SaleDiscountType | null,
+    discountValue: number | null,
+  ) => void;
   clearCart: () => void;
 }
 
@@ -54,6 +62,27 @@ export const useCartStore = create<CartState>()(
           );
           return { items: updated };
         });
+      },
+
+      updateDiscount: (
+        variantId: string,
+        discountType: SaleDiscountType | null,
+        discountValue: number | null,
+      ) => {
+        set((state) => ({
+          items: state.items.map(item =>
+            item.variantId === variantId
+              ? {
+                  ...item,
+                  discountType: discountType ?? null,
+                  discountValue:
+                    discountType && discountValue !== null && discountValue !== undefined
+                      ? discountValue
+                      : null,
+                }
+              : item,
+          ),
+        }));
       },
 
       clearCart: () => {

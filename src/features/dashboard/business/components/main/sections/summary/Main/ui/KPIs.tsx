@@ -18,7 +18,7 @@ export interface KPIsProps {
 export default function KPIs({ title, value, icon: Icon, iconClassName = "text-primary", valueClassName = "text-primary", badge, footer }: KPIsProps) {
     return (
         <article className="rounded-3xl md:rounded-4xl border border-primary/10 bg-background/80 shadow-sm p-4 sm:p-6 flex flex-col justify-center">
-            <header className="flex justify-between items-start mb-3">
+            <header className="flex flex-wrap justify-between items-start gap-2 mb-3">
                 <div className={`w-8 h-8 flex items-center justify-center shrink-0 ${iconClassName}`}>
                     <Icon
                         size={24}

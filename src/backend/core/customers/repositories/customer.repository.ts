@@ -37,6 +37,11 @@ const customerRepository = {
     customerId: string,
     data: CustomerPaymentDTO
   ) {
+    if (!data.userId?.trim()) {
+      throw new Error('El responsable del abono es obligatorio');
+    }
+    const responsibleUserId = data.userId.trim();
+
     return prisma.$transaction(
       async (tx) => {
         const customer = await tx.customer.findFirst({ where: { customerId, tenantId } });
@@ -54,7 +59,7 @@ const customerRepository = {
           data: {
             tenantId,
             customerId,
-            userId: data.userId ?? null,
+            userId: responsibleUserId,
             amount,
             paymentMethod: data.paymentMethod as PaymentMethod,
             note: data.note,
@@ -93,57 +98,91 @@ const customerRepository = {
   async getTopDebtors(tenantId: string) {
     const cutoff = new Date(Date.now() - OVERDUE_DEBT_DAYS * 24 * 60 * 60 * 1000);
 
+    // Antigüedad FIFO: los abonos cubren primero las ventas a crédito más antiguas.
+    // El saldo actual (totalDebt) se compone de las ventas más recientes; si alguna porción
+    // impaga supera OVERDUE_DEBT_DAYS, el cliente sigue vencido aunque haya abonado recientemente.
     const rows = await prisma.$queryRaw<
       Array<{
         id: string;
         name: string;
         phone: string;
         totalDebt: number;
-        lastDebtAt: Date;
-        lastPaymentAt: Date | null;
+        overdueAmount: number;
+        oldestUnpaidAt: Date;
       }>
     >`
+      WITH ranked_debt_sales AS (
+        SELECT
+          c."customerId",
+          c."name",
+          c."phone",
+          c."totalDebt"::float8 AS "totalDebt",
+          c."createdAt" AS "customerCreatedAt",
+          s."createdAt" AS "saleCreatedAt",
+          s."total"::float8 AS "saleTotal",
+          COALESCE(
+            SUM(s."total"::float8) OVER (
+              PARTITION BY c."customerId"
+              ORDER BY s."createdAt" DESC, s."saleId" DESC
+              ROWS BETWEEN UNBOUNDED PRECEDING AND 1 PRECEDING
+            ),
+            0
+          ) AS "newerSalesSum"
+        FROM "customers" c
+        LEFT JOIN "sales" s
+          ON s."customerId" = c."customerId"
+          AND s."tenantId" = ${tenantId}
+          AND s."paymentMethod"::text = 'debt'
+        WHERE c."tenantId" = ${tenantId}
+          AND c."totalDebt" > 0
+      ),
+      unpaid_slices AS (
+        SELECT
+          "customerId",
+          "name",
+          "phone",
+          "totalDebt",
+          "customerCreatedAt",
+          "saleCreatedAt",
+          CASE
+            WHEN "saleCreatedAt" IS NULL THEN 0
+            ELSE LEAST("saleTotal", GREATEST(0, "totalDebt" - "newerSalesSum"))
+          END AS "unpaidAmount"
+        FROM ranked_debt_sales
+      )
       SELECT
-        c."customerId" AS "id",
-        c."name",
-        c."phone",
-        c."totalDebt"::float8 AS "totalDebt",
+        "customerId" AS "id",
+        "name",
+        "phone",
+        "totalDebt",
         COALESCE(
-          (
-            SELECT MAX(s."createdAt")
-            FROM "sales" s
-            WHERE s."customerId" = c."customerId"
-              AND s."tenantId" = ${tenantId}
-              AND s."paymentMethod"::text = 'debt'
-          ),
-          c."createdAt"
-        ) AS "lastDebtAt",
-        (
-          SELECT MAX(p."createdAt")
-          FROM "payments" p
-          WHERE p."customerId" = c."customerId"
-            AND p."tenantId" = ${tenantId}
-        ) AS "lastPaymentAt"
-      FROM "customers" c
-      WHERE c."tenantId" = ${tenantId}
-        AND c."totalDebt" > 0
-      ORDER BY c."totalDebt" DESC
+          SUM(CASE WHEN "saleCreatedAt" < ${cutoff} THEN "unpaidAmount" ELSE 0 END),
+          0
+        )::float8 AS "overdueAmount",
+        COALESCE(
+          MIN(CASE WHEN "unpaidAmount" > 0 THEN "saleCreatedAt" END),
+          "customerCreatedAt"
+        ) AS "oldestUnpaidAt"
+      FROM unpaid_slices
+      GROUP BY "customerId", "name", "phone", "totalDebt", "customerCreatedAt"
+      ORDER BY "totalDebt" DESC
       LIMIT 5
     `;
 
     const nowMs = Date.now();
 
     return rows.map((row) => {
-      const lastDebtAt = new Date(row.lastDebtAt);
-      const lastPaymentAt = row.lastPaymentAt ? new Date(row.lastPaymentAt) : null;
-      const daysPending = Math.max(0, Math.floor((nowMs - lastDebtAt.getTime()) / (1000 * 60 * 60 * 24)));
-      const isOverdue = lastDebtAt < cutoff && (!lastPaymentAt || lastPaymentAt < cutoff);
+      const oldestUnpaidAt = new Date(row.oldestUnpaidAt);
+      const overdueAmount = Number(row.overdueAmount ?? 0);
+      const daysPending = Math.max(0, Math.floor((nowMs - oldestUnpaidAt.getTime()) / (1000 * 60 * 60 * 24)));
+      const isOverdue = overdueAmount > 0 || oldestUnpaidAt < cutoff;
 
       return {
         id: row.id,
         name: row.name,
         phone: row.phone,
         totalDebt: Number(row.totalDebt),
+        overdueAmount,
         daysPending,
         isOverdue,
       };
@@ -194,6 +233,9 @@ const customerRepository = {
             select: {
               quantity: true,
               priceAtSale: true,
+              finalPriceAtSale: true,
+              discountAmount: true,
+              discountType: true,
               variant: {
                 select: {
                   name: true,
@@ -213,6 +255,9 @@ const customerRepository = {
           paymentMethod: true,
           createdAt: true,
           note: true,
+          user: {
+            select: { name: true },
+          },
         },
         orderBy: { createdAt: 'asc' },
       }),
@@ -225,10 +270,14 @@ const customerRepository = {
       paymentMethod: string;
       createdAt: string;
       note?: string;
+      receivedBy?: string | null;
       items?: Array<{
         name: string;
         quantity: number;
         price: number;
+        originalPrice?: number;
+        discountAmount?: number;
+        discountType?: string | null;
       }>;
     };
 
@@ -245,7 +294,10 @@ const customerRepository = {
         items: sale.items.map((item) => ({
           name: `${item.variant.product.name} - ${item.variant.name}`,
           quantity: item.quantity,
-          price: Number(item.priceAtSale),
+          price: Number(item.finalPriceAtSale),
+          originalPrice: Number(item.priceAtSale),
+          discountAmount: Number(item.discountAmount),
+          discountType: item.discountType,
         })),
       });
     });
@@ -258,6 +310,7 @@ const customerRepository = {
         paymentMethod: payment.paymentMethod,
         createdAt: payment.createdAt.toISOString(),
         note: payment.note || 'Abono a deuda',
+        receivedBy: payment.user?.name ?? null,
       });
     });
 
@@ -293,27 +346,53 @@ const customerRepository = {
   async getSevereDebtsCount(tenantId: string): Promise<number> {
     const cutoff = new Date(Date.now() - OVERDUE_DEBT_DAYS * 24 * 60 * 60 * 1000);
     const rows = await prisma.$queryRaw<Array<{ count: number }>>`
+      WITH ranked_debt_sales AS (
+        SELECT
+          c."customerId",
+          c."totalDebt"::float8 AS "totalDebt",
+          c."createdAt" AS "customerCreatedAt",
+          s."createdAt" AS "saleCreatedAt",
+          s."total"::float8 AS "saleTotal",
+          COALESCE(
+            SUM(s."total"::float8) OVER (
+              PARTITION BY c."customerId"
+              ORDER BY s."createdAt" DESC, s."saleId" DESC
+              ROWS BETWEEN UNBOUNDED PRECEDING AND 1 PRECEDING
+            ),
+            0
+          ) AS "newerSalesSum"
+        FROM "customers" c
+        LEFT JOIN "sales" s
+          ON s."customerId" = c."customerId"
+          AND s."tenantId" = ${tenantId}
+          AND s."paymentMethod"::text = 'debt'
+        WHERE c."tenantId" = ${tenantId}
+          AND c."totalDebt" > 0
+      ),
+      unpaid_slices AS (
+        SELECT
+          "customerId",
+          "customerCreatedAt",
+          "saleCreatedAt",
+          CASE
+            WHEN "saleCreatedAt" IS NULL THEN 0
+            ELSE LEAST("saleTotal", GREATEST(0, "totalDebt" - "newerSalesSum"))
+          END AS "unpaidAmount"
+        FROM ranked_debt_sales
+      ),
+      customer_aging AS (
+        SELECT
+          "customerId",
+          COALESCE(
+            MIN(CASE WHEN "unpaidAmount" > 0 THEN "saleCreatedAt" END),
+            "customerCreatedAt"
+          ) AS "oldestUnpaidAt"
+        FROM unpaid_slices
+        GROUP BY "customerId", "customerCreatedAt"
+      )
       SELECT COUNT(*)::int AS "count"
-      FROM "customers" c
-      WHERE c."tenantId" = ${tenantId}
-        AND c."totalDebt" > 0
-        AND COALESCE(
-          (
-            SELECT MAX(s."createdAt")
-            FROM "sales" s
-            WHERE s."customerId" = c."customerId"
-              AND s."tenantId" = ${tenantId}
-              AND s."paymentMethod"::text = 'debt'
-          ),
-          c."createdAt"
-        ) < ${cutoff}
-        AND NOT EXISTS (
-          SELECT 1
-          FROM "payments" p
-          WHERE p."customerId" = c."customerId"
-            AND p."tenantId" = ${tenantId}
-            AND p."createdAt" >= ${cutoff}
-        )
+      FROM customer_aging
+      WHERE "oldestUnpaidAt" < ${cutoff}
     `;
 
     return rows[0]?.count ?? 0;

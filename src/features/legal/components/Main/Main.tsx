@@ -72,8 +72,8 @@ export default function LegalContent({ documentKey }: Props) {
   const { policy, isLoading, error } = useLegal(documentKey);
 
   return (
-    <main className="min-h-screen bg-background text-primary">
-      <div className="mx-auto w-full max-w-4xl px-4 pt-14 pb-20 sm:px-6 sm:pt-16 sm:pb-24 lg:px-8 lg:pt-28 lg:pb-28">
+    <main className="bg-background text-primary">
+      <div className="mx-auto w-full max-w-4xl px-4 py-12 sm:px-6 sm:py-16 lg:px-8 lg:py-20">
         {isLoading && (
           <div className="flex min-h-[50vh] items-center justify-center">
             <Loader />

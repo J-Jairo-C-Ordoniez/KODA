@@ -1,5 +1,6 @@
 'use client';
 
+import { useState } from 'react';
 import Link from 'next/link';
 import {
   WarningCircleIcon,
@@ -13,7 +14,10 @@ import {
 } from '@phosphor-icons/react';
 import useTabStats from '@/features/dashboard/business/hooks/useTabStats';
 import { formatCurrency } from '@/lib/formatters';
-import { InventoryStats } from '@/features/dashboard/business/api/dashboard.api';
+import {
+  InventoryPeriod,
+  InventoryStats,
+} from '@/features/dashboard/business/api/dashboard.api';
 
 import Loader from '@/shared/components/Loader';
 import Error from '@/shared/components/Error';
@@ -28,8 +32,18 @@ interface InventoryProps {
   onRefreshSidebar?: () => void;
 }
 
+const PERIOD_OPTIONS: Array<{ value: InventoryPeriod; label: string }> = [
+  { value: 'last_30_days', label: 'Últimos 30 días' },
+  { value: 'current_month', label: 'Este mes' },
+  { value: 'previous_month', label: 'Mes pasado' },
+  { value: 'all_time', label: 'Todo el historial' },
+];
+
 export default function Inventory({ activeTab, onRefreshSidebar }: InventoryProps) {
-  const { data, isLoading, isRefreshing, error, refresh } = useTabStats<InventoryStats>(activeTab);
+  const [period, setPeriod] = useState<InventoryPeriod>('last_30_days');
+  const { data, isLoading, isRefreshing, error, refresh } = useTabStats<InventoryStats>(activeTab, {
+    inventoryPeriod: period,
+  });
 
   const handleRefresh = () => {
     void refresh();
@@ -70,18 +84,24 @@ export default function Inventory({ activeTab, onRefreshSidebar }: InventoryProp
     : [];
 
   const slowMovingItems: InventoryListItem[] = data
-    ? data.stagnantItems.map((item) => ({
-        id: item.variantId,
-        title: `${item.productName} · ${item.size} · ${item.color}`,
-        subtitle: `${item.stock} uds. · ${formatCurrency(item.immobilizedCapital)} quieto`,
-        badgeText: `${item.daysWithoutSale} días sin salir`,
-        badgeStyles: 'text-amber-600 font-medium text-sm',
-      }))
+    ? data.stagnantItems.map((item) => {
+        const restockHint =
+          typeof item.daysSinceStockUpdate === 'number' && item.daysSinceStockUpdate < 7
+            ? ' · Stock editado recientemente'
+            : '';
+        return {
+          id: item.variantId,
+          title: `${item.productName} · ${item.size} · ${item.color}`,
+          subtitle: `${item.stock} uds. · ${formatCurrency(item.immobilizedCapital)} quieto${restockHint}`,
+          badgeText: `${item.daysWithoutSale} días sin salir`,
+          badgeStyles: 'text-amber-600 font-medium text-sm',
+        };
+      })
     : [];
 
   return (
     <section className="space-y-5 animate-in fade-in duration-500">
-      <header className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+      <header className="flex flex-col gap-3 xl:flex-row xl:items-end xl:justify-between">
         <div>
           <h2 className="text-2xl tracking-tight leading-tight font-bold">
             Rendimiento de Inventario
@@ -91,21 +111,47 @@ export default function Inventory({ activeTab, onRefreshSidebar }: InventoryProp
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={handleRefresh}
-          disabled={isRefreshing}
-          className="inline-flex items-center gap-2 self-start sm:self-auto rounded-full border border-primary/10 bg-background/80 px-3.5 py-2 text-sm font-medium text-primary/80 hover:bg-primary/5 hover:text-primary transition-colors cursor-pointer disabled:opacity-50"
-          title="Actualizar datos"
-        >
-          <ArrowClockwiseIcon
-            size={16}
-            weight="bold"
-            className={isRefreshing ? 'animate-spin' : ''}
-            aria-hidden="true"
-          />
-          <span>{isRefreshing ? 'Actualizando...' : 'Actualizar'}</span>
-        </button>
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
+          <div
+            className="inline-flex rounded-full border border-primary/10 bg-primary/[0.03] p-1"
+            role="group"
+            aria-label="Seleccionar período de rotación"
+          >
+            {PERIOD_OPTIONS.map((option) => {
+              const active = period === option.value;
+              return (
+                <button
+                  key={option.value}
+                  type="button"
+                  onClick={() => setPeriod(option.value)}
+                  className={`px-3 py-1.5 rounded-full text-xs font-semibold transition-colors cursor-pointer ${
+                    active
+                      ? 'bg-primary text-background'
+                      : 'text-primary/70 hover:text-primary'
+                  }`}
+                >
+                  {option.label}
+                </button>
+              );
+            })}
+          </div>
+
+          <button
+            type="button"
+            onClick={handleRefresh}
+            disabled={isRefreshing}
+            className="inline-flex items-center gap-2 rounded-full border border-primary/10 bg-background/80 px-3.5 py-2 text-sm font-medium text-primary/80 hover:bg-primary/5 hover:text-primary transition-colors cursor-pointer disabled:opacity-50"
+            title="Actualizar datos"
+          >
+            <ArrowClockwiseIcon
+              size={16}
+              weight="bold"
+              className={isRefreshing ? 'animate-spin' : ''}
+              aria-hidden="true"
+            />
+            <span>{isRefreshing ? 'Actualizando...' : 'Actualizar'}</span>
+          </button>
+        </div>
       </header>
 
       {isLoading && <Loader />}
@@ -180,19 +226,19 @@ export default function Inventory({ activeTab, onRefreshSidebar }: InventoryProp
 
           <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
             <InventoryListCard
-              title="Categorías que más venden"
-              description="Las líneas que mejor rotan en tu tienda"
+              title={`Categorías que más venden (${data.periodLabel})`}
+              description="Las líneas que mejor rotan en el período seleccionado"
               icon={<TagIcon size={24} weight="fill" className="text-primary" />}
               items={topCategoriesItems}
-              emptyMessage="Aún no hay ventas registradas por categoría."
+              emptyMessage="Aún no hay ventas registradas por categoría en este período."
             />
 
             <InventoryListCard
-              title="Prendas más vendidas"
-              description="Referencias favoritas por talla y color"
+              title={`Prendas más vendidas (${data.periodLabel})`}
+              description="Referencias favoritas por talla y color en el período seleccionado"
               icon={<StarIcon size={24} weight="fill" className="text-green-600" />}
               items={topSalesItems}
-              emptyMessage="Aún no hay suficientes ventas para calcular tu top."
+              emptyMessage="Aún no hay suficientes ventas para calcular tu top en este período."
             />
 
             <InventoryListCard

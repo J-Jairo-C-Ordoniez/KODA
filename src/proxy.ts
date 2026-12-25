@@ -33,13 +33,37 @@ function forbidden(message = "Acceso denegado"): NextResponse {
   return applySecurityHeaders(res);
 }
 
+function createSanitizedRequestHeaders(
+  req: NextRequest,
+  context?: { tenantId?: string; userId?: string; role?: string }
+): Headers {
+  const requestHeaders = new Headers(req.headers);
+  requestHeaders.delete("x-tenant-id");
+  requestHeaders.delete("x-user-id");
+  requestHeaders.delete("x-user-role");
+
+  if (context) {
+    if (context.tenantId !== undefined) {
+      requestHeaders.set("x-tenant-id", context.tenantId);
+    }
+    if (context.userId !== undefined) {
+      requestHeaders.set("x-user-id", context.userId);
+    }
+    if (context.role !== undefined) {
+      requestHeaders.set("x-user-role", context.role);
+    }
+  }
+
+  return requestHeaders;
+}
+
 export async function proxy(req: NextRequest) {
   const { pathname } = req.nextUrl;
 
   const tenantMatch = TENANT_API_REGEX.exec(pathname);
   if (tenantMatch) {
     const token = await getToken({ req, secret: process.env.NEXTAUTH_SECRET });
-    if (!token) return unauthorized();
+    if (!token || token.revoked || !token.id) return unauthorized();
 
     const tenantIdFromPath = tenantMatch[1];
     const tokenTenantId = (token.tenantId as string) ?? "";
@@ -49,29 +73,39 @@ export async function proxy(req: NextRequest) {
       return forbidden("Acceso denegado a este comercio");
     }
 
-    const res = NextResponse.next();
-    res.headers.set("x-tenant-id", tokenTenantId);
-    res.headers.set("x-user-id", (token.sub as string) ?? "");
-    res.headers.set("x-user-role", tokenRole);
+    const requestHeaders = createSanitizedRequestHeaders(req, {
+      tenantId: tokenTenantId,
+      userId: (token.sub as string) ?? "",
+      role: tokenRole,
+    });
+
+    const res = NextResponse.next({
+      request: { headers: requestHeaders },
+    });
     res.headers.set("Cache-Control", "no-store");
     return applySecurityHeaders(res);
   }
 
   if (ADMIN_API_REGEX.test(pathname) && req.method !== "GET") {
     const token = await getToken({ req, secret: process.env.NEXTAUTH_SECRET });
-    if (!token) return unauthorized();
+    if (!token || token.revoked || !token.id) return unauthorized();
     if (token.role !== "superAdmin") return forbidden();
 
-    const res = NextResponse.next();
-    res.headers.set("x-user-id", (token.sub as string) ?? "");
-    res.headers.set("x-user-role", (token.role as string) ?? "");
+    const requestHeaders = createSanitizedRequestHeaders(req, {
+      userId: (token.sub as string) ?? "",
+      role: (token.role as string) ?? "",
+    });
+
+    const res = NextResponse.next({
+      request: { headers: requestHeaders },
+    });
     res.headers.set("Cache-Control", "no-store");
     return applySecurityHeaders(res);
   }
 
   if (pathname.startsWith("/dashboard")) {
     const token = await getToken({ req, secret: process.env.NEXTAUTH_SECRET });
-    if (!token) {
+    if (!token || token.revoked || !token.id) {
       const loginUrl = new URL("/auth/login", req.url);
       loginUrl.searchParams.set("callbackUrl", pathname);
       return NextResponse.redirect(loginUrl);
@@ -97,7 +131,10 @@ export async function proxy(req: NextRequest) {
     }
   }
 
-  const res = NextResponse.next();
+  const requestHeaders = createSanitizedRequestHeaders(req);
+  const res = NextResponse.next({
+    request: { headers: requestHeaders },
+  });
   return applySecurityHeaders(res);
 }
 

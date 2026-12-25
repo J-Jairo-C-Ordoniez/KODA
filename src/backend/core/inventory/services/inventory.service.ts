@@ -1,4 +1,7 @@
-import inventoryRepository from '../repositories/inventory.repository';
+import inventoryRepository, { type InventoryPeriod } from '../repositories/inventory.repository';
+import { getBogotaPeriodBounds } from '@/backend/utils/dateRange';
+
+export type { InventoryPeriod };
 
 const inventoryService = {
   async checkStock(variantId: string) {
@@ -30,7 +33,14 @@ const inventoryService = {
     return inventoryRepository.createOrUpdateStock(variantId, stock);
   },
 
-  async getInventoryDashboardStats(tenantId: string) {
+  async getInventoryDashboardStats(
+    tenantId: string,
+    period: InventoryPeriod = 'last_30_days'
+  ) {
+    const bounds = period === 'all_time' ? null : getBogotaPeriodBounds(period);
+    const periodLabel = bounds ? bounds.label : 'Todo el historial';
+    const rangeOptions = bounds ? { start: bounds.start, end: bounds.end } : undefined;
+
     const [
       metrics,
       topCategories,
@@ -39,13 +49,15 @@ const inventoryService = {
       outOfStockItems,
     ] = await Promise.all([
       inventoryRepository.getInventoryMetrics(tenantId),
-      inventoryRepository.getTopCategories(tenantId),
-      inventoryRepository.getTopSales(tenantId),
+      inventoryRepository.getTopCategories(tenantId, rangeOptions),
+      inventoryRepository.getTopSales(tenantId, rangeOptions),
       inventoryRepository.getStagnantItems(tenantId),
       inventoryRepository.getOutOfStockItems(tenantId),
     ]);
 
     return {
+      period,
+      periodLabel,
       metrics,
       topCategories,
       topSales,

@@ -4,20 +4,42 @@ import Button from '@/shared/components/Button';
 import TicketCard from '@/features/dashboard/business/components/main/sections/sales/ticket/ui/TicketCard';
 import { ShoppingBagIcon } from '@phosphor-icons/react';
 import { formatCurrency } from '@/lib/formatters';
+import type { SaleDiscountType } from '@/lib/saleDiscount';
 import type { HydratedCartItem } from '@/features/dashboard/business/hooks/useSalesPOS';
 
 interface ActiveCartTicketProps {
     items?: HydratedCartItem[];
     totalItems?: number;
     subtotal?: number;
+    discountTotal?: number;
+    total?: number;
     onUpdateQuantity: (variantId: string, quantity: number) => void;
+    onUpdateDiscount?: (
+        variantId: string,
+        discountType: SaleDiscountType | null,
+        discountValue: number | null,
+    ) => void;
     onRemoveItem: (variantId: string) => void;
     onClearCart: () => void;
     onOpenCheckout: () => void;
     onClose?: () => void;
 }
 
-export default function ActiveCartTicket({ items = [], totalItems = 0, subtotal = 0, onUpdateQuantity, onRemoveItem, onClearCart, onOpenCheckout, onClose }: ActiveCartTicketProps) {
+export default function ActiveCartTicket({
+    items = [],
+    totalItems = 0,
+    subtotal = 0,
+    discountTotal = 0,
+    total,
+    onUpdateQuantity,
+    onUpdateDiscount,
+    onRemoveItem,
+    onClearCart,
+    onOpenCheckout,
+    onClose,
+}: ActiveCartTicketProps) {
+    const finalTotal = total ?? Math.max(0, subtotal - discountTotal);
+
     return (
         <aside className="flex h-full flex-col justify-between rounded-3xl border border-primary/10 bg-background p-4 shadow-sm md:rounded-4xl sm:p-6">
             <header>
@@ -78,6 +100,7 @@ export default function ActiveCartTicket({ items = [], totalItems = 0, subtotal 
                                 key={item.variantId}
                                 item={item}
                                 onUpdateQuantity={onUpdateQuantity}
+                                onUpdateDiscount={onUpdateDiscount}
                                 onRemoveItem={onRemoveItem}
                             />
                         ))}
@@ -87,13 +110,19 @@ export default function ActiveCartTicket({ items = [], totalItems = 0, subtotal 
 
             <footer className="mt-4 space-y-4 border-t border-primary/10 pt-4">
                 <div className="space-y-1.5">
-                    <div className="flex justify-between pb-4 text-sm font-medium leading-relaxed text-foreground/50">
+                    <div className={`flex justify-between text-sm font-medium leading-relaxed text-foreground/50 ${discountTotal > 0 ? '' : 'pb-4'}`}>
                         <span>Subtotal ({totalItems} item{totalItems !== 1 ? 's' : ''})</span>
                         <span>{formatCurrency(subtotal)}</span>
                     </div>
+                    {discountTotal > 0 && (
+                        <div className="flex justify-between pb-4 text-sm font-medium leading-relaxed text-emerald-600">
+                            <span>Descuentos</span>
+                            <span className="tabular-nums">-{formatCurrency(discountTotal)}</span>
+                        </div>
+                    )}
                     <div className="flex justify-between border-t border-primary/10 pt-4 text-base font-medium leading-relaxed text-foreground/75 sm:text-md">
                         <span>Total a cobrar</span>
-                        <span className="text-xl font-bold text-primary">{formatCurrency(subtotal)}</span>
+                        <span className="text-xl font-bold text-primary">{formatCurrency(finalTotal)}</span>
                     </div>
                 </div>
 
@@ -103,7 +132,7 @@ export default function ActiveCartTicket({ items = [], totalItems = 0, subtotal 
                     disabled={items.length === 0}
                     className='w-full'
                 >
-                    Cobrar · {formatCurrency(subtotal)}
+                    Cobrar · {formatCurrency(finalTotal)}
                 </Button>
             </footer>
         </aside>

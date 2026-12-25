@@ -2,14 +2,16 @@ import { apiResponse } from '@/backend/utils/apiResponse';
 import salesService from '../services/sales.service';
 import { PaginationOptions } from '../repositories/sales.repository';
 import { z } from 'zod';
-import { PaymentMethod } from '@prisma/client';
+import { DiscountType, PaymentMethod } from '@prisma/client';
 import { CreateSaleInput } from '../types';
 
 const saleSchema = z.object({
   items: z.array(z.object({
     variantId: z.string(),
     quantity: z.number().int().positive(),
-  })),
+    discountType: z.nativeEnum(DiscountType).optional().nullable(),
+    discountValue: z.number().min(0).optional().nullable(),
+  })).min(1),
   customerId: z.string().optional().nullable(),
   total: z.number().optional(),
   paymentMethod: z.nativeEnum(PaymentMethod),

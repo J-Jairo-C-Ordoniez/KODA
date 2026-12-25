@@ -1,6 +1,9 @@
 import { type NextRequest, NextResponse } from "next/server";
 import storefrontController from "@/backend/aggregation/storefront/controllers/storefront.controller";
-import { enforcePublicStorefrontRateLimit } from "@/backend/utils/publicStorefrontRateLimit";
+import {
+  enforcePublicStorefrontRateLimit,
+  setPublicStorefrontCache,
+} from "@/backend/utils/publicStorefrontRateLimit";
 
 export async function GET(
   _req: NextRequest,
@@ -9,5 +12,8 @@ export async function GET(
   const rateLimitResponse = await enforcePublicStorefrontRateLimit(_req, "product");
   if (rateLimitResponse) return rateLimitResponse;
   const { slug, variantId } = await params;
-  return storefrontController.getVariantDetail(slug, variantId);
+  return setPublicStorefrontCache(
+    await storefrontController.getVariantDetail(slug, variantId),
+    30
+  );
 }

@@ -1,6 +1,8 @@
 import prisma from '@/infrastructure/db/client';
 import { LOW_STOCK_THRESHOLD, STAGNANT_PRODUCT_DAYS } from '../constants';
 
+export type InventoryPeriod = 'last_30_days' | 'current_month' | 'previous_month' | 'all_time';
+
 const inventoryRepository = {
   async getInventoryByVariantId(variantId: string) {
     return prisma.inventory.findFirst({
@@ -197,30 +199,58 @@ const inventoryRepository = {
     };
   },
 
-  async getTopCategories(tenantId: string, limit = 4) {
-    const rows = await prisma.$queryRaw<
-      Array<{
-        categoryId: string;
-        name: string;
-        totalSold: number;
-        totalRevenue: number;
-      }>
-    >`
-      SELECT
-        c."categoryId",
-        c."name",
-        COALESCE(SUM(si."quantity"), 0)::int AS "totalSold",
-        COALESCE(SUM(si."quantity" * si."priceAtSale"), 0)::float8 AS "totalRevenue"
-      FROM "sale_items" si
-      INNER JOIN "sales" s ON s."saleId" = si."saleId"
-      INNER JOIN "variants" v ON v."variantId" = si."variantId"
-      INNER JOIN "products" p ON p."productId" = v."productId"
-      INNER JOIN "categories" c ON c."categoryId" = p."categoryId"
-      WHERE s."tenantId" = ${tenantId}
-      GROUP BY c."categoryId", c."name"
-      ORDER BY "totalSold" DESC, "totalRevenue" DESC
-      LIMIT ${limit}
-    `;
+  async getTopCategories(tenantId: string, options?: { start?: Date; end?: Date; limit?: number }) {
+    const limit = options?.limit ?? 4;
+    const rows =
+      options?.start && options?.end
+        ? await prisma.$queryRaw<
+            Array<{
+              categoryId: string;
+              name: string;
+              totalSold: number;
+              totalRevenue: number;
+            }>
+          >`
+            SELECT
+              c."categoryId",
+              c."name",
+              COALESCE(SUM(si."quantity"), 0)::int AS "totalSold",
+              COALESCE(SUM(si."quantity" * si."finalPriceAtSale"), 0)::float8 AS "totalRevenue"
+            FROM "sale_items" si
+            INNER JOIN "sales" s ON s."saleId" = si."saleId"
+            INNER JOIN "variants" v ON v."variantId" = si."variantId"
+            INNER JOIN "products" p ON p."productId" = v."productId"
+            INNER JOIN "categories" c ON c."categoryId" = p."categoryId"
+            WHERE s."tenantId" = ${tenantId}
+              AND s."createdAt" >= ${options.start}
+              AND s."createdAt" <= ${options.end}
+            GROUP BY c."categoryId", c."name"
+            ORDER BY "totalSold" DESC, "totalRevenue" DESC
+            LIMIT ${limit}
+          `
+        : await prisma.$queryRaw<
+            Array<{
+              categoryId: string;
+              name: string;
+              totalSold: number;
+              totalRevenue: number;
+            }>
+          >`
+            SELECT
+              c."categoryId",
+              c."name",
+              COALESCE(SUM(si."quantity"), 0)::int AS "totalSold",
+              COALESCE(SUM(si."quantity" * si."finalPriceAtSale"), 0)::float8 AS "totalRevenue"
+            FROM "sale_items" si
+            INNER JOIN "sales" s ON s."saleId" = si."saleId"
+            INNER JOIN "variants" v ON v."variantId" = si."variantId"
+            INNER JOIN "products" p ON p."productId" = v."productId"
+            INNER JOIN "categories" c ON c."categoryId" = p."categoryId"
+            WHERE s."tenantId" = ${tenantId}
+            GROUP BY c."categoryId", c."name"
+            ORDER BY "totalSold" DESC, "totalRevenue" DESC
+            LIMIT ${limit}
+          `;
 
     return rows.map((r) => ({
       categoryId: r.categoryId,
@@ -230,40 +260,78 @@ const inventoryRepository = {
     }));
   },
 
-  async getTopSales(tenantId: string, limit = 5) {
-    const rows = await prisma.$queryRaw<
-      Array<{
-        variantId: string;
-        productName: string;
-        size: string;
-        color: string;
-        stock: number;
-        totalSold: number;
-        totalRevenue: number;
-      }>
-    >`
-      SELECT
-        v."variantId",
-        p."name" AS "productName",
-        v."size",
-        v."color",
-        COALESCE(inv."totalStock", 0)::int AS "stock",
-        COALESCE(SUM(si."quantity"), 0)::int AS "totalSold",
-        COALESCE(SUM(si."quantity" * si."priceAtSale"), 0)::float8 AS "totalRevenue"
-      FROM "sale_items" si
-      INNER JOIN "sales" s ON s."saleId" = si."saleId"
-      INNER JOIN "variants" v ON v."variantId" = si."variantId"
-      INNER JOIN "products" p ON p."productId" = v."productId"
-      LEFT JOIN (
-        SELECT "variantId", COALESCE(SUM("stock"), 0)::int AS "totalStock"
-        FROM "inventories"
-        GROUP BY "variantId"
-      ) inv ON inv."variantId" = v."variantId"
-      WHERE s."tenantId" = ${tenantId}
-      GROUP BY v."variantId", p."name", v."size", v."color", inv."totalStock"
-      ORDER BY "totalSold" DESC, "totalRevenue" DESC
-      LIMIT ${limit}
-    `;
+  async getTopSales(tenantId: string, options?: { start?: Date; end?: Date; limit?: number }) {
+    const limit = options?.limit ?? 5;
+    const rows =
+      options?.start && options?.end
+        ? await prisma.$queryRaw<
+            Array<{
+              variantId: string;
+              productName: string;
+              size: string;
+              color: string;
+              stock: number;
+              totalSold: number;
+              totalRevenue: number;
+            }>
+          >`
+            SELECT
+              v."variantId",
+              p."name" AS "productName",
+              v."size",
+              v."color",
+              COALESCE(inv."totalStock", 0)::int AS "stock",
+              COALESCE(SUM(si."quantity"), 0)::int AS "totalSold",
+              COALESCE(SUM(si."quantity" * si."finalPriceAtSale"), 0)::float8 AS "totalRevenue"
+            FROM "sale_items" si
+            INNER JOIN "sales" s ON s."saleId" = si."saleId"
+            INNER JOIN "variants" v ON v."variantId" = si."variantId"
+            INNER JOIN "products" p ON p."productId" = v."productId"
+            LEFT JOIN (
+              SELECT "variantId", COALESCE(SUM("stock"), 0)::int AS "totalStock"
+              FROM "inventories"
+              GROUP BY "variantId"
+            ) inv ON inv."variantId" = v."variantId"
+            WHERE s."tenantId" = ${tenantId}
+              AND s."createdAt" >= ${options.start}
+              AND s."createdAt" <= ${options.end}
+            GROUP BY v."variantId", p."name", v."size", v."color", inv."totalStock"
+            ORDER BY "totalSold" DESC, "totalRevenue" DESC
+            LIMIT ${limit}
+          `
+        : await prisma.$queryRaw<
+            Array<{
+              variantId: string;
+              productName: string;
+              size: string;
+              color: string;
+              stock: number;
+              totalSold: number;
+              totalRevenue: number;
+            }>
+          >`
+            SELECT
+              v."variantId",
+              p."name" AS "productName",
+              v."size",
+              v."color",
+              COALESCE(inv."totalStock", 0)::int AS "stock",
+              COALESCE(SUM(si."quantity"), 0)::int AS "totalSold",
+              COALESCE(SUM(si."quantity" * si."finalPriceAtSale"), 0)::float8 AS "totalRevenue"
+            FROM "sale_items" si
+            INNER JOIN "sales" s ON s."saleId" = si."saleId"
+            INNER JOIN "variants" v ON v."variantId" = si."variantId"
+            INNER JOIN "products" p ON p."productId" = v."productId"
+            LEFT JOIN (
+              SELECT "variantId", COALESCE(SUM("stock"), 0)::int AS "totalStock"
+              FROM "inventories"
+              GROUP BY "variantId"
+            ) inv ON inv."variantId" = v."variantId"
+            WHERE s."tenantId" = ${tenantId}
+            GROUP BY v."variantId", p."name", v."size", v."color", inv."totalStock"
+            ORDER BY "totalSold" DESC, "totalRevenue" DESC
+            LIMIT ${limit}
+          `;
 
     return rows.map((r) => ({
       variantId: r.variantId,
@@ -288,6 +356,7 @@ const inventoryRepository = {
         stock: number;
         immobilizedCapital: number;
         lastActivityAt: Date;
+        lastStockUpdateAt: Date | null;
       }>
     >`
       SELECT
@@ -297,11 +366,15 @@ const inventoryRepository = {
         v."color",
         inv."totalStock"::int AS "stock",
         (inv."totalStock" * v."cost")::float8 AS "immobilizedCapital",
-        COALESCE(MAX(s."createdAt"), v."createdAt") AS "lastActivityAt"
+        COALESCE(MAX(s."createdAt"), v."createdAt") AS "lastActivityAt",
+        inv."lastStockUpdateAt"
       FROM "variants" v
       INNER JOIN "products" p ON p."productId" = v."productId"
       INNER JOIN (
-        SELECT "variantId", COALESCE(SUM("stock"), 0)::int AS "totalStock"
+        SELECT
+          "variantId",
+          COALESCE(SUM("stock"), 0)::int AS "totalStock",
+          MAX("updatedAt") AS "lastStockUpdateAt"
         FROM "inventories"
         GROUP BY "variantId"
         HAVING COALESCE(SUM("stock"), 0) > 0
@@ -310,25 +383,32 @@ const inventoryRepository = {
       LEFT JOIN "sales" s ON s."saleId" = si."saleId" AND s."tenantId" = ${tenantId}
       WHERE p."tenantId" = ${tenantId}
         AND v."isActive" = true
-      GROUP BY v."variantId", p."name", v."size", v."color", inv."totalStock", v."cost", v."createdAt"
+      GROUP BY v."variantId", p."name", v."size", v."color", inv."totalStock", inv."lastStockUpdateAt", v."cost", v."createdAt"
       HAVING COALESCE(MAX(s."createdAt"), v."createdAt") < ${stagnantCutoff}
       ORDER BY "lastActivityAt" ASC, "immobilizedCapital" DESC
       LIMIT ${limit}
     `;
 
     const nowMs = Date.now();
-    return rows.map((r) => ({
-      variantId: r.variantId,
-      productName: r.productName,
-      size: r.size,
-      color: r.color,
-      stock: Number(r.stock ?? 0),
-      immobilizedCapital: Number(r.immobilizedCapital ?? 0),
-      daysWithoutSale: Math.max(
-        STAGNANT_PRODUCT_DAYS,
-        Math.floor((nowMs - new Date(r.lastActivityAt).getTime()) / (1000 * 60 * 60 * 24))
-      ),
-    }));
+    return rows.map((r) => {
+      const lastActivityMs = new Date(r.lastActivityAt).getTime();
+      const daysSinceStockUpdate = r.lastStockUpdateAt
+        ? Math.max(0, Math.floor((nowMs - new Date(r.lastStockUpdateAt).getTime()) / (1000 * 60 * 60 * 24)))
+        : null;
+      return {
+        variantId: r.variantId,
+        productName: r.productName,
+        size: r.size,
+        color: r.color,
+        stock: Number(r.stock ?? 0),
+        immobilizedCapital: Number(r.immobilizedCapital ?? 0),
+        daysWithoutSale: Math.max(
+          STAGNANT_PRODUCT_DAYS,
+          Math.floor((nowMs - lastActivityMs) / (1000 * 60 * 60 * 24))
+        ),
+        daysSinceStockUpdate,
+      };
+    });
   },
 
   async getOutOfStockItems(tenantId: string, limit = 6) {

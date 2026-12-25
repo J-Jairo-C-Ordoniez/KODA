@@ -1,15 +1,32 @@
 import { NextRequest } from "next/server";
-import { getTenantContext, requireRoles, secureHeaders } from "@/backend/utils/routeGuard";
+import {
+  getTenantContext,
+  requireRoles,
+  requireTenantContext,
+  secureHeaders,
+} from "@/backend/utils/routeGuard";
 import heroSlidesController from "@/backend/crossCutting/settings/controllers/heroSlides.controller";
 
-export async function GET(req: NextRequest) {
+interface RouteParams {
+  params: Promise<{ tenantId: string }>;
+}
+
+export async function GET(req: NextRequest, { params }: RouteParams) {
+  const { tenantId } = await params;
   const ctx = getTenantContext(req);
+  const tenantGuard = requireTenantContext(ctx, tenantId);
+  if (tenantGuard) return tenantGuard;
+
   const res = await heroSlidesController.list(ctx.tenantId);
   return secureHeaders(res);
 }
 
-export async function POST(req: NextRequest) {
+export async function POST(req: NextRequest, { params }: RouteParams) {
+  const { tenantId } = await params;
   const ctx = getTenantContext(req);
+  const tenantGuard = requireTenantContext(ctx, tenantId);
+  if (tenantGuard) return tenantGuard;
+
   const guard = requireRoles(ctx, ["admin", "superAdmin"]);
   if (guard) return guard;
 
@@ -25,8 +42,12 @@ export async function POST(req: NextRequest) {
   return secureHeaders(res);
 }
 
-export async function PATCH(req: NextRequest) {
+export async function PATCH(req: NextRequest, { params }: RouteParams) {
+  const { tenantId } = await params;
   const ctx = getTenantContext(req);
+  const tenantGuard = requireTenantContext(ctx, tenantId);
+  if (tenantGuard) return tenantGuard;
+
   const guard = requireRoles(ctx, ["admin", "superAdmin"]);
   if (guard) return guard;
 

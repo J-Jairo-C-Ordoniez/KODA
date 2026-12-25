@@ -25,3 +25,16 @@ export async function enforcePublicStorefrontRateLimit(
   response.headers.set('RateLimit-Remaining', '0');
   return response;
 }
+
+export function setPublicStorefrontCache(
+  response: NextResponse,
+  maxAgeSeconds: number
+): NextResponse {
+  if (response.ok) {
+    response.headers.set(
+      'Cache-Control',
+      `public, max-age=${maxAgeSeconds}, s-maxage=${maxAgeSeconds}, stale-while-revalidate=${maxAgeSeconds * 5}`
+    );
+  }
+  return response;
+}

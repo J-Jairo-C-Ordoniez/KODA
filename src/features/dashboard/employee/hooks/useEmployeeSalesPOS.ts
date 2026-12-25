@@ -1,6 +1,7 @@
 import { useReducer, useEffect, useCallback, useState, useMemo } from 'react';
 import { useSession } from 'next-auth/react';
 import { useCartStore } from '@/store/useCartStore';
+import { calculateItemDiscount, type SaleDiscountType } from '@/lib/saleDiscount';
 import { fetchCustomersApi } from '@/features/dashboard/business/api/dashboard.api';
 import { fetchProductsDataApi, type Category, type Variant, type Product } from '@/features/dashboard/business/api/products.api';
 import { createSaleApi, type CreateSaleDto } from '@/features/dashboard/employee/api/sales.api';
@@ -14,6 +15,10 @@ export interface HydratedCartItem {
   color: string;
   size: string;
   price: number;
+  finalPrice: number;
+  discountAmount: number;
+  discountType: SaleDiscountType | null;
+  discountValue: number | null;
   stock: number;
   image: string;
   quantity: number;
@@ -90,7 +95,14 @@ export default function useEmployeeSalesPOS() {
   const [selectedCategoryFilter, setSelectedCategoryFilter] = useState<string | null>(null);
   const [isProcessingSale, setIsProcessingSale] = useState(false);
 
-  const { items: cartReferences, addItem, removeItem, updateQuantity, clearCart } = useCartStore();
+  const {
+    items: cartReferences,
+    addItem,
+    removeItem,
+    updateQuantity,
+    updateDiscount,
+    clearCart,
+  } = useCartStore();
 
   const loadInitialCatalog = useCallback(async () => {
     if (!tenantId) return;
@@ -205,6 +217,12 @@ export default function useEmployeeSalesPOS() {
       .map(ref => {
         const v = allKnownVariants.get(ref.variantId);
         if (!v) return null;
+        const price = Number(v.price);
+        const { finalPrice, discountAmount } = calculateItemDiscount(
+          price,
+          ref.discountType,
+          ref.discountValue,
+        );
         return {
           variantId: v.variantId,
           productId: v.productId,
@@ -213,7 +231,11 @@ export default function useEmployeeSalesPOS() {
           sku: v.sku,
           color: v.color,
           size: v.size,
-          price: Number(v.price),
+          price,
+          finalPrice,
+          discountAmount,
+          discountType: ref.discountType ?? null,
+          discountValue: ref.discountValue ?? null,
           stock: v.stock,
           image: v.primaryImage,
           quantity: ref.quantity,
@@ -224,6 +246,8 @@ export default function useEmployeeSalesPOS() {
 
   const cartTotalItems = useMemo(() => hydratedCartItems.reduce((acc, i) => acc + i.quantity, 0), [hydratedCartItems]);
   const cartSubtotal = useMemo(() => hydratedCartItems.reduce((acc, i) => acc + i.price * i.quantity, 0), [hydratedCartItems]);
+  const cartDiscountTotal = useMemo(() => hydratedCartItems.reduce((acc, i) => acc + i.discountAmount * i.quantity, 0), [hydratedCartItems]);
+  const cartTotal = useMemo(() => hydratedCartItems.reduce((acc, i) => acc + i.finalPrice * i.quantity, 0), [hydratedCartItems]);
 
   const processCheckout = async (data: {
     paymentMethod: 'cash' | 'transfer' | 'debt';
@@ -239,8 +263,11 @@ export default function useEmployeeSalesPOS() {
         variantId: item.variantId,
         quantity: item.quantity,
         unitPrice: item.price,
+        ...(item.discountType && item.discountValue !== null && item.discountValue !== undefined
+          ? { discountType: item.discountType, discountValue: item.discountValue }
+          : {}),
       })),
-      total: cartSubtotal,
+      total: cartTotal,
       paymentMethod: data.paymentMethod,
       customerId: data.customerId || undefined,
       notes: data.notes,
@@ -272,9 +299,12 @@ export default function useEmployeeSalesPOS() {
     cartItems: hydratedCartItems,
     cartTotalItems,
     cartSubtotal,
+    cartDiscountTotal,
+    cartTotal,
     addToCart: addItem,
     removeFromCart: removeItem,
     updateCartQuantity: updateQuantity,
+    updateCartDiscount: updateDiscount,
     clearCart,
 
     customers: state.customers,

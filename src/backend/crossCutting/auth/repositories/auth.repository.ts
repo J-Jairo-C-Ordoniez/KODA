@@ -25,40 +25,33 @@ const authRepository = {
     });
   },
 
-  async createUser(data: { tenantId?: string; name: string; email: string; password: string; role: string }) {
-    return prisma.user.create({
-      data: {
-        name: data.name,
-        email: data.email,
-        password: data.password,
-        role: data.role as any,
-        ...(data.tenantId && { tenantId: data.tenantId }),
-      },
-      select: {
-        userId: true,
-        tenantId: true,
-        name: true,
-        email: true,
-        role: true,
-        isVerified: true,
-      },
-    });
-  },
-
   async getUserById(userId: string) {
     return prisma.user.findUnique({
       where: { userId },
     });
   },
 
-  async createCode(data: { userId: string; code: string; type: string; deadLine: Date }) {
-    return prisma.code.create({
-      data: {
-        code: data.code,
-        type: data.type as CodeType,
-        deadLine: data.deadLine,
-        userId: data.userId
-      }
+  async getUserTokenVersion(userId: string) {
+    return prisma.user.findUnique({
+      where: { userId },
+      select: { tokenVersion: true },
+    });
+  },
+
+  async replaceCode(data: { userId: string; code: string; type: CodeType; deadLine: Date }) {
+    return prisma.$transaction(async (tx) => {
+      await tx.code.deleteMany({
+        where: { userId: data.userId, type: data.type },
+      });
+
+      return tx.code.create({
+        data: {
+          code: data.code,
+          type: data.type,
+          deadLine: data.deadLine,
+          userId: data.userId,
+        },
+      });
     });
   },
 
@@ -88,6 +81,41 @@ const authRepository = {
   async deleteUserCodesByType(userId: string, type: CodeType) {
     return prisma.code.deleteMany({
       where: { userId, type }
+    });
+  },
+
+  async consumeResetCodeAndUpdatePassword(
+    userId: string,
+    codeId: number,
+    newPassword: string
+  ): Promise<boolean> {
+    return prisma.$transaction(async (tx) => {
+      const consumed = await tx.code.deleteMany({
+        where: {
+          codeId,
+          userId,
+          type: CodeType.reset,
+          deadLine: { gt: new Date() },
+        },
+      });
+
+      if (consumed.count !== 1) {
+        return false;
+      }
+
+      await tx.user.update({
+        where: { userId },
+        data: {
+          password: newPassword,
+          tokenVersion: { increment: 1 },
+        },
+      });
+
+      await tx.code.deleteMany({
+        where: { userId, type: CodeType.reset },
+      });
+
+      return true;
     });
   },
 

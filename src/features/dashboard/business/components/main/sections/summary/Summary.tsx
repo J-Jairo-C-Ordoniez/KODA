@@ -91,7 +91,7 @@ export default function SummaryPage() {
       onTouchEnd={handleTouchEnd}
       className="flex w-full bg-background relative min-h-screen"
     >
-      <div className="flex-1 min-w-0 px-[8vw] py-8 pt-20 md:pt-8 custom-scrollbar transition-all duration-300">
+      <div className="flex-1 min-w-0 px-4 sm:px-6 lg:px-8 2xl:px-[8vw] py-8 pt-20 md:pt-8 custom-scrollbar transition-all duration-300">
         <div className="w-full space-y-6 overflow-hidden">
           <SummaryMain activeTab={activeTab} onRefreshSidebar={refreshSidebar} />
         </div>

@@ -1,5 +1,5 @@
 import prisma from '@/infrastructure/db/client';
-import { PaymentMethod } from '@prisma/client';
+import { DiscountType, PaymentMethod } from '@prisma/client';
 import {
   DateBounds,
   FinancePeriod,
@@ -17,6 +17,10 @@ export interface CreateSaleItemRepoDTO {
   variantId: string;
   quantity: number;
   priceAtSale: number;
+  costAtSale: number | null;
+  finalPriceAtSale: number;
+  discountAmount: number;
+  discountType: DiscountType | null;
 }
 
 export interface RegisterSaleRepoDTO {
@@ -27,18 +31,86 @@ export interface RegisterSaleRepoDTO {
   items: Array<{
     variantId: string;
     quantity: number;
+    discountType?: DiscountType | null;
+    discountValue?: number | null;
   }>;
+}
+
+function roundMoney(value: number): number {
+  return Math.round((value + Number.EPSILON) * 100) / 100;
+}
+
+function resolveItemPricing(
+  priceAtSale: number,
+  discountType?: DiscountType | null,
+  discountValue?: number | null,
+): { finalPriceAtSale: number; discountAmount: number; discountType: DiscountType | null } {
+  if (!discountType || discountValue === null || discountValue === undefined) {
+    return { finalPriceAtSale: roundMoney(priceAtSale), discountAmount: 0, discountType: null };
+  }
+
+  if (!Number.isFinite(discountValue) || discountValue < 0) {
+    throw new Error('El valor del descuento no es válido');
+  }
+
+  if (discountType === DiscountType.percentage) {
+    if (discountValue === 0) {
+      return { finalPriceAtSale: roundMoney(priceAtSale), discountAmount: 0, discountType: null };
+    }
+    if (discountValue > 100) {
+      throw new Error('El descuento porcentual no puede superar el 100%');
+    }
+    const discountAmount = roundMoney(priceAtSale * (discountValue / 100));
+    const finalPriceAtSale = roundMoney(Math.max(0, priceAtSale - discountAmount));
+    return { finalPriceAtSale, discountAmount, discountType };
+  }
+
+  if (discountType === DiscountType.fixed) {
+    if (discountValue === 0) {
+      return { finalPriceAtSale: roundMoney(priceAtSale), discountAmount: 0, discountType: null };
+    }
+    if (discountValue > priceAtSale) {
+      throw new Error('El descuento fijo no puede superar el precio de la prenda');
+    }
+    const discountAmount = roundMoney(discountValue);
+    const finalPriceAtSale = roundMoney(Math.max(0, priceAtSale - discountAmount));
+    return { finalPriceAtSale, discountAmount, discountType };
+  }
+
+  if (discountType === DiscountType.negotiated) {
+    if (discountValue > priceAtSale) {
+      throw new Error('El precio negociado no puede superar el precio original');
+    }
+    const finalPriceAtSale = roundMoney(discountValue);
+    const discountAmount = roundMoney(priceAtSale - finalPriceAtSale);
+    if (discountAmount <= 0) {
+      return { finalPriceAtSale: roundMoney(priceAtSale), discountAmount: 0, discountType: null };
+    }
+    return { finalPriceAtSale, discountAmount, discountType };
+  }
+
+  return { finalPriceAtSale: roundMoney(priceAtSale), discountAmount: 0, discountType: null };
 }
 
 const salesRepository = {
   async registerSale(data: RegisterSaleRepoDTO) {
     return prisma.$transaction(async (tx) => {
       const quantitiesByVariant = new Map<string, number>();
+      const discountsByVariant = new Map<
+        string,
+        { discountType?: DiscountType | null; discountValue?: number | null }
+      >();
       for (const item of data.items) {
         quantitiesByVariant.set(
           item.variantId,
           (quantitiesByVariant.get(item.variantId) ?? 0) + item.quantity,
         );
+        if (item.discountType !== undefined || item.discountValue !== undefined) {
+          discountsByVariant.set(item.variantId, {
+            discountType: item.discountType,
+            discountValue: item.discountValue,
+          });
+        }
       }
 
       const variantIds = [...quantitiesByVariant.keys()];
@@ -50,6 +122,7 @@ const salesRepository = {
         select: {
           variantId: true,
           price: true,
+          cost: true,
           inventories: {
             select: { inventoryId: true, stock: true },
             orderBy: { createdAt: 'asc' },
@@ -100,14 +173,36 @@ const salesRepository = {
           data: { popularity: { increment: quantity } },
         });
 
+        const priceAtSale = roundMoney(Number(variant.price));
+        const rawCost = Number(variant.cost);
+        const costAtSale = Number.isFinite(rawCost) && rawCost > 0 ? roundMoney(rawCost) : null;
+        const discountInput = discountsByVariant.get(variant.variantId);
+        const pricing = resolveItemPricing(
+          priceAtSale,
+          discountInput?.discountType,
+          discountInput?.discountValue,
+        );
+
         items.push({
           variantId: variant.variantId,
           quantity,
-          priceAtSale: Number(variant.price),
+          priceAtSale,
+          costAtSale,
+          finalPriceAtSale: pricing.finalPriceAtSale,
+          discountAmount: pricing.discountAmount,
+          discountType: pricing.discountType,
         });
       }
 
-      const total = items.reduce((sum, item) => sum + item.priceAtSale * item.quantity, 0);
+      const subtotal = roundMoney(
+        items.reduce((sum, item) => sum + item.priceAtSale * item.quantity, 0),
+      );
+      const discountTotal = roundMoney(
+        items.reduce((sum, item) => sum + item.discountAmount * item.quantity, 0),
+      );
+      const total = roundMoney(
+        items.reduce((sum, item) => sum + item.finalPriceAtSale * item.quantity, 0),
+      );
 
       if (data.paymentMethod === PaymentMethod.debt) {
         if (!data.customerId) {
@@ -129,6 +224,8 @@ const salesRepository = {
           tenantId: data.tenantId,
           userId: data.userId,
           customerId: data.customerId,
+          subtotal,
+          discountTotal,
           total,
           paymentMethod: data.paymentMethod,
           items: { create: items },
@@ -147,6 +244,8 @@ const salesRepository = {
       where: { tenantId },
       select: {
         saleId: true,
+        subtotal: true,
+        discountTotal: true,
         total: true,
         paymentMethod: true,
         createdAt: true,
@@ -154,6 +253,10 @@ const salesRepository = {
           select: {
             quantity: true,
             priceAtSale: true,
+            costAtSale: true,
+            finalPriceAtSale: true,
+            discountAmount: true,
+            discountType: true,
             variant: {
               select: {
                 name: true,
@@ -177,6 +280,8 @@ const salesRepository = {
       where: { tenantId, userId },
       select: {
         saleId: true,
+        subtotal: true,
+        discountTotal: true,
         total: true,
         paymentMethod: true,
         createdAt: true,
@@ -184,6 +289,10 @@ const salesRepository = {
           select: {
             quantity: true,
             priceAtSale: true,
+            costAtSale: true,
+            finalPriceAtSale: true,
+            discountAmount: true,
+            discountType: true,
             variant: {
               select: {
                 name: true,
@@ -257,15 +366,37 @@ const salesRepository = {
   },
 
   async getProfitPeriod(tenantId: string, start: Date, end: Date) {
-    const [salesSummary, costRows] = await Promise.all([
+    const [salesSummary, profitRows] = await Promise.all([
       salesRepository.getSalesInRange(tenantId, start, end),
-      prisma.$queryRaw<Array<{ totalCost: number; itemsWithoutCost: number }>>`
+      prisma.$queryRaw<
+        Array<{
+          knownRevenue: number;
+          unknownRevenue: number;
+          totalCost: number;
+          totalDiscounts: number;
+          itemsWithoutCost: number;
+        }>
+      >`
         SELECT
-          COALESCE(SUM(si."quantity" * v."cost"), 0)::float8 AS "totalCost",
-          COUNT(CASE WHEN v."cost" <= 0 THEN 1 END)::int AS "itemsWithoutCost"
+          COALESCE(
+            SUM(CASE WHEN si."costAtSale" IS NOT NULL AND si."costAtSale" > 0 THEN si."quantity" * si."finalPriceAtSale" ELSE 0 END),
+            0
+          )::float8 AS "knownRevenue",
+          COALESCE(
+            SUM(CASE WHEN si."costAtSale" IS NULL OR si."costAtSale" <= 0 THEN si."quantity" * si."finalPriceAtSale" ELSE 0 END),
+            0
+          )::float8 AS "unknownRevenue",
+          COALESCE(
+            SUM(CASE WHEN si."costAtSale" IS NOT NULL AND si."costAtSale" > 0 THEN si."quantity" * si."costAtSale" ELSE 0 END),
+            0
+          )::float8 AS "totalCost",
+          COALESCE(SUM(si."quantity" * si."discountAmount"), 0)::float8 AS "totalDiscounts",
+          COALESCE(
+            SUM(CASE WHEN si."costAtSale" IS NULL OR si."costAtSale" <= 0 THEN si."quantity" ELSE 0 END),
+            0
+          )::int AS "itemsWithoutCost"
         FROM "sale_items" si
         INNER JOIN "sales" s ON s."saleId" = si."saleId"
-        INNER JOIN "variants" v ON v."variantId" = si."variantId"
         WHERE s."tenantId" = ${tenantId}
           AND s."createdAt" >= ${start}
           AND s."createdAt" <= ${end}
@@ -273,20 +404,33 @@ const salesRepository = {
     ]);
 
     const totalRevenue = salesSummary.totalRevenue;
-    const totalCost = Number(costRows[0]?.totalCost ?? 0);
-    const itemsWithoutCost = Number(costRows[0]?.itemsWithoutCost ?? 0);
-    const totalProfit = totalRevenue - totalCost;
+    const knownRevenue = Number(profitRows[0]?.knownRevenue ?? 0);
+    const unknownRevenue = Number(profitRows[0]?.unknownRevenue ?? 0);
+    const totalCost = Number(profitRows[0]?.totalCost ?? 0);
+    const totalDiscounts = Number(profitRows[0]?.totalDiscounts ?? 0);
+    const itemsWithoutCost = Number(profitRows[0]?.itemsWithoutCost ?? 0);
+    const totalProfit = roundMoney(knownRevenue - totalCost);
     const margin =
-      totalRevenue > 0
-        ? Number(((totalProfit / totalRevenue) * 100).toFixed(1))
+      knownRevenue > 0
+        ? Number(((totalProfit / knownRevenue) * 100).toFixed(1))
         : 0;
+    const uncostedRevenuePercent =
+      totalRevenue > 0
+        ? Number(((unknownRevenue / totalRevenue) * 100).toFixed(1))
+        : 0;
+    const isPartial = itemsWithoutCost > 0;
 
     return {
       totalRevenue,
+      knownRevenue,
+      unknownRevenue,
+      uncostedRevenuePercent,
       totalCost,
+      totalDiscounts,
       totalProfit,
       margin,
       itemsWithoutCost,
+      isPartial,
     };
   },
 
@@ -344,61 +488,73 @@ const salesRepository = {
   async getTeamTodaySummary(tenantId: string) {
     const { start, end } = getBogotaDayBounds();
 
-    const rows = await prisma.$queryRaw<
-      Array<{
-        userId: string;
-        name: string;
-        role: string;
-        ordersCount: number;
-        salesTotal: number;
-        cashAndTransferTotal: number;
-        debtTotal: number;
-        paymentsCount: number;
-        paymentsTotal: number;
-      }>
-    >`
-      SELECT
-        u."userId",
-        u."name",
-        u."role"::text AS "role",
-        COALESCE(s_agg."ordersCount", 0)::int AS "ordersCount",
-        COALESCE(s_agg."salesTotal", 0)::float8 AS "salesTotal",
-        COALESCE(s_agg."cashAndTransferTotal", 0)::float8 AS "cashAndTransferTotal",
-        COALESCE(s_agg."debtTotal", 0)::float8 AS "debtTotal",
-        COALESCE(p_agg."paymentsCount", 0)::int AS "paymentsCount",
-        COALESCE(p_agg."paymentsTotal", 0)::float8 AS "paymentsTotal"
-      FROM "users" u
-      LEFT JOIN (
+    const [rows, unassignedRows] = await Promise.all([
+      prisma.$queryRaw<
+        Array<{
+          userId: string;
+          name: string;
+          role: string;
+          ordersCount: number;
+          salesTotal: number;
+          cashAndTransferTotal: number;
+          debtTotal: number;
+          paymentsCount: number;
+          paymentsTotal: number;
+        }>
+      >`
         SELECT
-          s."userId",
-          COUNT(*)::int AS "ordersCount",
-          COALESCE(SUM(s."total"), 0)::float8 AS "salesTotal",
-          COALESCE(SUM(CASE WHEN s."paymentMethod"::text <> 'debt' THEN s."total" ELSE 0 END), 0)::float8 AS "cashAndTransferTotal",
-          COALESCE(SUM(CASE WHEN s."paymentMethod"::text = 'debt' THEN s."total" ELSE 0 END), 0)::float8 AS "debtTotal"
-        FROM "sales" s
-        WHERE s."tenantId" = ${tenantId}
-          AND s."createdAt" >= ${start}
-          AND s."createdAt" <= ${end}
-        GROUP BY s."userId"
-      ) s_agg ON s_agg."userId" = u."userId"
-      LEFT JOIN (
+          u."userId",
+          u."name",
+          u."role"::text AS "role",
+          COALESCE(s_agg."ordersCount", 0)::int AS "ordersCount",
+          COALESCE(s_agg."salesTotal", 0)::float8 AS "salesTotal",
+          COALESCE(s_agg."cashAndTransferTotal", 0)::float8 AS "cashAndTransferTotal",
+          COALESCE(s_agg."debtTotal", 0)::float8 AS "debtTotal",
+          COALESCE(p_agg."paymentsCount", 0)::int AS "paymentsCount",
+          COALESCE(p_agg."paymentsTotal", 0)::float8 AS "paymentsTotal"
+        FROM "users" u
+        LEFT JOIN (
+          SELECT
+            s."userId",
+            COUNT(*)::int AS "ordersCount",
+            COALESCE(SUM(s."total"), 0)::float8 AS "salesTotal",
+            COALESCE(SUM(CASE WHEN s."paymentMethod"::text <> 'debt' THEN s."total" ELSE 0 END), 0)::float8 AS "cashAndTransferTotal",
+            COALESCE(SUM(CASE WHEN s."paymentMethod"::text = 'debt' THEN s."total" ELSE 0 END), 0)::float8 AS "debtTotal"
+          FROM "sales" s
+          WHERE s."tenantId" = ${tenantId}
+            AND s."createdAt" >= ${start}
+            AND s."createdAt" <= ${end}
+          GROUP BY s."userId"
+        ) s_agg ON s_agg."userId" = u."userId"
+        LEFT JOIN (
+          SELECT
+            p."userId",
+            COUNT(*)::int AS "paymentsCount",
+            COALESCE(SUM(p."amount"), 0)::float8 AS "paymentsTotal"
+          FROM "payments" p
+          WHERE p."tenantId" = ${tenantId}
+            AND p."userId" IS NOT NULL
+            AND p."createdAt" >= ${start}
+            AND p."createdAt" <= ${end}
+          GROUP BY p."userId"
+        ) p_agg ON p_agg."userId" = u."userId"
+        WHERE u."tenantId" = ${tenantId}
+          AND (COALESCE(s_agg."ordersCount", 0) > 0 OR COALESCE(p_agg."paymentsCount", 0) > 0)
+        ORDER BY "salesTotal" DESC, "paymentsTotal" DESC
+      `,
+      prisma.$queryRaw<Array<{ paymentsCount: number; paymentsTotal: number }>>`
         SELECT
-          p."userId",
           COUNT(*)::int AS "paymentsCount",
           COALESCE(SUM(p."amount"), 0)::float8 AS "paymentsTotal"
         FROM "payments" p
         WHERE p."tenantId" = ${tenantId}
-          AND p."userId" IS NOT NULL
+          AND p."userId" IS NULL
           AND p."createdAt" >= ${start}
           AND p."createdAt" <= ${end}
-        GROUP BY p."userId"
-      ) p_agg ON p_agg."userId" = u."userId"
-      WHERE u."tenantId" = ${tenantId}
-        AND (COALESCE(s_agg."ordersCount", 0) > 0 OR COALESCE(p_agg."paymentsCount", 0) > 0)
-      ORDER BY "salesTotal" DESC, "paymentsTotal" DESC
-    `;
+      `,
+    ]);
 
-    return rows.map((row) => ({
+    const summary = rows.map((row) => ({
       userId: row.userId,
       name: row.name,
       role: row.role,
@@ -409,6 +565,23 @@ const salesRepository = {
       paymentsCount: Number(row.paymentsCount ?? 0),
       paymentsTotal: Number(row.paymentsTotal ?? 0),
     }));
+
+    const unassignedCount = Number(unassignedRows[0]?.paymentsCount ?? 0);
+    if (unassignedCount > 0) {
+      summary.push({
+        userId: '__unassigned__',
+        name: 'Sin responsable registrado',
+        role: 'unknown',
+        ordersCount: 0,
+        salesTotal: 0,
+        cashAndTransferTotal: 0,
+        debtTotal: 0,
+        paymentsCount: unassignedCount,
+        paymentsTotal: Number(unassignedRows[0]?.paymentsTotal ?? 0),
+      });
+    }
+
+    return summary;
   },
 };
 

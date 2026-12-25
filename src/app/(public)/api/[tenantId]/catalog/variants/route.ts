@@ -1,15 +1,34 @@
-import { NextRequest, NextResponse } from 'next/server';
-import { getTenantContext, requireRoles, secureHeaders } from '@/backend/utils/routeGuard';
+import { NextRequest } from 'next/server';
+import {
+  getTenantContext,
+  requireRoles,
+  requireTenantContext,
+  secureHeaders,
+} from '@/backend/utils/routeGuard';
 import variantController from '@/backend/core/catalog/controllers/variant.controller';
 
-export async function GET(req: NextRequest) {
+export async function GET(
+  req: NextRequest,
+  { params }: { params: Promise<{ tenantId: string }> }
+) {
+  const { tenantId } = await params;
   const ctx = getTenantContext(req);
+  const tenantGuard = requireTenantContext(ctx, tenantId);
+  if (tenantGuard) return tenantGuard;
+
   const res = await variantController.getAllVariants(ctx.tenantId);
   return secureHeaders(res);
 }
 
-export async function POST(req: NextRequest) {
+export async function POST(
+  req: NextRequest,
+  { params }: { params: Promise<{ tenantId: string }> }
+) {
+  const { tenantId } = await params;
   const ctx = getTenantContext(req);
+  const tenantGuard = requireTenantContext(ctx, tenantId);
+  if (tenantGuard) return tenantGuard;
+
   const guard = requireRoles(ctx, ['admin', 'superAdmin']);
   if (guard) return guard;
 

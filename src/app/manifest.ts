@@ -2,9 +2,9 @@ import { MetadataRoute } from 'next';
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: 'Koda',
-    short_name: 'Koda',
-    description: 'Koda es una plataforma integral para administrar negocios, ventas, inventario, fiados y empleados con una interfaz moderna, rápida y segura.',
+    name: 'KODA',
+    short_name: 'KODA',
+    description: 'Plataforma de gestión para tiendas de ropa: inventario por talla y color, ventas, fiados, empleados y catálogo por WhatsApp.',
     start_url: '/',
     display: 'standalone',
     background_color: '#FAFAF9',

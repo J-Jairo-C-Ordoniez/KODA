@@ -6,30 +6,13 @@ import { emailService } from "@/backend/utils/email.service";
 import { ForbiddenError } from "@/backend/utils/appError";
 
 const VERIFY_CODE_TTL_MS = 15 * 60 * 1000;
+const RESET_CODE_TTL_MS = 15 * 60 * 1000;
 const PASSWORD_RESET_REQUEST_MESSAGE =
   "Si existe una cuenta asociada a este correo, recibirás instrucciones para recuperar tu contraseña.";
 const INVALID_RESET_CODE_MESSAGE =
   "El código ingresado es incorrecto o ha expirado.";
 
 const authService = {
-  async registerUser(email: string, password: string, name: string, role: string) {
-    const normalizedEmail = email.trim().toLowerCase();
-    const user = await authRepository.getUserByEmail(normalizedEmail);
-    if (user) {
-      throw new Error('Ya existe una cuenta asociada a este correo electrónico.');
-    }
-
-    const hashedPassword = await bcrypt.hash(password, 10);
-    const newUser = await authRepository.createUser({
-      email: normalizedEmail,
-      password: hashedPassword,
-      name,
-      role: role as string
-    });
-
-    return newUser;
-  },
-  
   async authenticateUser(email: string, password: string) {
     const normalizedEmail = email.trim().toLowerCase();
     if (!normalizedEmail || !password) {
@@ -62,8 +45,7 @@ const authService = {
     const hashedCode = await bcrypt.hash(code, 10);
     const deadLine = new Date(Date.now() + VERIFY_CODE_TTL_MS);
 
-    await authRepository.deleteUserCodesByType(userId, CodeType.verify);
-    await authRepository.createCode({
+    await authRepository.replaceCode({
       userId,
       code: hashedCode,
       type: CodeType.verify,
@@ -128,12 +110,9 @@ const authService = {
 
     const code = crypto.randomInt(100000, 1000000).toString();
     const hashedCode = await bcrypt.hash(code, 10);
+    const deadLine = new Date(Date.now() + RESET_CODE_TTL_MS);
 
-    const deadLine = new Date();
-    deadLine.setHours(deadLine.getHours() + 1);
-
-    await authRepository.deleteUserCodesByType(user.userId, CodeType.reset);
-    await authRepository.createCode({
+    await authRepository.replaceCode({
       userId: user.userId,
       code: hashedCode,
       type: CodeType.reset,
@@ -162,7 +141,7 @@ const authService = {
       throw new Error(INVALID_RESET_CODE_MESSAGE);
     }
 
-    return { success: true, userId: user.userId };
+    return { success: true, userId: user.userId, codeId: latestCode.codeId };
   },
 
   async resetPassword(email: string, code: string, newPassword: string) {
@@ -170,8 +149,15 @@ const authService = {
     const verified = await this.verifyResetCode(normalizedEmail, code);
 
     const hashedPassword = await bcrypt.hash(newPassword, 10);
-    await authRepository.updateUserPassword(verified.userId, hashedPassword);
-    await authRepository.deleteUserCodesByType(verified.userId, CodeType.reset);
+    const updated = await authRepository.consumeResetCodeAndUpdatePassword(
+      verified.userId,
+      verified.codeId,
+      hashedPassword
+    );
+
+    if (!updated) {
+      throw new Error(INVALID_RESET_CODE_MESSAGE);
+    }
 
     return { success: true, message: "Contraseña actualizada con éxito." };
   }

@@ -16,10 +16,22 @@ export default function ProfitMarginCard({
   periodLabel,
   paymentBreakdown,
 }: ProfitMarginCardProps) {
-  const { totalRevenue, totalCost, totalProfit, margin, itemsWithoutCost } = profitData;
+  const {
+    totalRevenue,
+    knownRevenue,
+    unknownRevenue,
+    uncostedRevenuePercent,
+    totalCost,
+    totalDiscounts,
+    totalProfit,
+    margin,
+    itemsWithoutCost,
+    isPartial,
+  } = profitData;
   const isLoss = totalProfit < 0;
-  const costPercentage = totalRevenue > 0 ? Math.min(100, (totalCost / totalRevenue) * 100) : 0;
-  const profitPercentage = totalRevenue > 0 ? Math.max(0, (totalProfit / totalRevenue) * 100) : 0;
+  const baseRevenue = knownRevenue > 0 ? knownRevenue : 0;
+  const costPercentage = baseRevenue > 0 ? Math.min(100, (totalCost / baseRevenue) * 100) : 0;
+  const profitPercentage = baseRevenue > 0 ? Math.max(0, (totalProfit / baseRevenue) * 100) : 0;
 
   return (
     <section
@@ -35,7 +47,7 @@ export default function ProfitMarginCard({
             Estructura de Márgenes ({periodLabel})
           </h3>
           <p className="text-sm font-medium leading-relaxed text-foreground/50">
-            Relación entre costos e ingresos netos
+            Costos históricos vs. ventas con costo registrado
           </p>
         </header>
 
@@ -43,12 +55,12 @@ export default function ProfitMarginCard({
           <div
             className={`${isLoss ? 'bg-red-300' : 'bg-primary/15'} h-full transition-all duration-700 ease-out`}
             style={{ width: `${costPercentage}%` }}
-            title={`Costos: ${formatPercentage(Number(costPercentage.toFixed(1)))}`}
+            title={`Costos históricos: ${formatPercentage(Number(costPercentage.toFixed(1)))}`}
           />
           <div
             className="bg-emerald-400 h-full transition-all duration-700 ease-out"
             style={{ width: `${profitPercentage}%` }}
-            title={`Utilidad: ${formatPercentage(margin)}`}
+            title={`Utilidad bruta estimada: ${formatPercentage(margin)}`}
           />
         </div>
 
@@ -57,7 +69,7 @@ export default function ProfitMarginCard({
             <div className="flex items-center gap-1.5">
               <span className={`w-2 h-2 rounded-full ${isLoss ? 'bg-red-400' : 'bg-primary/20'}`} aria-hidden="true" />
               <span className="text-sm font-medium leading-relaxed text-foreground/60">
-                Costos
+                Costos históricos
               </span>
             </div>
             <span className="text-base font-bold leading-relaxed text-foreground/75 tabular-nums">
@@ -69,7 +81,7 @@ export default function ProfitMarginCard({
             <div className="flex items-center gap-1.5">
               <span className={`w-2 h-2 rounded-full ${isLoss ? 'bg-red-500' : 'bg-emerald-400'}`} aria-hidden="true" />
               <span className="text-sm font-medium leading-relaxed text-foreground/60">
-                {isLoss ? 'Pérdida neta' : 'Utilidad'}
+                {isLoss ? 'Pérdida bruta est.' : 'Utilidad bruta est.'}
               </span>
             </div>
             <span className={`text-base font-bold leading-relaxed tabular-nums ${isLoss ? 'text-red-500' : 'text-emerald-500'}`}>
@@ -78,10 +90,19 @@ export default function ProfitMarginCard({
           </div>
         </div>
 
-        {itemsWithoutCost > 0 && (
+        {isPartial && (
           <p className="text-xs font-medium text-amber-700 bg-amber-50 border border-amber-200/80 rounded-2xl px-3 py-2">
-            Nota: {itemsWithoutCost} {itemsWithoutCost === 1 ? 'prenda vendida no tiene' : 'prendas vendidas no tienen'} costo de compra registrado, por lo que la ganancia real puede ser menor.
+            Estimación parcial: {formatPercentage(uncostedRevenuePercent)} de tus ventas ({formatCurrency(unknownRevenue)}, {itemsWithoutCost} {itemsWithoutCost === 1 ? 'unidad' : 'unidades'}) no tiene costo histórico registrado y se excluye del cálculo de utilidad bruta.
           </p>
+        )}
+
+        {totalDiscounts > 0 && (
+          <div className="flex items-center justify-between rounded-2xl bg-primary/[0.03] px-3 py-2 text-xs">
+            <span className="font-medium text-foreground/60">Descuentos otorgados en el período</span>
+            <span className="font-bold text-primary tabular-nums">
+              -{formatCurrency(totalDiscounts)}
+            </span>
+          </div>
         )}
 
         <div className="pt-3 border-t border-primary/10 space-y-2">

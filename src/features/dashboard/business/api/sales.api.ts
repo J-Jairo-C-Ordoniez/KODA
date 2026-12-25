@@ -1,7 +1,11 @@
+import type { SaleDiscountType } from '@/lib/saleDiscount';
+
 export interface CreateSaleItemDto {
   variantId: string;
   quantity: number;
   unitPrice: number;
+  discountType?: SaleDiscountType | null;
+  discountValue?: number | null;
 }
 
 export interface CreateSaleDto {

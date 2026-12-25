@@ -118,23 +118,28 @@ export default function Finances({ activeTab, onRefreshSidebar }: FinancesProps)
             />
 
             <KPIs
-              title={`Ganancia (${data.periodLabel})`}
+              title={`Utilidad bruta est. (${data.periodLabel})`}
               value={formatCurrency(data.profitMonth.totalProfit)}
               icon={PiggyBankIcon}
               iconClassName={data.profitMonth.totalProfit >= 0 ? 'text-green-600' : 'text-red-500'}
               valueClassName={data.profitMonth.totalProfit >= 0 ? 'text-primary' : 'text-red-500'}
               badge={{
-                text: `${formatPercentage(data.profitMonth.margin)} ${data.profitMonth.totalProfit >= 0 ? 'margen' : 'pérdida'}`,
-                className:
-                  data.profitMonth.totalProfit >= 0 ? 'text-green-600' : 'text-red-600',
+                text: data.profitMonth.isPartial
+                  ? `Parcial · ${formatPercentage(data.profitMonth.margin)} margen`
+                  : `${formatPercentage(data.profitMonth.margin)} ${data.profitMonth.totalProfit >= 0 ? 'margen' : 'pérdida'}`,
+                className: data.profitMonth.isPartial
+                  ? 'text-amber-600'
+                  : data.profitMonth.totalProfit >= 0
+                    ? 'text-green-600'
+                    : 'text-red-600',
               }}
               footer={
                 <p className="text-sm font-medium leading-relaxed text-foreground/50">
                   {data.profitMonth.itemsWithoutCost > 0
-                    ? `${data.profitMonth.itemsWithoutCost} prendas sin costo`
+                    ? `${formatPercentage(data.profitMonth.uncostedRevenuePercent)} de ventas sin costo (${data.profitMonth.itemsWithoutCost} ${data.profitMonth.itemsWithoutCost === 1 ? 'ud.' : 'uds.'}).`
                     : data.profitMonth.totalProfit >= 0
-                      ? 'Libre después de costos.'
-                      : 'Los costos superaron los ingresos.'}
+                      ? 'Antes de gastos operativos e impuestos.'
+                      : 'Los costos superaron las ventas con costo.'}
                 </p>
               }
             />

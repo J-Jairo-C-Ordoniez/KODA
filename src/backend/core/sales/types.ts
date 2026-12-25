@@ -1,8 +1,10 @@
-import { PaymentMethod } from '@prisma/client';
+import { DiscountType, PaymentMethod } from '@prisma/client';
 
 export interface SaleItemInput {
   variantId: string;
   quantity: number;
+  discountType?: DiscountType | null;
+  discountValue?: number | null;
 }
 
 export interface CreateSaleInput {

@@ -36,7 +36,12 @@ export default function TeamTodayCard({ members }: TeamTodayCardProps) {
         ) : (
           <ul className="flex flex-col divide-y divide-primary/10">
             {members.map((member) => {
-              const roleLabel = member.role === 'admin' ? 'Dueño' : 'Vendedor';
+              const isUnassigned = member.userId === '__unassigned__';
+              const roleLabel = isUnassigned
+                ? 'Sin asignar'
+                : member.role === 'admin'
+                  ? 'Dueño'
+                  : 'Vendedor';
               return (
                 <li
                   key={member.userId}
@@ -47,20 +52,26 @@ export default function TeamTodayCard({ members }: TeamTodayCardProps) {
                       <p className="text-base sm:text-md font-medium leading-relaxed text-foreground/75 truncate">
                         {member.name}
                       </p>
-                      <span className="text-xs font-medium px-2 py-0.5 rounded-full bg-primary/5 text-primary/70 shrink-0">
+                      <span
+                        className={`text-xs font-medium px-2 py-0.5 rounded-full shrink-0 ${
+                          isUnassigned
+                            ? 'bg-amber-500/10 text-amber-700'
+                            : 'bg-primary/5 text-primary/70'
+                        }`}
+                      >
                         {roleLabel}
                       </span>
                     </div>
                     <p className="text-sm font-medium leading-relaxed text-foreground/50">
-                      {member.ordersCount} {member.ordersCount === 1 ? 'venta' : 'ventas'}
-                      {member.paymentsCount > 0 &&
-                        ` · ${member.paymentsCount} ${member.paymentsCount === 1 ? 'abono' : 'abonos'} (${formatCurrency(member.paymentsTotal)})`}
+                      {isUnassigned
+                        ? `${member.paymentsCount} ${member.paymentsCount === 1 ? 'abono' : 'abonos'} (${formatCurrency(member.paymentsTotal)})`
+                        : `${member.ordersCount} ${member.ordersCount === 1 ? 'venta' : 'ventas'}${member.paymentsCount > 0 ? ` · ${member.paymentsCount} ${member.paymentsCount === 1 ? 'abono' : 'abonos'} (${formatCurrency(member.paymentsTotal)})` : ''}`}
                     </p>
                   </div>
 
                   <div className="text-right shrink-0">
                     <p className="text-base font-bold leading-relaxed text-foreground/75 tabular-nums">
-                      {formatCurrency(member.salesTotal)}
+                      {formatCurrency(isUnassigned ? member.paymentsTotal : member.salesTotal)}
                     </p>
                     {member.debtTotal > 0 && (
                       <p className="text-xs font-medium text-amber-600 tabular-nums">

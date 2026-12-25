@@ -71,43 +71,41 @@ export default function MobileUserMenu() {
         <div
           ref={menuRef}
           className={cn(
-            "absolute top-full left-0 mt-2 w-64 rounded-3xl border border-primary/10 bg-background/95 backdrop-blur-xl shadow-[0_18px_50px_rgba(9,9,11,0.08)] overflow-hidden",
+            "absolute top-full left-0 mt-2 w-64 rounded-2xl border border-primary/10 bg-background shadow-lg overflow-hidden",
             "transition-all duration-200 origin-top-left",
             isVisible
               ? "opacity-100 scale-100 translate-y-0"
               : "opacity-0 scale-95 -translate-y-2"
           )}
         >
-          <div className="px-4 py-3 border-b border-primary/10 flex items-center gap-2.5">
-            <UserAvatar name={avatarSeed} src={userImage} size={36} shape="circle" />
-            <div className="flex-1 min-w-0">
-              <p className="text-sm font-semibold text-primary truncate leading-tight">
-                {userName}
-              </p>
-              <p className="text-xs text-primary/50 truncate leading-tight">{userEmail}</p>
-            </div>
-          </div>
-
           <div className="p-1.5 flex flex-col gap-0.5">
             <Link
               href={storeUrl}
               target="_blank"
               rel="noopener noreferrer"
               onClick={() => setIsOpen(false)}
-              className="flex items-center gap-3 w-full rounded-full px-4 py-2.5 text-base font-normal leading-relaxed text-foreground/75 hover:bg-primary/8 hover:text-foreground transition-colors duration-150 outline-offset-2 focus-visible:outline-2 focus-visible:outline-accent"
+              className="flex items-center gap-3 w-full rounded-xl px-4 py-3 text-base font-medium text-primary/80 hover:bg-primary/5 hover:text-primary transition-colors duration-150 outline-none focus-visible:ring-2 focus-visible:ring-accent"
             >
-              <StorefrontIcon size={18} weight="regular" className="shrink-0" />
-              <span>Ver catálogo</span>
+              <StorefrontIcon size={20} weight="regular" className="shrink-0 text-primary/60" />
+              <span>Ver tienda</span>
             </Link>
 
             <button
               type="button"
               onClick={handleSignOut}
-              className="flex items-center gap-3 w-full rounded-full px-4 py-2.5 text-base font-normal leading-relaxed text-red-600 hover:bg-red-50 transition-colors duration-150 outline-offset-2 focus-visible:outline-2 focus-visible:outline-red-400 text-left cursor-pointer"
+              className="flex items-center gap-3 w-full rounded-xl px-4 py-3 text-base font-medium text-red-600 hover:bg-red-50 transition-colors duration-150 outline-none focus-visible:ring-2 focus-visible:ring-red-400 text-left cursor-pointer"
             >
-              <SignOutIcon size={18} weight="regular" className="shrink-0" />
+              <SignOutIcon size={20} weight="regular" className="shrink-0" />
               <span>Cerrar sesión</span>
             </button>
+          </div>
+
+          <div className="border-t border-primary/10 px-4 py-3 flex items-center gap-2.5 bg-primary/[0.02]">
+            <UserAvatar name={avatarSeed} src={userImage} size={28} shape="circle" interactive={false} />
+            <div className="flex-1 min-w-0">
+              <p className="text-xs font-semibold text-primary truncate leading-tight">{userName}</p>
+              <p className="text-xs text-primary/50 truncate leading-tight">{userEmail}</p>
+            </div>
           </div>
         </div>
       )}

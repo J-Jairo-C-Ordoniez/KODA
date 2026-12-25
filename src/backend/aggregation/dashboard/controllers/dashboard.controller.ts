@@ -14,6 +14,13 @@ const financesQuerySchema = z.object({
     .default('current_month'),
 });
 
+const inventoryQuerySchema = z.object({
+  period: z
+    .enum(['last_30_days', 'current_month', 'previous_month', 'all_time'])
+    .optional()
+    .default('last_30_days'),
+});
+
 const dashboardController = {
   async getSidebarStats(tenantId: string) {
     try {
@@ -49,9 +56,12 @@ const dashboardController = {
     }
   },
 
-  async getInventoryStats(tenantId: string) {
+  async getInventoryStats(tenantId: string, query?: { period?: string | null }) {
     try {
-      const stats = await dashboardService.getInventoryStats(tenantId);
+      const parsed = inventoryQuerySchema.parse({
+        period: query?.period ?? undefined,
+      });
+      const stats = await dashboardService.getInventoryStats(tenantId, parsed.period);
       return apiResponse.success(stats);
     } catch (error) {
       return handleApiError(error);

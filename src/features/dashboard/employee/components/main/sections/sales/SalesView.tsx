@@ -29,9 +29,12 @@ export default function EmployeeSalesView() {
     cartItems,
     cartTotalItems,
     cartSubtotal,
+    cartDiscountTotal,
+    cartTotal,
     addToCart,
     removeFromCart,
     updateCartQuantity,
+    updateCartDiscount,
     clearCart,
 
     customers,
@@ -87,7 +90,10 @@ export default function EmployeeSalesView() {
             items={cartItems}
             totalItems={cartTotalItems}
             subtotal={cartSubtotal}
+            discountTotal={cartDiscountTotal}
+            total={cartTotal}
             onUpdateQuantity={updateCartQuantity}
+            onUpdateDiscount={updateCartDiscount}
             onRemoveItem={removeFromCart}
             onClearCart={clearCart}
             onOpenCheckout={() => setIsCheckoutOpen(true)}
@@ -125,7 +131,10 @@ export default function EmployeeSalesView() {
               items={cartItems}
               totalItems={cartTotalItems}
               subtotal={cartSubtotal}
+              discountTotal={cartDiscountTotal}
+              total={cartTotal}
               onUpdateQuantity={updateCartQuantity}
+              onUpdateDiscount={updateCartDiscount}
               onRemoveItem={removeFromCart}
               onClearCart={clearCart}
               onOpenCheckout={() => setIsCheckoutOpen(true)}
@@ -136,7 +145,7 @@ export default function EmployeeSalesView() {
 
       <CheckoutModal
         isOpen={isCheckoutOpen}
-        total={cartSubtotal}
+        total={cartTotal}
         customers={customers}
         isLoadingCustomers={isLoadingCustomers}
         isProcessing={isProcessingSale}

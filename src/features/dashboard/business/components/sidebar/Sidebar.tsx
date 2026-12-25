@@ -94,17 +94,17 @@ export default function Sidebar() {
   return (
     <aside
       role="navigation"
-      className="hidden lg:flex flex-col w-80 h-screen py-4 px-2 md:px-4 xl:px-10 shrink-0 bg-background border-r border-primary/10 relative"
+      className="hidden lg:flex flex-col lg:w-20 2xl:w-80 h-screen py-4 px-2 2xl:px-10 shrink-0 bg-background border-r border-primary/10 relative transition-all duration-300"
     >
       <nav
-        className="w-full h-full flex flex-col pt-4 pb-2"
+        className="w-full h-full flex flex-col pt-4 pb-2 items-center 2xl:items-stretch"
         aria-label="Navegación principal"
       >
-        <div className="mb-20 px-4 flex items-center">
+        <div className="mb-12 2xl:mb-20 px-0 2xl:px-4 flex items-center justify-center 2xl:justify-start">
           <Logo type="light" />
         </div>
 
-        <div className="flex flex-col gap-2 w-full">
+        <div className="flex flex-col gap-2 w-full items-center 2xl:items-stretch">
           {navItems.map((item) => {
             const isActive = pathname === item.href;
             return (
@@ -112,23 +112,24 @@ export default function Sidebar() {
                 key={item.href}
                 href={item.href}
                 aria-current={isActive ? "page" : undefined}
+                aria-label={item.label}
                 title={item.label}
                 className={cn(
-                  "group flex items-center gap-5 w-fit rounded-full px-5 py-3.5 transition-colors duration-200 outline-none focus-visible:ring-2 focus-visible:ring-accent",
+                  "group flex items-center justify-center 2xl:justify-start gap-0 2xl:gap-5 w-12 h-12 2xl:w-fit 2xl:h-auto rounded-full 2xl:px-5 2xl:py-3.5 transition-colors duration-200 outline-none focus-visible:ring-2 focus-visible:ring-accent",
                   isActive
-                    ? "text-primary"
+                    ? "text-primary bg-primary/5 2xl:bg-transparent"
                     : "text-primary/80 hover:bg-primary/10 hover:text-primary"
                 )}
               >
                 <item.icon
-                  size={28}
+                  size={26}
                   weight={isActive ? "fill" : "regular"}
                   className="shrink-0"
                   aria-hidden="true"
                 />
                 <span
                   className={cn(
-                    "text-xl tracking-tight leading-tight",
+                    "hidden 2xl:inline text-xl tracking-tight leading-tight",
                     isActive ? "font-bold" : "font-medium"
                   )}
                 >
@@ -140,13 +141,13 @@ export default function Sidebar() {
         </div>
 
         {/* Profile section */}
-        <div className="mt-auto pt-4 relative">
+        <div className="mt-auto pt-4 relative w-full flex justify-center 2xl:block">
           {shouldRender && (
             <div
               ref={popoverRef}
               className={cn(
-                "absolute bottom-full left-0 right-0 mb-2 rounded-2xl border border-primary/10 bg-background shadow-lg overflow-hidden",
-                "transition-all duration-200 origin-bottom",
+                "absolute bottom-0 left-full ml-3 w-64 2xl:bottom-full 2xl:left-0 2xl:right-0 2xl:ml-0 2xl:mb-2 2xl:w-auto z-50 rounded-2xl border border-primary/10 bg-background shadow-lg overflow-hidden",
+                "transition-all duration-200 origin-bottom-left 2xl:origin-bottom",
                 isVisible
                   ? "opacity-100 scale-100 translate-y-0"
                   : "opacity-0 scale-95 translate-y-2"
@@ -190,10 +191,12 @@ export default function Sidebar() {
             onClick={() => setIsPopoverOpen((v) => !v)}
             aria-expanded={isPopoverOpen}
             aria-haspopup="menu"
-            className="flex items-center gap-3 w-full rounded-full p-3 hover:bg-primary/10 transition-colors text-left outline-none focus-visible:ring-2 focus-visible:ring-accent group cursor-pointer"
+            aria-label={userName}
+            title={userName}
+            className="flex items-center justify-center 2xl:justify-start gap-0 2xl:gap-3 w-12 h-12 2xl:w-full 2xl:h-auto rounded-full p-1 2xl:p-3 hover:bg-primary/10 transition-colors text-left outline-none focus-visible:ring-2 focus-visible:ring-accent group cursor-pointer"
           >
             <UserAvatar name={avatarSeed} src={userImage} size={40} shape="circle" interactive={false} />
-            <div className="flex-1 overflow-hidden">
+            <div className="hidden 2xl:block flex-1 overflow-hidden">
               <p className="text-base font-bold text-primary truncate leading-tight tracking-tight">
                 {userName}
               </p>
@@ -205,7 +208,7 @@ export default function Sidebar() {
               size={24}
               weight="bold"
               className={cn(
-                "text-primary shrink-0 transition-colors",
+                "hidden 2xl:block text-primary shrink-0 transition-colors",
                 isPopoverOpen && "text-primary/60"
               )}
             />

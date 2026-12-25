@@ -329,7 +329,8 @@ export default function StoreBagDrawer({ slug, businessName, whatsApp }: Props) 
               </span>
             </div>
             <p className="text-sm leading-relaxed text-foreground/60">
-              El precio y la disponibilidad se confirman con la tienda antes de finalizar el pedido.
+              Máximo tres unidades por prenda en la selección. El precio y la disponibilidad se
+              confirman con la tienda antes de finalizar el pedido.
             </p>
 
             <div className="space-y-2.5">

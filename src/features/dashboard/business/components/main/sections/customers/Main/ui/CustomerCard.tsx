@@ -5,15 +5,18 @@ import {
   PhoneIcon,
   TrashIcon,
   UserCircleIcon,
+  WarningCircleIcon,
   WhatsappLogoIcon,
 } from '@phosphor-icons/react';
 import { Customer } from '@/features/dashboard/business/api/customers.api';
+import { buildWhatsAppPhoneDigits } from '@/features/dashboard/business/schemas/customers.schemas';
 import { formatCurrency } from '@/lib/formatters';
 import Link from 'next/link';
 import Button from '@/shared/components/Button';
 
 interface CustomerCardProps {
   customer: Customer;
+  businessName?: string;
   onOpenPayment: (customer: Customer) => void;
   onOpenHistory: (customer: Customer) => void;
   onEdit: (customer: Customer) => void;
@@ -30,19 +33,31 @@ function getInitials(name: string) {
     .toUpperCase();
 }
 
-export default function CustomerCard({ customer, onOpenPayment, onOpenHistory, onEdit, onDelete }: CustomerCardProps) {
+export default function CustomerCard({
+  customer,
+  businessName,
+  onOpenPayment,
+  onOpenHistory,
+  onEdit,
+  onDelete,
+}: CustomerCardProps) {
   const hasDebt = customer.totalDebt > 0;
+  const isOverdue = hasDebt && Boolean(customer.isOverdue);
+  const storeLabel = businessName?.trim() || 'nuestra tienda';
+  const waPhone = buildWhatsAppPhoneDigits(customer.phone);
   const message = encodeURIComponent(
-    `Hola ${customer.name}, te escribimos de KODA. Te recordamos amablemente tu saldo pendiente de ${formatCurrency(customer.totalDebt)}. ¡Muchas gracias!`
+    `Hola ${customer.name}, te escribimos de ${storeLabel}. Te recordamos amablemente tu saldo pendiente de ${formatCurrency(customer.totalDebt)}. ¡Muchas gracias!`
   );
 
   return (
     <article className="group flex min-h-75 flex-col rounded-3xl border border-primary/10 bg-background/80 p-5 shadow-sm transition-all duration-300 hover:-translate-y-0.5 hover:border-primary/20 hover:shadow-md sm:p-6 md:rounded-4xl">
       <header className="flex items-start justify-between gap-4">
         <div className="flex min-w-0 items-center gap-3">
-          <div className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border text-sm font-bold ${hasDebt
-            ? 'border-amber-500/15 bg-amber-500/10 text-amber-700'
-            : 'border-emerald-500/15 bg-emerald-500/10 text-emerald-700'
+          <div className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border text-sm font-bold ${isOverdue
+            ? 'border-red-500/20 bg-red-500/10 text-red-600'
+            : hasDebt
+              ? 'border-amber-500/15 bg-amber-500/10 text-amber-700'
+              : 'border-emerald-500/15 bg-emerald-500/10 text-emerald-700'
             }`}>
             {getInitials(customer.name) || <UserCircleIcon size={24} weight="fill" />}
           </div>
@@ -51,7 +66,7 @@ export default function CustomerCard({ customer, onOpenPayment, onOpenHistory, o
               {customer.name}
             </h3>
             <Link
-              href={`tel:${customer.phone}`}
+              href={`tel:${customer.phone.replace(/[\s()-]/g, '')}`}
               onClick={(event) => event.stopPropagation()}
               className="mt-1 flex w-fit items-center gap-1.5 text-sm leading-relaxed text-foreground/60 transition-colors hover:text-primary"
             >
@@ -61,12 +76,21 @@ export default function CustomerCard({ customer, onOpenPayment, onOpenHistory, o
           </div>
         </div>
 
-        <span className={`shrink-0 px-1 py-0.5 text-base font-semibold leading-relaxed ${hasDebt
-          ? 'text-amber-600'
-          : 'text-emerald-600'
-          }`}>
-          {hasDebt ? 'Con deuda' : 'Al día'}
-        </span>
+        <div className="flex shrink-0 flex-col items-end gap-1">
+          <span className={`px-1 py-0.5 text-base font-semibold leading-relaxed ${hasDebt
+            ? 'text-amber-600'
+            : 'text-emerald-600'
+            }`}>
+            {hasDebt ? 'Con deuda' : 'Al día'}
+          </span>
+
+          {isOverdue && (
+            <span className="inline-flex items-center gap-1 rounded-full bg-red-500/10 px-2.5 py-0.5 text-xs font-semibold text-red-600">
+              <WarningCircleIcon size={12} weight="fill" aria-hidden="true" />
+              Vencida (+30d)
+            </span>
+          )}
+        </div>
       </header>
 
       <div className="my-6 flex items-end justify-between gap-4">
@@ -75,11 +99,16 @@ export default function CustomerCard({ customer, onOpenPayment, onOpenHistory, o
           <p className="mt-1 text-2xl font-bold leading-tight tracking-tight text-primary">
             {formatCurrency(customer.totalDebt)}
           </p>
+          {isOverdue && customer.overdueAmount && customer.overdueAmount > 0 && customer.overdueAmount < customer.totalDebt && (
+            <p className="mt-1 text-xs font-medium text-red-600">
+              Vencido: {formatCurrency(customer.overdueAmount)}
+            </p>
+          )}
         </div>
 
-        {hasDebt && (
+        {hasDebt && waPhone && (
           <Link
-            href={`https://wa.me/57${customer.phone}?text=${message}`}
+            href={`https://wa.me/${waPhone}?text=${message}`}
             target="_blank"
             rel="noopener noreferrer"
             title="Enviar recordatorio de cobro por WhatsApp"

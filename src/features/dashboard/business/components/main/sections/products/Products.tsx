@@ -49,8 +49,10 @@ export default function Products() {
             />
 
             {/* Contenido Principal (Central) */}
-            <div className="flex-1 min-w-0 px-[8vw] py-8 pt-20 md:pt-8 custom-scrollbar relative">
-                <ProductsMain showToast={showToast} isSidebarOpen={isSidebarOpen} />
+            <div className="flex-1 min-w-0 px-4 sm:px-6 lg:px-8 2xl:px-[8vw] py-8 pt-20 md:pt-8 custom-scrollbar relative">
+                <div className="@container w-full">
+                    <ProductsMain showToast={showToast} isSidebarOpen={isSidebarOpen} />
+                </div>
             </div>
 
             {/* Botón de toggle (Derecha) */}
@@ -80,7 +82,10 @@ export default function Products() {
                     ${isSidebarOpen ? 'md:w-80 md:opacity-100' : 'md:w-0 md:opacity-0 md:overflow-hidden md:border-l-0'}
                 `}
             >
-                <Sidebar onCloseMobile={() => setIsSidebarOpen(false)} />
+                <Sidebar
+                    showToast={showToast}
+                    onCloseMobile={() => setIsSidebarOpen(false)}
+                />
             </div>
         </div>
     );

@@ -3,22 +3,8 @@
 import { useEffect, useState, useRef } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { HouseIcon, ShoppingBagIcon, ReceiptIcon, UsersIcon, UsersThreeIcon } from "@phosphor-icons/react";
 import { cn } from "@/shared/utils/cn";
-
-interface NavItem {
-  label: string;
-  href: string;
-  icon: React.ElementType;
-}
-
-const navItems: NavItem[] = [
-  { label: "Resumen", href: "/dashboard/business", icon: HouseIcon },
-  { label: "Productos", href: "/dashboard/business/products", icon: ShoppingBagIcon },
-  { label: "Ventas", href: "/dashboard/business/sales", icon: ReceiptIcon },
-  { label: "Clientes", href: "/dashboard/business/customers", icon: UsersIcon },
-  { label: "Equipo", href: "/dashboard/business/team", icon: UsersThreeIcon },
-];
+import { businessNavItems } from "@/features/dashboard/business/components/sidebar/navItems";
 
 export default function BusinessBottomNav() {
   const pathname = usePathname();
@@ -58,27 +44,27 @@ export default function BusinessBottomNav() {
           : "bottom-0 translate-y-full"
       )}
     >
-      <nav className="flex items-center justify-around h-14 px-1">
-        {navItems.map((item) => {
+      <nav className="flex items-center justify-around h-14 px-2">
+        {businessNavItems.map((item) => {
           const isActive = pathname === item.href;
           return (
             <Link
-              key={item.href}
+              key={item.id}
               href={item.href}
               aria-current={isActive ? "page" : undefined}
               title={item.label}
-              className="relative flex items-center justify-center flex-1 h-full group outline-none"
+              aria-label={item.label}
+              className={cn(
+                "relative flex h-10 w-10 items-center justify-center rounded-full transition-colors duration-200 outline-offset-2 focus-visible:outline-2 focus-visible:outline-accent",
+                isActive
+                  ? "bg-primary text-background shadow-sm"
+                  : "text-foreground/70 hover:bg-primary/8 hover:text-foreground"
+              )}
             >
               <item.icon
-                size={28}
-                weight={isActive ? "fill" : "regular"}
+                size={22}
+                weight="regular"
                 aria-hidden="true"
-                className={cn(
-                  "transition-colors duration-200",
-                  isActive
-                    ? "text-primary"
-                    : "text-primary/60 group-hover:text-primary/80"
-                )}
               />
             </Link>
           );

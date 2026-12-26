@@ -3,7 +3,7 @@ import { CreateVariantDTO, UpdateVariantDTO } from '../types';
 import { Prisma } from '@prisma/client';
 
 const variantRepository = {
-  async getAll(tenantId?: string) {
+  async getAll(tenantId?: string, includeCost = true) {
     return prisma.variant.findMany({
       where: tenantId ? { product: { tenantId } } : {},
       select: {
@@ -14,11 +14,11 @@ const variantRepository = {
         color: true,
         size: true,
         price: true,
-        cost: true,
+        ...(includeCost ? { cost: true } : {}),
         popularity: true,
         isActive: true,
         product: {
-          select: { productId: true, name: true, tenantId: true }
+          select: { productId: true, name: true, tenantId: true, categoryId: true, isPublic: true }
         },
         images: {
           select: { imageId: true, content: true, isPrimary: true }
@@ -30,7 +30,84 @@ const variantRepository = {
     });
   },
 
-  async getById(variantId: string) {
+  async getPaginated(
+    tenantId: string,
+    options: {
+      page: number;
+      limit: number;
+      productId?: string;
+      categoryId?: string;
+      search?: string;
+      activeOnly?: boolean;
+      includeCost?: boolean;
+    }
+  ) {
+    const includeCost = options.includeCost ?? true;
+    const search = options.search?.trim();
+    const productWhere: Prisma.ProductWhereInput = {
+      tenantId,
+      ...(options.categoryId ? { categoryId: options.categoryId } : {}),
+    };
+
+    const where: Prisma.VariantWhereInput = {
+      product: productWhere,
+      ...(options.productId ? { productId: options.productId } : {}),
+      ...(options.activeOnly ? { isActive: true } : {}),
+      ...(search
+        ? {
+            OR: [
+              { name: { contains: search, mode: 'insensitive' } },
+              { sku: { contains: search, mode: 'insensitive' } },
+              { color: { contains: search, mode: 'insensitive' } },
+              { size: { contains: search, mode: 'insensitive' } },
+              { product: { name: { contains: search, mode: 'insensitive' } } },
+            ],
+          }
+        : {}),
+    };
+    const skip = (options.page - 1) * options.limit;
+
+    const [items, total] = await Promise.all([
+      prisma.variant.findMany({
+        where,
+        orderBy: [{ popularity: 'desc' }, { createdAt: 'desc' }],
+        skip,
+        take: options.limit,
+        select: {
+          variantId: true,
+          productId: true,
+          name: true,
+          sku: true,
+          color: true,
+          size: true,
+          price: true,
+          ...(includeCost ? { cost: true } : {}),
+          popularity: true,
+          isActive: true,
+          product: {
+            select: { productId: true, name: true, tenantId: true, categoryId: true, isPublic: true }
+          },
+          images: {
+            select: { imageId: true, content: true, isPrimary: true }
+          },
+          inventories: {
+            select: { inventoryId: true, stock: true }
+          }
+        }
+      }),
+      prisma.variant.count({ where }),
+    ]);
+
+    return {
+      items,
+      total,
+      page: options.page,
+      limit: options.limit,
+      hasMore: skip + items.length < total,
+    };
+  },
+
+  async getById(variantId: string, includeCost = true) {
     return prisma.variant.findUnique({
       where: { variantId },
       select: {
@@ -41,7 +118,7 @@ const variantRepository = {
         color: true,
         size: true,
         price: true,
-        cost: true,
+        ...(includeCost ? { cost: true } : {}),
         popularity: true,
         isActive: true,
         product: {
@@ -93,7 +170,16 @@ const variantRepository = {
     });
   },
 
-  async update(variantId: string, data: UpdateVariantDTO & { image?: string }) {
+  async update(
+    variantId: string,
+    data: UpdateVariantDTO & {
+      image?: string;
+      tenantId?: string;
+      userId?: string | null;
+      stockReason?: 'restock' | 'adjustment' | 'return';
+      stockNote?: string;
+    }
+  ) {
     return prisma.$transaction(async (tx) => {
       const updateData: Prisma.VariantUpdateInput = {};
       if (data.name !== undefined) updateData.name = data.name;
@@ -140,8 +226,10 @@ const variantRepository = {
         const existingInventories = await tx.inventory.findMany({
           where: { variantId },
           orderBy: { createdAt: 'asc' },
-          select: { inventoryId: true },
+          select: { inventoryId: true, stock: true },
         });
+
+        const stockBefore = existingInventories.reduce((sum, inv) => sum + inv.stock, 0);
 
         if (existingInventories.length === 0) {
           await tx.inventory.create({
@@ -166,15 +254,49 @@ const variantRepository = {
             });
           }
         }
+
+        const quantityDelta = stockVal - stockBefore;
+        if (quantityDelta !== 0 && data.tenantId) {
+          const movementType =
+            data.stockReason ?? (quantityDelta > 0 ? 'restock' : 'adjustment');
+          await tx.inventoryMovement.create({
+            data: {
+              tenantId: data.tenantId,
+              variantId,
+              userId: data.userId ?? null,
+              type: movementType,
+              quantityDelta,
+              stockBefore,
+              stockAfter: stockVal,
+              note: data.stockNote?.trim() || null,
+            },
+          });
+        }
       }
 
       return variant;
     });
   },
 
+  async findBySku(sku: string) {
+    return prisma.variant.findUnique({
+      where: { sku },
+      select: { variantId: true, product: { select: { tenantId: true } } },
+    });
+  },
+
+  async countSaleItems(variantId: string) {
+    return prisma.saleItem.count({
+      where: { variantId },
+    });
+  },
+
   async delete(variantId: string) {
-    return prisma.variant.delete({
-      where: { variantId }
+    return prisma.$transaction(async (tx) => {
+      await tx.inventoryMovement.deleteMany({ where: { variantId } });
+      await tx.inventory.deleteMany({ where: { variantId } });
+      await tx.image.deleteMany({ where: { variantId } });
+      return tx.variant.delete({ where: { variantId } });
     });
   },
 

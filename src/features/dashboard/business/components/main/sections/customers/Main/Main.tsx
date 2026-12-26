@@ -1,7 +1,7 @@
 'use client';
 
-import { useEffect, useState } from 'react';
-import { MagnifyingGlassIcon, XIcon } from '@phosphor-icons/react';
+import { useEffect, useRef, useState } from 'react';
+import { MagnifyingGlassIcon, SpinnerGapIcon, XIcon } from '@phosphor-icons/react';
 import { Customer, CustomerHistoryData } from '@/features/dashboard/business/api/customers.api';
 import type { ToastType } from '@/shared/hooks/useToast';
 import { CustomerFilterType } from '@/features/dashboard/business/hooks/useCustomers';
@@ -11,6 +11,7 @@ import CustomerForm from '@/features/dashboard/business/components/main/sections
 import PaymentModal from '@/features/dashboard/business/components/main/sections/customers/Main/ui/PaymentModal';
 import CustomerHistoryDrawer from '@/features/dashboard/business/components/main/sections/customers/Main/ui/CustomerHistoryDrawer';
 import Loader from '@/shared/components/Loader';
+import ErrorBanner from '@/shared/components/Error';
 import Button from '@/shared/components/Button';
 
 type ToastHandler = (type: ToastType, message: string, description?: string) => void;
@@ -22,25 +23,73 @@ interface CustomersMainProps {
   filteredCustomers: Customer[];
   customers: Customer[];
   isLoading: boolean;
+  isLoadingMore?: boolean;
+  hasMore?: boolean;
   isSaving: boolean;
+  error?: string | null;
+  historyError?: string | null;
   searchQuery: string;
   setSearchQuery: (q: string) => void;
   filterType: CustomerFilterType;
   setFilterType: (f: CustomerFilterType) => void;
   totalWithDebt: number;
   totalPaid: number;
+  onRetry?: () => void;
+  onLoadMore?: () => void;
   saveCustomer: (data: any, customerId?: string) => Promise<any>;
   registerPayment: (customerId: string, data: any) => Promise<any>;
   deleteCustomer: (customerId: string) => Promise<any>;
   getCustomerHistory: (customerId: string) => Promise<CustomerHistoryData | null>;
   isSidebarOpen: boolean;
+  businessName?: string;
 }
 
-export default function CustomersMain({ showToast, onNewCustomerRef, filteredCustomers, customers, isLoading, isSaving, searchQuery, setSearchQuery, filterType, saveCustomer, registerPayment, deleteCustomer, getCustomerHistory, isSidebarOpen }: CustomersMainProps) {
+export default function CustomersMain({
+  showToast,
+  onNewCustomerRef,
+  filteredCustomers,
+  customers,
+  isLoading,
+  isLoadingMore = false,
+  hasMore = false,
+  isSaving,
+  error = null,
+  historyError = null,
+  searchQuery,
+  setSearchQuery,
+  filterType,
+  onRetry,
+  onLoadMore,
+  saveCustomer,
+  registerPayment,
+  deleteCustomer,
+  getCustomerHistory,
+  isSidebarOpen,
+  businessName,
+}: CustomersMainProps) {
   const [activeView, setActiveView] = useState<ActiveView>('grid');
   const [editingCustomer, setEditingCustomer] = useState<Customer | null>(null);
   const [selectedPaymentCustomer, setSelectedPaymentCustomer] = useState<Customer | null>(null);
   const [selectedHistoryCustomer, setSelectedHistoryCustomer] = useState<Customer | null>(null);
+  const loadMoreRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (activeView !== 'grid' || !hasMore || !onLoadMore) return;
+    const target = loadMoreRef.current;
+    if (!target) return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0]?.isIntersecting) {
+          onLoadMore();
+        }
+      },
+      { rootMargin: '300px' }
+    );
+
+    observer.observe(target);
+    return () => observer.disconnect();
+  }, [activeView, hasMore, onLoadMore, filteredCustomers.length]);
 
   useEffect(() => {
     if (onNewCustomerRef) {
@@ -89,7 +138,7 @@ export default function CustomersMain({ showToast, onNewCustomerRef, filteredCus
     }
   };
 
-  if (isLoading && customers.length === 0) {
+  if (isLoading && customers.length === 0 && !error) {
     return (
       <div className="flex h-full w-full items-center justify-center bg-background py-20">
         <Loader />
@@ -137,7 +186,18 @@ export default function CustomersMain({ showToast, onNewCustomerRef, filteredCus
             </div>
           </header>
 
-          {filteredCustomers.length === 0 ? (
+          {error && (
+            <div className="space-y-3">
+              <ErrorBanner message={error} />
+              {onRetry && (
+                <Button variant="secondary" size="sm" onClick={onRetry}>
+                  Reintentar
+                </Button>
+              )}
+            </div>
+          )}
+
+          {!error && filteredCustomers.length === 0 ? (
             <div className="flex min-h-75 w-full flex-col items-center justify-center rounded-3xl border border-primary/10 bg-background/80 px-6 py-20 text-center shadow-sm">
               <h3 className="text-xl font-bold tracking-tight text-primary">
                 {searchQuery
@@ -162,23 +222,40 @@ export default function CustomersMain({ showToast, onNewCustomerRef, filteredCus
                 </Button>
               )}
             </div>
-          ) : (
-            <div className={`grid grid-cols-1 gap-6 lg:grid-cols-2 ${isSidebarOpen ? 'xl:grid-cols-2' : 'xl:grid-cols-3'}`}>
-              {filteredCustomers.map((customer) => (
-                <CustomerCard
-                  key={customer.customerId}
-                  customer={customer}
-                  onOpenPayment={(cust) => setSelectedPaymentCustomer(cust)}
-                  onOpenHistory={(cust) => setSelectedHistoryCustomer(cust)}
-                  onEdit={(cust) => {
-                    setEditingCustomer(cust);
-                    setActiveView('edit-customer');
-                  }}
-                  onDelete={handleDeleteCustomer}
-                />
-              ))}
-            </div>
-          )}
+          ) : !error ? (
+            <>
+              <div className={`grid grid-cols-1 gap-6 @lg:grid-cols-2 ${isSidebarOpen ? '' : '@4xl:grid-cols-3'}`}>
+                {filteredCustomers.map((customer) => (
+                  <CustomerCard
+                    key={customer.customerId}
+                    customer={customer}
+                    businessName={businessName}
+                    onOpenPayment={(cust) => setSelectedPaymentCustomer(cust)}
+                    onOpenHistory={(cust) => setSelectedHistoryCustomer(cust)}
+                    onEdit={(cust) => {
+                      setEditingCustomer(cust);
+                      setActiveView('edit-customer');
+                    }}
+                    onDelete={handleDeleteCustomer}
+                  />
+                ))}
+              </div>
+
+              {hasMore && (
+                <div
+                  ref={loadMoreRef}
+                  className="flex items-center justify-center gap-2 py-6 text-sm font-medium text-primary/55"
+                >
+                  {isLoadingMore && (
+                    <>
+                      <SpinnerGapIcon size={18} className="animate-spin" />
+                      <span>Cargando más clientes...</span>
+                    </>
+                  )}
+                </div>
+              )}
+            </>
+          ) : null}
         </section>
       )
       }
@@ -186,6 +263,7 @@ export default function CustomersMain({ showToast, onNewCustomerRef, filteredCus
       <PaymentModal
         isOpen={!!selectedPaymentCustomer}
         customer={selectedPaymentCustomer}
+        businessName={businessName}
         onClose={() => setSelectedPaymentCustomer(null)}
         onConfirmPayment={handleConfirmPayment}
         isSaving={isSaving}
@@ -194,6 +272,7 @@ export default function CustomersMain({ showToast, onNewCustomerRef, filteredCus
       <CustomerHistoryDrawer
         isOpen={!!selectedHistoryCustomer}
         customer={selectedHistoryCustomer}
+        historyError={historyError}
         onClose={() => setSelectedHistoryCustomer(null)}
         onFetchHistory={getCustomerHistory}
         onOpenPayment={(cust) => setSelectedPaymentCustomer(cust)}

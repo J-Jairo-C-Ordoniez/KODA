@@ -12,6 +12,7 @@ const salesService = {
       userId,
       customerId: saleData.customerId,
       paymentMethod: saleData.paymentMethod,
+      notes: saleData.notes,
       items: saleData.items,
     });
   },

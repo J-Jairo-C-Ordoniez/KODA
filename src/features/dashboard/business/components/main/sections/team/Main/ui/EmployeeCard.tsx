@@ -18,7 +18,7 @@ interface EmployeeCardProps {
 }
 
 export default function EmployeeCard({ employee, onOpenDrawer, onEdit, onDelete }: EmployeeCardProps) {
-  const totalAmount = employee.sales.reduce((sum, s) => sum + s.total, 0);
+  const totalAmount = employee.totalSalesAmount ?? 0;
 
   return (
     <article className="group flex min-h-75 flex-col rounded-3xl border border-primary/10 bg-background/80 p-5 shadow-sm transition-all duration-300 hover:-translate-y-0.5 hover:border-primary/20 hover:shadow-md sm:p-6 md:rounded-4xl">

@@ -5,7 +5,6 @@ import {
   WalletIcon,
   TrendUpIcon,
   PiggyBankIcon,
-  ArrowClockwiseIcon,
 } from '@phosphor-icons/react';
 import useTabStats from '@/features/dashboard/business/hooks/useTabStats';
 import { FinancePeriod, FinanceStats } from '@/features/dashboard/business/api/dashboard.api';
@@ -16,166 +15,172 @@ import Error from '@/shared/components/Error';
 import KPIs from '@/features/dashboard/business/components/main/sections/summary/Main/ui/KPIs';
 import PendingCollectionsCard from '@/features/dashboard/business/components/main/sections/summary/Main/ui/PendingCollectionsCard';
 import ProfitMarginCard from '@/features/dashboard/business/components/main/sections/summary/Main/ui/ProfitMarginCard';
+import SummarySectionHeader from '@/features/dashboard/business/components/main/sections/summary/Main/ui/SummarySectionHeader';
 
 interface FinancesProps {
   activeTab: string;
-  onRefreshSidebar?: () => void;
 }
 
 const PERIOD_OPTIONS: Array<{ value: FinancePeriod; label: string }> = [
   { value: 'current_month', label: 'Este mes' },
-  { value: 'last_30_days', label: 'Últimos 30 días' },
   { value: 'previous_month', label: 'Mes pasado' },
 ];
 
-export default function Finances({ activeTab, onRefreshSidebar }: FinancesProps) {
+export default function Finances({ activeTab }: FinancesProps) {
   const [period, setPeriod] = useState<FinancePeriod>('current_month');
-  const { data, isLoading, isRefreshing, error, refresh } = useTabStats<FinanceStats>(activeTab, {
+  const { data, isLoading, error } = useTabStats<FinanceStats>(activeTab, {
     period,
   });
 
-  const handleRefresh = () => {
-    void refresh();
-    onRefreshSidebar?.();
-  };
-
   return (
-    <section className="space-y-5 animate-in fade-in duration-500">
-      <header className="flex flex-col gap-3 @3xl:flex-row @3xl:items-end @3xl:justify-between">
-        <div>
-          <h2 className="text-2xl tracking-tight leading-tight font-bold">
-            Finanzas y Cuentas por Cobrar
-          </h2>
-          <p className="text-base sm:text-lg md:text-xl font-normal leading-relaxed text-foreground/75">
-            Tus ventas, tu ganancia y lo que falta por cobrar.
-          </p>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2 shrink-0">
-          <div
-            className="inline-flex rounded-full border border-primary/10 bg-primary/[0.03] p-1"
-            role="group"
-            aria-label="Seleccionar período financiero"
-          >
-            {PERIOD_OPTIONS.map((option) => {
-              const active = period === option.value;
-              return (
-                <button
-                  key={option.value}
-                  type="button"
-                  onClick={() => setPeriod(option.value)}
-                  className={`px-3 py-1.5 rounded-full text-xs font-semibold transition-colors cursor-pointer ${
-                    active
-                      ? 'bg-primary text-background'
-                      : 'text-primary/70 hover:text-primary'
-                  }`}
-                >
-                  {option.label}
-                </button>
-              );
-            })}
-          </div>
-
-          <button
-            type="button"
-            onClick={handleRefresh}
-            disabled={isRefreshing}
-            className="inline-flex items-center gap-2 rounded-full border border-primary/10 bg-background/80 px-3.5 py-2 text-sm font-medium text-primary/80 hover:bg-primary/5 hover:text-primary transition-colors cursor-pointer disabled:opacity-50"
-            title="Actualizar datos"
-          >
-            <ArrowClockwiseIcon
-              size={16}
-              weight="bold"
-              className={isRefreshing ? 'animate-spin' : ''}
-              aria-hidden="true"
-            />
-            <span>{isRefreshing ? 'Actualizando...' : 'Actualizar'}</span>
-          </button>
-        </div>
-      </header>
+    <section className="flex min-h-[calc(100svh-7rem)] flex-col gap-5 animate-in fade-in duration-500 md:min-h-[calc(100svh-4rem)]">
+      <SummarySectionHeader
+        title="Tus números,"
+        highlight="sin dudas."
+      />
 
       {isLoading && <Loader />}
       {error && <Error message={error} />}
 
       {data && (
         <>
-          <div className="grid grid-cols-1 @lg:grid-cols-2 @3xl:grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 @2xl:grid-cols-2 gap-4">
             <KPIs
-              title={`Ventas (${data.periodLabel})`}
+              title="Vendido"
               value={formatCurrency(data.salesMonth.totalRevenue)}
               icon={TrendUpIcon}
+              accentColorClassName="text-editorial-blue"
               badge={{
                 text: `${data.salesMonth.totalOrders} ${data.salesMonth.totalOrders === 1 ? 'venta' : 'ventas'}`,
-                className: 'text-green-600',
               }}
+              actionHref="/dashboard/business/sales"
+              actionLabel="Ir a Ventas"
               footer={
-                <p className="text-sm font-medium leading-relaxed text-foreground/50">
+                <p>
                   Contado{' '}
-                  {formatCurrency(data.salesMonth.cashRevenue + data.salesMonth.transferRevenue)} ·
-                  Fiado {formatCurrency(data.salesMonth.debtRevenue)}
+                  <span className="font-semibold text-primary tabular-nums">
+                    {formatCurrency(data.salesMonth.cashRevenue + data.salesMonth.transferRevenue)}
+                  </span>{' '}
+                  · Fiado{' '}
+                  <span className="font-semibold text-primary tabular-nums">
+                    {formatCurrency(data.salesMonth.debtRevenue)}
+                  </span>
                 </p>
               }
             />
 
             <KPIs
-              title={`Utilidad bruta est. (${data.periodLabel})`}
+              title="Ganancia bruta est."
               value={formatCurrency(data.profitMonth.totalProfit)}
               icon={PiggyBankIcon}
-              iconClassName={data.profitMonth.totalProfit >= 0 ? 'text-green-600' : 'text-red-500'}
-              valueClassName={data.profitMonth.totalProfit >= 0 ? 'text-primary' : 'text-red-500'}
+              accentColorClassName={
+                data.profitMonth.isPartial
+                  ? 'text-amber-600'
+                  : data.profitMonth.totalProfit >= 0
+                    ? 'text-emerald-600'
+                    : 'text-red-600'
+              }
               badge={{
                 text: data.profitMonth.isPartial
                   ? `Parcial · ${formatPercentage(data.profitMonth.margin)} margen`
                   : `${formatPercentage(data.profitMonth.margin)} ${data.profitMonth.totalProfit >= 0 ? 'margen' : 'pérdida'}`,
                 className: data.profitMonth.isPartial
-                  ? 'text-amber-600'
-                  : data.profitMonth.totalProfit >= 0
-                    ? 'text-green-600'
-                    : 'text-red-600',
+                  ? 'text-amber-600 font-medium'
+                  : data.profitMonth.totalProfit < 0
+                    ? 'text-red-600 font-medium'
+                    : undefined,
               }}
+              actionHref="/dashboard/business/products"
+              actionLabel="Revisar costos en Productos"
               footer={
-                <p className="text-sm font-medium leading-relaxed text-foreground/50">
-                  {data.profitMonth.itemsWithoutCost > 0
-                    ? `${formatPercentage(data.profitMonth.uncostedRevenuePercent)} de ventas sin costo (${data.profitMonth.itemsWithoutCost} ${data.profitMonth.itemsWithoutCost === 1 ? 'ud.' : 'uds.'}).`
-                    : data.profitMonth.totalProfit >= 0
-                      ? 'Antes de gastos operativos e impuestos.'
-                      : 'Los costos superaron las ventas con costo.'}
+                <p>
+                  {data.profitMonth.itemsWithoutCost > 0 ? (
+                    <>
+                      <span className="font-semibold text-primary tabular-nums">
+                        {formatPercentage(data.profitMonth.uncostedRevenuePercent)}
+                      </span>{' '}
+                      sin costo (
+                      <span className="font-semibold text-primary tabular-nums">
+                        {data.profitMonth.itemsWithoutCost}
+                      </span>{' '}
+                      {data.profitMonth.itemsWithoutCost === 1 ? 'ud.' : 'uds.'})
+                    </>
+                  ) : data.profitMonth.totalProfit >= 0 ? (
+                    'Antes de gastos e impuestos.'
+                  ) : (
+                    'Los costos superaron las ventas con costo.'
+                  )}
                 </p>
               }
             />
 
-            <KPIs
-              title="Por cobrar"
-              value={formatCurrency(data.debtCustomers.totalDebt)}
-              icon={WalletIcon}
-              iconClassName="text-amber-500"
-              badge={{
-                text: `${data.debtCustomers.totalCustomersWithDebt} ${data.debtCustomers.totalCustomersWithDebt === 1 ? 'cliente' : 'clientes'}`,
-                className: 'text-primary/60',
-              }}
-              footer={
-                <p className="text-sm font-medium leading-relaxed text-foreground/50">
-                  Cobrado: {formatCurrency(data.paymentsCollected.totalRevenue)} (
-                  {data.paymentsCollected.totalPayments})
-                </p>
-              }
-            />
+            <div className="@2xl:col-span-2">
+              <KPIs
+                title="Por cobrar"
+                value={formatCurrency(data.debtCustomers.totalDebt)}
+                icon={WalletIcon}
+                accentColorClassName="text-amber-600"
+                badge={{
+                  text: `${data.debtCustomers.totalCustomersWithDebt} ${data.debtCustomers.totalCustomersWithDebt === 1 ? 'cliente' : 'clientes'}`,
+                }}
+                actionHref="/dashboard/business/customers"
+                actionLabel="Ir a Clientes"
+                footer={
+                  <p>
+                    Cobrado:{' '}
+                    <span className="font-semibold text-primary tabular-nums">
+                      {formatCurrency(data.paymentsCollected.totalRevenue)}
+                    </span>{' '}
+                    ({data.paymentsCollected.totalPayments})
+                  </p>
+                }
+              />
+            </div>
           </div>
 
-          <div className="grid grid-cols-1 @3xl:grid-cols-2 gap-4">
-            <PendingCollectionsCard debtors={data.topDebtors} />
-            <ProfitMarginCard
-              profitData={data.profitMonth}
-              periodLabel={data.periodLabel}
-              paymentBreakdown={{
-                cashRevenue: data.salesMonth.cashRevenue,
-                transferRevenue: data.salesMonth.transferRevenue,
-                debtRevenue: data.salesMonth.debtRevenue,
-              }}
-            />
-          </div>
+          <PendingCollectionsCard debtors={data.topDebtors} />
+
+          <ProfitMarginCard
+            profitData={data.profitMonth}
+            periodLabel={data.periodLabel}
+            paymentBreakdown={{
+              cashRevenue: data.salesMonth.cashRevenue,
+              transferRevenue: data.salesMonth.transferRevenue,
+              debtRevenue: data.salesMonth.debtRevenue,
+            }}
+          />
         </>
       )}
+
+      <nav
+        aria-label="Seleccionar período financiero"
+        className="fixed inset-x-0 bottom-[72px] z-30 flex justify-center px-4 pointer-events-none lg:sticky lg:inset-x-auto lg:bottom-6 lg:mt-auto lg:px-0 lg:pt-6"
+      >
+        <div
+          className="pointer-events-auto inline-flex max-w-full items-center gap-1 overflow-x-auto rounded-full bg-primary/7 p-1 backdrop-blur-md [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+          role="group"
+          aria-label="Período financiero"
+        >
+          {PERIOD_OPTIONS.map((option) => {
+            const active = period === option.value;
+            return (
+              <button
+                key={option.value}
+                type="button"
+                aria-pressed={active}
+                onClick={() => setPeriod(option.value)}
+                className={`shrink-0 whitespace-nowrap rounded-full px-3.5 py-1.5 text-sm font-normal leading-relaxed outline-offset-2 transition-colors focus-visible:outline-2 focus-visible:outline-accent sm:px-5 sm:py-2 sm:text-base cursor-pointer ${
+                  active
+                    ? 'bg-primary text-background shadow-sm'
+                    : 'text-foreground/75 hover:bg-primary/8 hover:text-foreground'
+                }`}
+              >
+                {option.label}
+              </button>
+            );
+          })}
+        </div>
+      </nav>
     </section>
   );
 }

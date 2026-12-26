@@ -1,8 +1,13 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { SpinnerGapIcon } from '@phosphor-icons/react';
 import Button from '@/shared/components/Button';
+import {
+  createEmployeeSchema,
+  extractTeamFieldErrors,
+  updateEmployeeSchema,
+} from '@/features/dashboard/business/schemas/team.schemas';
 
 interface EmployeeFormProps {
   editingEmployee?: {
@@ -11,36 +16,76 @@ interface EmployeeFormProps {
     email: string;
   } | null;
   onCancel: () => void;
-  onSave: (data: { name: string; email: string; password?: string }) => Promise<{ success: boolean; error?: string }>;
+  onSave: (data: {
+    name: string;
+    email: string;
+    password?: string;
+  }) => Promise<{
+    success: boolean;
+    error?: string;
+    details?: Record<string, string[]>;
+  }>;
   isSaving: boolean;
 }
 
-export default function EmployeeForm({ editingEmployee, onCancel, onSave, isSaving }: EmployeeFormProps) {
+export default function EmployeeForm({
+  editingEmployee,
+  onCancel,
+  onSave,
+  isSaving,
+}: EmployeeFormProps) {
   const isEditing = Boolean(editingEmployee);
 
   const [name, setName] = useState(editingEmployee?.name ?? '');
   const [email, setEmail] = useState(editingEmployee?.email ?? '');
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string[]>>({});
+
+  useEffect(() => {
+    setName(editingEmployee?.name ?? '');
+    setEmail(editingEmployee?.email ?? '');
+    setPassword('');
+    setError(null);
+    setFieldErrors({});
+  }, [editingEmployee]);
+
+  const clearFieldError = (field: string) => {
+    setFieldErrors((prev) => {
+      if (!prev[field]) return prev;
+      const next = { ...prev };
+      delete next[field];
+      return next;
+    });
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
+    setFieldErrors({});
 
-    if (!name.trim() || !email.trim()) {
-      setError('Nombre y correo son requeridos.');
+    const rawPayload: { name: string; email: string; password?: string } = {
+      name: name.trim(),
+      email: email.trim().toLowerCase(),
+    };
+    if (password.trim()) {
+      rawPayload.password = password.trim();
+    }
+
+    const schema = isEditing ? updateEmployeeSchema : createEmployeeSchema;
+    const parsed = schema.safeParse(rawPayload);
+    if (!parsed.success) {
+      const details = extractTeamFieldErrors(parsed.error);
+      setFieldErrors(details);
+      setError(parsed.error.issues[0]?.message ?? 'Revisa los datos ingresados.');
       return;
     }
-    if (!isEditing && !password.trim()) {
-      setError('La contraseña es requerida para nuevos empleados.');
-      return;
-    }
 
-    const payload: any = { name: name.trim(), email: email.trim() };
-    if (password.trim()) payload.password = password.trim();
-
-    const res = await onSave(payload);
+    const res = await onSave(rawPayload);
     if (!res.success) {
+      if (res.details) {
+        setFieldErrors(res.details);
+      }
       setError(res.error ?? 'Error al guardar el empleado');
     }
   };
@@ -60,6 +105,7 @@ export default function EmployeeForm({ editingEmployee, onCancel, onSave, isSavi
 
       <form
         onSubmit={handleSubmit}
+        noValidate
         className="space-y-8 border-t border-primary/10 pt-8"
         aria-label="Formulario de empleado"
       >
@@ -79,13 +125,25 @@ export default function EmployeeForm({ editingEmployee, onCancel, onSave, isSavi
               Nombre real del empleado tal como aparecerá en reportes y registros de ventas.
             </p>
           </div>
-          <input
-            type="text"
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            placeholder="Ej: María González"
-            className="w-full rounded-2xl border border-primary/10 bg-background px-4 py-3.5 text-sm font-medium leading-relaxed text-primary outline-none transition-all placeholder:text-foreground/35 focus:border-primary/30 focus:ring-4 focus:ring-primary/5 sm:text-base"
-          />
+          <div className="space-y-1.5">
+            <input
+              type="text"
+              value={name}
+              onChange={(e) => {
+                setName(e.target.value);
+                clearFieldError('name');
+              }}
+              placeholder="Ej: María González"
+              className={`w-full rounded-2xl border bg-background px-4 py-3.5 text-sm font-medium leading-relaxed text-primary outline-none transition-all placeholder:text-foreground/35 focus:ring-4 sm:text-base ${
+                fieldErrors.name
+                  ? 'border-red-400 focus:border-red-500 focus:ring-red-500/10'
+                  : 'border-primary/10 focus:border-primary/30 focus:ring-primary/5'
+              }`}
+            />
+            {fieldErrors.name?.[0] && (
+              <p className="text-xs font-medium text-red-500">{fieldErrors.name[0]}</p>
+            )}
+          </div>
         </div>
 
         {/* Email */}
@@ -98,13 +156,25 @@ export default function EmployeeForm({ editingEmployee, onCancel, onSave, isSavi
               Esta dirección se usará como credencial de inicio de sesión para el empleado.
             </p>
           </div>
-          <input
-            type="email"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            placeholder="empleado@correo.com"
-            className="w-full rounded-2xl border border-primary/10 bg-background px-4 py-3.5 text-sm font-medium leading-relaxed text-primary outline-none transition-all placeholder:text-foreground/35 focus:border-primary/30 focus:ring-4 focus:ring-primary/5 sm:text-base"
-          />
+          <div className="space-y-1.5">
+            <input
+              type="email"
+              value={email}
+              onChange={(e) => {
+                setEmail(e.target.value);
+                clearFieldError('email');
+              }}
+              placeholder="empleado@correo.com"
+              className={`w-full rounded-2xl border bg-background px-4 py-3.5 text-sm font-medium leading-relaxed text-primary outline-none transition-all placeholder:text-foreground/35 focus:ring-4 sm:text-base ${
+                fieldErrors.email
+                  ? 'border-red-400 focus:border-red-500 focus:ring-red-500/10'
+                  : 'border-primary/10 focus:border-primary/30 focus:ring-primary/5'
+              }`}
+            />
+            {fieldErrors.email?.[0] && (
+              <p className="text-xs font-medium text-red-500">{fieldErrors.email[0]}</p>
+            )}
+          </div>
         </div>
 
         {/* Contraseña */}
@@ -116,16 +186,28 @@ export default function EmployeeForm({ editingEmployee, onCancel, onSave, isSavi
             <p className="mt-1 text-sm font-normal leading-relaxed text-foreground/75 sm:text-base">
               {isEditing
                 ? 'Déjala vacía si no deseas cambiar la contraseña actual del empleado.'
-                : 'Mínimo 8 caracteres. El empleado podrá cambiarla después.'}
+                : 'Mínimo 8 caracteres, incluyendo letras y números.'}
             </p>
           </div>
-          <input
-            type="password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            placeholder={isEditing ? 'Nueva contraseña (opcional)' : 'Mínimo 8 caracteres'}
-            className="w-full rounded-2xl border border-primary/10 bg-background px-4 py-3.5 text-sm font-medium leading-relaxed text-primary outline-none transition-all placeholder:text-foreground/35 focus:border-primary/30 focus:ring-4 focus:ring-primary/5 sm:text-base"
-          />
+          <div className="space-y-1.5">
+            <input
+              type="password"
+              value={password}
+              onChange={(e) => {
+                setPassword(e.target.value);
+                clearFieldError('password');
+              }}
+              placeholder={isEditing ? 'Nueva contraseña (opcional)' : 'Mínimo 8 caracteres'}
+              className={`w-full rounded-2xl border bg-background px-4 py-3.5 text-sm font-medium leading-relaxed text-primary outline-none transition-all placeholder:text-foreground/35 focus:ring-4 sm:text-base ${
+                fieldErrors.password
+                  ? 'border-red-400 focus:border-red-500 focus:ring-red-500/10'
+                  : 'border-primary/10 focus:border-primary/30 focus:ring-primary/5'
+              }`}
+            />
+            {fieldErrors.password?.[0] && (
+              <p className="text-xs font-medium text-red-500">{fieldErrors.password[0]}</p>
+            )}
+          </div>
         </div>
 
         {/* Actions */}

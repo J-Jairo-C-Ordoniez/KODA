@@ -7,6 +7,18 @@ const customerService = {
     return customerRepository.getCustomersByTenant(tenantId, pagination);
   },
 
+  async getCustomersPaginated(
+    tenantId: string,
+    options: {
+      page: number;
+      limit: number;
+      filter?: 'with-debt' | 'paid' | 'all';
+      search?: string;
+    }
+  ) {
+    return customerRepository.getCustomersPaginated(tenantId, options);
+  },
+
   async createCustomer(tenantId: string, data: CreateCustomerDTO) {
     if (!data.name?.trim() || !data.phone?.trim()) {
       throw new Error('Nombre y teléfono son requeridos');

@@ -3,6 +3,10 @@
 import { useEffect, useState } from 'react';
 import { SpinnerGapIcon } from '@phosphor-icons/react';
 import Button from '@/shared/components/Button';
+import {
+  createCategorySchema,
+  extractZodFieldErrors,
+} from '@/features/dashboard/business/schemas/catalog.schemas';
 
 interface CategoryFormProps {
   editingCategory: any | null;
@@ -13,6 +17,7 @@ interface CategoryFormProps {
 
 export default function CategoryForm({ editingCategory, onCancel, onSave, isSaving }: CategoryFormProps) {
   const [error, setError] = useState<string | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string[]>>({});
   const [formData, setFormData] = useState({
     name: '',
     description: '',
@@ -26,24 +31,32 @@ export default function CategoryForm({ editingCategory, onCancel, onSave, isSavi
       icon: editingCategory?.icon || 'Tag',
     });
     setError(null);
+    setFieldErrors({});
   }, [editingCategory]);
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
     const { name, value } = e.target;
     setFormData(prev => ({ ...prev, [name]: value }));
+    if (fieldErrors[name]) {
+      setFieldErrors(prev => ({ ...prev, [name]: [] }));
+    }
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
+    setFieldErrors({});
 
-    if (!formData.name.trim()) {
-      setError('El nombre es requerido');
+    const parsed = createCategorySchema.safeParse(formData);
+    if (!parsed.success) {
+      setFieldErrors(extractZodFieldErrors(parsed.error));
+      setError(parsed.error.issues[0]?.message || 'Revisa los datos de la categoría.');
       return;
     }
 
-    const res = await onSave(formData);
+    const res = await onSave(parsed.data);
     if (!res.success) {
+      if (res.details) setFieldErrors(res.details);
       setError(res.error || 'Error al guardar la categoría');
     }
   };
@@ -79,14 +92,19 @@ export default function CategoryForm({ editingCategory, onCancel, onSave, isSavi
               Usa un nombre corto y reconocible. Este nombre también ordena los productos en el menú lateral.
             </p>
           </div>
-          <input
-            type="text"
-            name="name"
-            value={formData.name}
-            onChange={handleChange}
-            placeholder="Ej: Calzado, Sudaderas, Accesorios"
-            className="w-full rounded-2xl border border-primary/10 bg-background px-4 py-3.5 text-sm font-medium leading-relaxed text-primary outline-none transition-all placeholder:text-foreground/35 focus:border-primary/30 focus:ring-4 focus:ring-primary/5 sm:text-base"
-          />
+          <div className="space-y-1.5">
+            <input
+              type="text"
+              name="name"
+              value={formData.name}
+              onChange={handleChange}
+              placeholder="Ej: Calzado, Sudaderas, Accesorios"
+              className="w-full rounded-2xl border border-primary/10 bg-background px-4 py-3.5 text-sm font-medium leading-relaxed text-primary outline-none transition-all placeholder:text-foreground/35 focus:border-primary/30 focus:ring-4 focus:ring-primary/5 sm:text-base"
+            />
+            {fieldErrors.name?.[0] && (
+              <p className="text-xs font-medium text-red-600">{fieldErrors.name[0]}</p>
+            )}
+          </div>
         </div>
 
         <div className="grid grid-cols-1 gap-5 lg:grid-cols-[0.8fr_1.2fr] lg:gap-8">
@@ -98,14 +116,19 @@ export default function CategoryForm({ editingCategory, onCancel, onSave, isSavi
               Añade una nota interna para recordar qué colecciones o líneas deben vivir dentro de esta categoría.
             </p>
           </div>
-          <textarea
-            name="description"
-            value={formData.description}
-            onChange={handleChange}
-            placeholder="Ej: Prendas superiores de temporada, lanzamientos y básicos permanentes."
-            rows={5}
-            className="w-full resize-none rounded-2xl border border-primary/10 bg-background px-4 py-3.5 text-sm font-medium leading-relaxed text-primary outline-none transition-all placeholder:text-foreground/35 focus:border-primary/30 focus:ring-4 focus:ring-primary/5 sm:text-base"
-          />
+          <div className="space-y-1.5">
+            <textarea
+              name="description"
+              value={formData.description}
+              onChange={handleChange}
+              placeholder="Ej: Prendas superiores de temporada, lanzamientos y básicos permanentes."
+              rows={5}
+              className="w-full resize-none rounded-2xl border border-primary/10 bg-background px-4 py-3.5 text-sm font-medium leading-relaxed text-primary outline-none transition-all placeholder:text-foreground/35 focus:border-primary/30 focus:ring-4 focus:ring-primary/5 sm:text-base"
+            />
+            {fieldErrors.description?.[0] && (
+              <p className="text-xs font-medium text-red-600">{fieldErrors.description[0]}</p>
+            )}
+          </div>
         </div>
 
         <input type="hidden" name="icon" value={formData.icon} />
@@ -119,7 +142,6 @@ export default function CategoryForm({ editingCategory, onCancel, onSave, isSavi
           </Button>
           <Button
             variant="primary"
-            onClick={onSave}
             disabled={isSaving}
             type='submit'
           >

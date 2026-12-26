@@ -1,4 +1,9 @@
 import prisma from '@/infrastructure/db/client';
+import {
+  BusinessRuleError,
+  ConflictError,
+  NotFoundError,
+} from '@/backend/utils/appError';
 import { PaginationOptions } from '@/backend/core/sales/repositories/sales.repository';
 import { CreateCustomerDTO, UpdateCustomerDTO, CustomerPaymentDTO } from '../types';
 import { PaymentMethod } from '@prisma/client';
@@ -8,22 +13,217 @@ import { OVERDUE_DEBT_DAYS } from '@/backend/core/inventory/constants';
 const customerRepository = {
   async getCustomersByTenant(tenantId: string, { page = 1, limit = 50 }: PaginationOptions = {}) {
     const skip = (page - 1) * limit;
-    return prisma.customer.findMany({
-      where: { tenantId },
-      select: {
-        customerId: true,
-        name: true,
-        phone: true,
-        totalDebt: true,
-        createdAt: true,
-        _count: {
-          select: { sales: true, payments: true },
+    const cutoff = new Date(Date.now() - OVERDUE_DEBT_DAYS * 24 * 60 * 60 * 1000);
+
+    const [customers, overdueRows] = await Promise.all([
+      prisma.customer.findMany({
+        where: { tenantId },
+        select: {
+          customerId: true,
+          name: true,
+          phone: true,
+          totalDebt: true,
+          createdAt: true,
+          _count: {
+            select: { sales: true, payments: true },
+          },
         },
-      },
-      orderBy: { totalDebt: 'desc' },
-      skip,
-      take: limit,
+        orderBy: { totalDebt: 'desc' },
+        skip,
+        take: limit,
+      }),
+      prisma.$queryRaw<Array<{ customerId: string; overdueAmount: number }>>`
+        WITH ranked_debt_sales AS (
+          SELECT
+            c."customerId",
+            c."totalDebt"::float8 AS "totalDebt",
+            s."createdAt" AS "saleCreatedAt",
+            s."total"::float8 AS "saleTotal",
+            COALESCE(
+              SUM(s."total"::float8) OVER (
+                PARTITION BY c."customerId"
+                ORDER BY s."createdAt" DESC, s."saleId" DESC
+                ROWS BETWEEN UNBOUNDED PRECEDING AND 1 PRECEDING
+              ),
+              0
+            ) AS "newerSalesSum"
+          FROM "customers" c
+          LEFT JOIN "sales" s
+            ON s."customerId" = c."customerId"
+            AND s."tenantId" = ${tenantId}
+            AND s."paymentMethod"::text = 'debt'
+          WHERE c."tenantId" = ${tenantId}
+            AND c."totalDebt" > 0
+        ),
+        unpaid_slices AS (
+          SELECT
+            "customerId",
+            "saleCreatedAt",
+            CASE
+              WHEN "saleCreatedAt" IS NULL THEN 0
+              ELSE LEAST("saleTotal", GREATEST(0, "totalDebt" - "newerSalesSum"))
+            END AS "unpaidAmount"
+          FROM ranked_debt_sales
+        )
+        SELECT
+          "customerId",
+          COALESCE(SUM(CASE WHEN "saleCreatedAt" < ${cutoff} THEN "unpaidAmount" ELSE 0 END), 0)::float8 AS "overdueAmount"
+        FROM unpaid_slices
+        GROUP BY "customerId"
+        HAVING COALESCE(SUM(CASE WHEN "saleCreatedAt" < ${cutoff} THEN "unpaidAmount" ELSE 0 END), 0) > 0
+      `,
+    ]);
+
+    const overdueMap = new Map(
+      overdueRows.map((r) => [r.customerId, Number(r.overdueAmount ?? 0)])
+    );
+
+    return customers.map((c) => {
+      const overdueAmount = overdueMap.get(c.customerId) ?? 0;
+      return {
+        ...c,
+        isOverdue: overdueAmount > 0,
+        overdueAmount,
+      };
     });
+  },
+
+  async getCustomersPaginated(
+    tenantId: string,
+    options: {
+      page: number;
+      limit: number;
+      filter?: 'with-debt' | 'paid' | 'all';
+      search?: string;
+    }
+  ) {
+    const { page, limit, filter = 'all' } = options;
+    const search = options.search?.trim();
+    const skip = (page - 1) * limit;
+    const cutoff = new Date(Date.now() - OVERDUE_DEBT_DAYS * 24 * 60 * 60 * 1000);
+
+    const where = {
+      tenantId,
+      ...(filter === 'with-debt'
+        ? { totalDebt: { gt: 0 } }
+        : filter === 'paid'
+          ? { totalDebt: { lte: 0 } }
+          : {}),
+      ...(search
+        ? {
+            OR: [
+              { name: { contains: search, mode: 'insensitive' as const } },
+              { phone: { contains: search, mode: 'insensitive' as const } },
+            ],
+          }
+        : {}),
+    };
+
+    const [customers, total, debtAgg, paidCount] = await Promise.all([
+      prisma.customer.findMany({
+        where,
+        select: {
+          customerId: true,
+          name: true,
+          phone: true,
+          totalDebt: true,
+          createdAt: true,
+          _count: {
+            select: { sales: true, payments: true },
+          },
+        },
+        orderBy: [{ totalDebt: 'desc' }, { createdAt: 'desc' }],
+        skip,
+        take: limit,
+      }),
+      prisma.customer.count({ where }),
+      prisma.customer.aggregate({
+        where: { tenantId, totalDebt: { gt: 0 } },
+        _count: { customerId: true },
+        _sum: { totalDebt: true },
+      }),
+      prisma.customer.count({
+        where: { tenantId, totalDebt: { lte: 0 } },
+      }),
+    ]);
+
+    const debtCustomerIds = customers
+      .filter((c) => Number(c.totalDebt) > 0)
+      .map((c) => c.customerId);
+
+    const overdueMap = new Map<string, number>();
+    if (debtCustomerIds.length > 0) {
+      const overdueRows = await prisma.$queryRaw<
+        Array<{ customerId: string; overdueAmount: number }>
+      >`
+        WITH ranked_debt_sales AS (
+          SELECT
+            c."customerId",
+            c."totalDebt"::float8 AS "totalDebt",
+            s."createdAt" AS "saleCreatedAt",
+            s."total"::float8 AS "saleTotal",
+            COALESCE(
+              SUM(s."total"::float8) OVER (
+                PARTITION BY c."customerId"
+                ORDER BY s."createdAt" DESC, s."saleId" DESC
+                ROWS BETWEEN UNBOUNDED PRECEDING AND 1 PRECEDING
+              ),
+              0
+            ) AS "newerSalesSum"
+          FROM "customers" c
+          LEFT JOIN "sales" s
+            ON s."customerId" = c."customerId"
+            AND s."tenantId" = ${tenantId}
+            AND s."paymentMethod"::text = 'debt'
+          WHERE c."tenantId" = ${tenantId}
+            AND c."customerId" = ANY(${debtCustomerIds}::text[])
+            AND c."totalDebt" > 0
+        ),
+        unpaid_slices AS (
+          SELECT
+            "customerId",
+            "saleCreatedAt",
+            CASE
+              WHEN "saleCreatedAt" IS NULL THEN 0
+              ELSE LEAST("saleTotal", GREATEST(0, "totalDebt" - "newerSalesSum"))
+            END AS "unpaidAmount"
+          FROM ranked_debt_sales
+        )
+        SELECT
+          "customerId",
+          COALESCE(SUM(CASE WHEN "saleCreatedAt" < ${cutoff} THEN "unpaidAmount" ELSE 0 END), 0)::float8 AS "overdueAmount"
+        FROM unpaid_slices
+        GROUP BY "customerId"
+        HAVING COALESCE(SUM(CASE WHEN "saleCreatedAt" < ${cutoff} THEN "unpaidAmount" ELSE 0 END), 0) > 0
+      `;
+
+      for (const r of overdueRows) {
+        overdueMap.set(r.customerId, Number(r.overdueAmount ?? 0));
+      }
+    }
+
+    const items = customers.map((c) => {
+      const overdueAmount = overdueMap.get(c.customerId) ?? 0;
+      return {
+        ...c,
+        totalDebt: Number(c.totalDebt),
+        isOverdue: overdueAmount > 0,
+        overdueAmount,
+      };
+    });
+
+    return {
+      items,
+      total,
+      page,
+      limit,
+      hasMore: skip + items.length < total,
+      summary: {
+        totalWithDebt: debtAgg._count.customerId ?? 0,
+        totalPaid: paidCount,
+        totalDebtSum: Number(debtAgg._sum.totalDebt ?? 0),
+      },
+    };
   },
 
   async createCustomer(tenantId: string, data: CreateCustomerDTO) {
@@ -44,16 +244,25 @@ const customerRepository = {
 
     return prisma.$transaction(
       async (tx) => {
-        const customer = await tx.customer.findFirst({ where: { customerId, tenantId } });
-        if (!customer) throw new Error('Cliente no encontrado');
+        const customer = await tx.customer.findFirst({
+          where: { customerId, tenantId },
+          select: { customerId: true, totalDebt: true },
+        });
+        if (!customer) throw new NotFoundError('Cliente no encontrado');
 
         const amount = Number(data.amount);
-        if (amount > Number(customer.totalDebt)) throw new Error('El abono supera la deuda actual');
-
-        await tx.customer.update({
-          where: { customerId },
+        const debtUpdate = await tx.customer.updateMany({
+          where: {
+            customerId,
+            tenantId,
+            totalDebt: { gte: amount },
+          },
           data: { totalDebt: { decrement: amount } },
         });
+
+        if (debtUpdate.count !== 1) {
+          throw new BusinessRuleError('El abono supera la deuda actual');
+        }
 
         return tx.payment.create({
           data: {
@@ -203,11 +412,21 @@ const customerRepository = {
     return prisma.$transaction(async (tx) => {
       const customer = await tx.customer.findFirst({
         where: { customerId, tenantId },
-        select: { totalDebt: true },
+        select: {
+          totalDebt: true,
+          _count: {
+            select: { sales: true, payments: true },
+          },
+        },
       });
-      if (!customer) throw new Error('Cliente no encontrado');
+      if (!customer) throw new NotFoundError('Cliente no encontrado');
       if (Number(customer.totalDebt) > 0) {
-        throw new Error('No se puede eliminar un cliente con deuda pendiente');
+        throw new ConflictError('No se puede eliminar un cliente con deuda pendiente');
+      }
+      if (customer._count.sales > 0 || customer._count.payments > 0) {
+        throw new ConflictError(
+          'No puedes eliminar este cliente porque tiene compras o abonos históricos registrados.'
+        );
       }
       return tx.customer.delete({ where: { customerId } });
     });

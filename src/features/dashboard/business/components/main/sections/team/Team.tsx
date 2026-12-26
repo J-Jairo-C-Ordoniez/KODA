@@ -44,6 +44,8 @@ export default function Team() {
     employees,
     isLoading,
     isSaving,
+    error,
+    loadEmployees,
     createEmployee,
     updateEmployee,
     deleteEmployee,
@@ -65,20 +67,24 @@ export default function Team() {
       <Toaster toasts={toasts} removeToast={removeToast} />
 
       {/* Main content (Center) */}
-      <div className="flex-1 min-w-0 px-[8vw] py-8 pt-20 md:pt-8 custom-scrollbar relative">
-        <TeamMain
-          showToast={showToast}
-          selectedEmployeeId={selectedEmployeeId}
-          employees={employees}
-          isLoading={isLoading}
-          isSaving={isSaving}
-          createEmployee={createEmployee}
-          updateEmployee={updateEmployee}
-          deleteEmployee={deleteEmployee}
-          pendingNewEmployee={pendingNewEmployee}
-          onNewEmployeeHandled={() => setPendingNewEmployee(false)}
-          isSidebarOpen={isSidebarOpen}
-        />
+      <div className="flex-1 min-w-0 px-4 sm:px-6 lg:px-8 2xl:px-[8vw] py-8 pt-20 md:pt-8 custom-scrollbar relative">
+        <div className="@container w-full">
+          <TeamMain
+            showToast={showToast}
+            selectedEmployeeId={selectedEmployeeId}
+            employees={employees}
+            isLoading={isLoading}
+            isSaving={isSaving}
+            error={error}
+            onRetry={loadEmployees}
+            createEmployee={createEmployee}
+            updateEmployee={updateEmployee}
+            deleteEmployee={deleteEmployee}
+            pendingNewEmployee={pendingNewEmployee}
+            onNewEmployeeHandled={() => setPendingNewEmployee(false)}
+            isSidebarOpen={isSidebarOpen}
+          />
+        </div>
       </div>
 
       {/* Sidebar toggle button (Right) */}

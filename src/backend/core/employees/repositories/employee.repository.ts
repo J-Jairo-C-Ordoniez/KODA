@@ -2,7 +2,7 @@ import prisma from '@/infrastructure/db/client';
 
 const employeeRepository = {
   async getEmployeesByTenant(tenantId: string) {
-    return prisma.user.findMany({
+    const employees = await prisma.user.findMany({
       where: { tenantId, role: 'employee' },
       select: {
         userId: true,
@@ -13,7 +13,7 @@ const employeeRepository = {
         createdAt: true,
         updatedAt: true,
         _count: {
-          select: { sales: true }
+          select: { sales: true, payments: true }
         },
         sales: {
           select: {
@@ -24,10 +24,72 @@ const employeeRepository = {
           },
           orderBy: { createdAt: 'desc' },
           take: 50
+        },
+        payments: {
+          select: {
+            paymentId: true,
+            amount: true,
+            paymentMethod: true,
+            note: true,
+            createdAt: true,
+            customer: {
+              select: {
+                name: true,
+              },
+            },
+          },
+          orderBy: { createdAt: 'desc' },
+          take: 50,
         }
       },
       orderBy: { createdAt: 'desc' }
     });
+
+    if (employees.length === 0) {
+      return [];
+    }
+
+    const employeeIds = employees.map((e) => e.userId);
+    const [salesAggregates, paymentsAggregates] = await Promise.all([
+      prisma.sale.groupBy({
+        by: ['userId'],
+        where: {
+          tenantId,
+          userId: { in: employeeIds },
+        },
+        _sum: {
+          total: true,
+        },
+      }),
+      prisma.payment.groupBy({
+        by: ['userId'],
+        where: {
+          tenantId,
+          userId: { in: employeeIds },
+        },
+        _sum: {
+          amount: true,
+        },
+      }),
+    ]);
+
+    const totalSalesByUserId = new Map<string, number>();
+    for (const agg of salesAggregates) {
+      totalSalesByUserId.set(agg.userId, Number(agg._sum.total ?? 0));
+    }
+
+    const totalPaymentsByUserId = new Map<string, number>();
+    for (const agg of paymentsAggregates) {
+      if (agg.userId) {
+        totalPaymentsByUserId.set(agg.userId, Number(agg._sum.amount ?? 0));
+      }
+    }
+
+    return employees.map((emp) => ({
+      ...emp,
+      totalSalesAmount: totalSalesByUserId.get(emp.userId) ?? 0,
+      totalPaymentsAmount: totalPaymentsByUserId.get(emp.userId) ?? 0,
+    }));
   },
 
   async getEmployeeById(userId: string, tenantId: string) {
@@ -40,7 +102,7 @@ const employeeRepository = {
         avatar: true,
         isVerified: true,
         createdAt: true,
-        _count: { select: { sales: true } }
+        _count: { select: { sales: true, payments: true } }
       }
     });
   },
@@ -67,10 +129,24 @@ const employeeRepository = {
     });
   },
 
-  async updateEmployee(userId: string, tenantId: string, data: { name?: string; email?: string; password?: string; avatar?: string }) {
+  async updateEmployee(
+    userId: string,
+    tenantId: string,
+    data: {
+      name?: string;
+      email?: string;
+      password?: string;
+      avatar?: string;
+      bumpTokenVersion?: boolean;
+    }
+  ) {
+    const { bumpTokenVersion, ...fields } = data;
     return prisma.user.update({
-      where: { userId, tenantId },
-      data,
+      where: { userId, tenantId, role: 'employee' },
+      data: {
+        ...fields,
+        ...(bumpTokenVersion ? { tokenVersion: { increment: 1 } } : {}),
+      },
       select: {
         userId: true,
         name: true,
@@ -83,7 +159,7 @@ const employeeRepository = {
 
   async deleteEmployee(userId: string, tenantId: string) {
     return prisma.user.delete({
-      where: { userId, tenantId }
+      where: { userId, tenantId, role: 'employee' }
     });
   },
 

@@ -1,28 +1,50 @@
 'use client';
 
-import { useEffect, useState } from 'react';
-import { CheckIcon, PackageIcon, SpinnerGapIcon } from '@phosphor-icons/react';
+import { useEffect, useRef, useState } from 'react';
+import { CheckIcon, EyeSlashIcon, PackageIcon, SpinnerGapIcon, WarningCircleIcon } from '@phosphor-icons/react';
 import type { Variant } from '@/features/dashboard/business/api/products.api';
 import { formatCurrency } from '@/lib/formatters';
 import Image from 'next/image';
 
+const LOW_STOCK_THRESHOLD = 2;
+
 interface VariantCardProps {
   variant: Variant;
   productName: string;
+  isProductPublic?: boolean;
   eager?: boolean;
   onClick: () => void;
   onUpdateStock: (variantId: string, newStock: number) => Promise<any>;
 }
 
 function getCurrentStock(variant: Variant) {
-  return variant.inventories?.[0]?.stock ?? variant.stock ?? 0;
+  if (Array.isArray(variant.inventories) && variant.inventories.length > 0) {
+    return variant.inventories.reduce((sum, inv) => sum + Number(inv.stock ?? 0), 0);
+  }
+  return Number(variant.stock ?? 0);
 }
 
-export default function VariantCard({ variant, productName, eager = false, onClick, onUpdateStock }: VariantCardProps) {
+export default function VariantCard({
+  variant,
+  productName,
+  isProductPublic = true,
+  eager = false,
+  onClick,
+  onUpdateStock,
+}: VariantCardProps) {
   const currentStock = getCurrentStock(variant);
+  const isOutOfStock = currentStock === 0;
+  const isLowStock = currentStock > 0 && currentStock <= LOW_STOCK_THRESHOLD;
+  const isHiddenInStore = !isProductPublic || !variant.isActive || isOutOfStock;
+  const hiddenReason = !isProductPublic
+    ? 'Producto oculto en tienda'
+    : !variant.isActive
+      ? 'Pausado en tienda'
+      : 'Agotado · oculto en tienda';
   const [stockInput, setStockInput] = useState(String(currentStock));
   const [isUpdating, setIsUpdating] = useState(false);
   const [showSaved, setShowSaved] = useState(false);
+  const isSavingRef = useRef(false);
 
   useEffect(() => {
     setStockInput(String(currentStock));
@@ -33,6 +55,8 @@ export default function VariantCard({ variant, productName, eager = false, onCli
   const showSaveButton = isStockModified || isUpdating || showSaved;
 
   const saveStock = async () => {
+    if (isSavingRef.current) return;
+
     const newStock = Number.parseInt(stockInput, 10);
     if (Number.isNaN(newStock) || newStock < 0) {
       setStockInput(String(currentStock));
@@ -41,15 +65,19 @@ export default function VariantCard({ variant, productName, eager = false, onCli
 
     if (newStock === currentStock) return;
 
+    isSavingRef.current = true;
     setIsUpdating(true);
-    const res = await onUpdateStock(variant.variantId, newStock);
-    setIsUpdating(false);
-
-    if (res.success) {
-      setShowSaved(true);
-      window.setTimeout(() => setShowSaved(false), 1600);
-    } else {
-      setStockInput(String(currentStock));
+    try {
+      const res = await onUpdateStock(variant.variantId, newStock);
+      if (res.success) {
+        setShowSaved(true);
+        window.setTimeout(() => setShowSaved(false), 1600);
+      } else {
+        setStockInput(String(currentStock));
+      }
+    } finally {
+      isSavingRef.current = false;
+      setIsUpdating(false);
     }
   };
 
@@ -67,10 +95,37 @@ export default function VariantCard({ variant, productName, eager = false, onCli
       onClick={onClick}
       className="group flex cursor-pointer flex-col justify-between rounded-3xl border border-primary/10 bg-background/80 p-4 shadow-sm transition-all duration-300 hover:-translate-y-0.5 hover:shadow-md md:rounded-4xl sm:p-6"
     >
-      <header className="mb-3 flex items-start justify-end">
-        <span className={`rounded-full px-2 py-0.5 text-base font-semibold leading-relaxed ${
-          variant.isActive ? 'text-emerald-600' : 'text-primary/60'
-        }`}>
+      <header className="mb-3 flex flex-wrap items-start justify-between gap-2">
+        <div className="flex flex-wrap items-center gap-1.5">
+          {isOutOfStock && (
+            <span className="inline-flex items-center gap-1 rounded-full bg-red-500/10 px-2.5 py-0.5 text-xs font-semibold text-red-600">
+              <WarningCircleIcon size={13} weight="fill" aria-hidden="true" />
+              Agotado
+            </span>
+          )}
+          {isLowStock && (
+            <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/10 px-2.5 py-0.5 text-xs font-semibold text-amber-700">
+              <WarningCircleIcon size={13} weight="fill" aria-hidden="true" />
+              Stock bajo
+            </span>
+          )}
+          {isHiddenInStore && !isOutOfStock && (
+            <span
+              className="inline-flex items-center gap-1 rounded-full bg-primary/5 px-2.5 py-0.5 text-xs font-semibold text-primary/65"
+              title={hiddenReason}
+            >
+              <EyeSlashIcon size={13} weight="bold" aria-hidden="true" />
+              {!isProductPublic ? 'Oculto en tienda' : 'Pausado en tienda'}
+            </span>
+          )}
+        </div>
+
+        <span
+          title={hiddenReason}
+          className={`rounded-full px-2 py-0.5 text-base font-semibold leading-relaxed ${
+            variant.isActive ? 'text-emerald-600' : 'text-primary/60'
+          }`}
+        >
           {variant.isActive ? 'Activo' : 'Pausado'}
         </span>
       </header>
@@ -134,10 +189,13 @@ export default function VariantCard({ variant, productName, eager = false, onCli
               value={stockInput}
               onChange={event => setStockInput(event.target.value)}
               onBlur={saveStock}
-              onKeyDown={event => {
-                if (event.key === 'Enter') event.currentTarget.blur();
-              }}
-              className="h-10 w-14 rounded-xl border border-primary/8 bg-primary/5 p-2 text-center font-mono text-sm font-bold text-primary outline-none transition-all hover:bg-background focus:border-primary/20 focus:bg-background"
+              className={`h-10 w-14 rounded-xl border p-2 text-center font-mono text-sm font-bold outline-none transition-all focus:bg-background ${
+                isOutOfStock
+                  ? 'border-red-300 bg-red-50 text-red-600 focus:border-red-400'
+                  : isLowStock
+                    ? 'border-amber-300 bg-amber-50 text-amber-700 focus:border-amber-400'
+                    : 'border-primary/8 bg-primary/5 text-primary hover:bg-background focus:border-primary/20'
+              }`}
               disabled={isUpdating}
             />
             {showSaveButton && (

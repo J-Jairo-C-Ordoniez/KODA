@@ -9,14 +9,14 @@ const generalQuerySchema = z.object({
 
 const financesQuerySchema = z.object({
   period: z
-    .enum(['current_month', 'last_30_days', 'previous_month'])
+    .enum(['current_month', 'previous_month'])
     .optional()
     .default('current_month'),
 });
 
 const inventoryQuerySchema = z.object({
   period: z
-    .enum(['last_30_days', 'current_month', 'previous_month', 'all_time'])
+    .enum(['last_30_days', 'previous_month', 'all_time'])
     .optional()
     .default('last_30_days'),
 });

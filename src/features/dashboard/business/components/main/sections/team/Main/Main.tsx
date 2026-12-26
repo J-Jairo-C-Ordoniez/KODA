@@ -20,8 +20,10 @@ interface TeamMainProps {
   employees: Employee[];
   isLoading: boolean;
   isSaving: boolean;
-  createEmployee: (data: any) => Promise<{ success: boolean; error?: string }>;
-  updateEmployee: (id: string, data: any) => Promise<{ success: boolean; error?: string }>;
+  error?: string | null;
+  onRetry?: () => void;
+  createEmployee: (data: any) => Promise<{ success: boolean; error?: string; details?: Record<string, string[]> }>;
+  updateEmployee: (id: string, data: any) => Promise<{ success: boolean; error?: string; details?: Record<string, string[]> }>;
   deleteEmployee: (id: string) => Promise<{ success: boolean; error?: string }>;
   /** Se activa cuando el usuario presiona "Nuevo empleado" en la sidebar */
   pendingNewEmployee?: boolean;
@@ -36,6 +38,8 @@ export default function TeamMain({
   employees,
   isLoading,
   isSaving,
+  error,
+  onRetry,
   createEmployee,
   updateEmployee,
   deleteEmployee,
@@ -109,10 +113,16 @@ export default function TeamMain({
     }
   };
 
-  const handleDelete = async (employeeId: string) => {
+  const handleDelete = async (
+    employeeId: string,
+    options?: { skipConfirm?: boolean }
+  ) => {
     const emp = employees.find((e) => e.userId === employeeId);
     if (!emp) return { success: false, error: 'Empleado no encontrado' };
-    if (confirm(`¿Estás seguro de que deseas eliminar al empleado "${emp.name}"?`)) {
+    if (
+      options?.skipConfirm ||
+      confirm(`¿Estás seguro de que deseas eliminar al empleado "${emp.name}"?`)
+    ) {
       const res = await deleteEmployee(employeeId);
       if (res.success) {
         showToast('success', 'Empleado eliminado', 'El miembro fue removido del equipo.');
@@ -138,6 +148,7 @@ export default function TeamMain({
       {/* ── Form view ── */}
       {activeView === 'create-employee' && (
         <EmployeeForm
+          key={editingEmployee?.userId ?? 'new'}
           editingEmployee={editingEmployee}
           onCancel={() => {
             setActiveView('grid');
@@ -176,7 +187,21 @@ export default function TeamMain({
           </header>
 
           {/* Grid */}
-          {displayedEmployees.length === 0 ? (
+          {error && employees.length === 0 ? (
+            <div className="flex min-h-75 w-full flex-col items-center justify-center rounded-3xl border border-red-200 bg-red-50/40 px-6 py-20 text-center shadow-sm">
+              <h3 className="text-xl font-bold tracking-tight text-red-700">
+                No se pudo cargar el equipo
+              </h3>
+              <p className="my-2 max-w-md text-sm leading-relaxed text-red-600/90 sm:text-base">
+                {error}
+              </p>
+              {onRetry && (
+                <Button variant="primary" onClick={onRetry}>
+                  Reintentar
+                </Button>
+              )}
+            </div>
+          ) : displayedEmployees.length === 0 ? (
             <div className="flex min-h-75 w-full flex-col items-center justify-center rounded-3xl border border-primary/10 bg-background/80 px-6 py-20 text-center shadow-sm">
               <h3 className="text-xl font-bold tracking-tight text-primary">
                 {searchQuery ? 'No se encontraron miembros' : 'Sin empleados registrados'}
@@ -199,16 +224,28 @@ export default function TeamMain({
               )}
             </div>
           ) : (
-            <div className={`grid grid-cols-1 gap-6 lg:grid-cols-2 ${isSidebarOpen ? 'xl:grid-cols-2' : 'xl:grid-cols-3'}`}>
-              {displayedEmployees.map((emp) => (
-                <EmployeeCard
-                  key={emp.userId}
-                  employee={emp}
-                  onOpenDrawer={handleOpenDrawer}
-                  onEdit={handleEdit}
-                  onDelete={handleDelete}
-                />
-              ))}
+            <div className="space-y-4">
+              {error && (
+                <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-red-200 bg-red-50/50 px-4 py-3 text-sm text-red-700">
+                  <span>{error}</span>
+                  {onRetry && (
+                    <Button variant="secondary" size="sm" onClick={onRetry}>
+                      Reintentar
+                    </Button>
+                  )}
+                </div>
+              )}
+              <div className={`grid grid-cols-1 gap-6 @lg:grid-cols-2 ${isSidebarOpen ? '@4xl:grid-cols-2' : '@4xl:grid-cols-3'}`}>
+                {displayedEmployees.map((emp) => (
+                  <EmployeeCard
+                    key={emp.userId}
+                    employee={emp}
+                    onOpenDrawer={handleOpenDrawer}
+                    onEdit={handleEdit}
+                    onDelete={handleDelete}
+                  />
+                ))}
+              </div>
             </div>
           )}
         </section>

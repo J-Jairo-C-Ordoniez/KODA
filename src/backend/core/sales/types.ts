@@ -10,13 +10,13 @@ export interface SaleItemInput {
 export interface CreateSaleInput {
   items: SaleItemInput[];
   customerId?: string | null;
-  total?: number;
   paymentMethod: PaymentMethod;
+  notes?: string | null;
 }
 
 export interface CreateSaleDTO {
   items: SaleItemInput[];
   customerId?: string;
-  total?: number;
   paymentMethod: PaymentMethod;
+  notes?: string;
 }

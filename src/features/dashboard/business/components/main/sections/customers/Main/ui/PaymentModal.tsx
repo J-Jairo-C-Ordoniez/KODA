@@ -11,18 +11,20 @@ import {
   WhatsappLogoIcon,
 } from '@phosphor-icons/react';
 import { Customer } from '@/features/dashboard/business/api/customers.api';
+import { buildWhatsAppPhoneDigits } from '@/features/dashboard/business/schemas/customers.schemas';
 import { formatCurrency } from '@/lib/formatters';
 import Button from '@/shared/components/Button';
 
 interface PaymentModalProps {
   isOpen: boolean;
   customer: Customer | null;
+  businessName?: string;
   onClose: () => void;
   onConfirmPayment: (data: { amount: number; paymentMethod: 'cash' | 'transfer'; note?: string }) => Promise<any>;
   isSaving: boolean;
 }
 
-export default function PaymentModal({ isOpen, customer, onClose, onConfirmPayment, isSaving }: PaymentModalProps) {
+export default function PaymentModal({ isOpen, customer, businessName, onClose, onConfirmPayment, isSaving }: PaymentModalProps) {
   const [mounted, setMounted] = useState(false);
   const [amount, setAmount] = useState('');
   const [paymentMethod, setPaymentMethod] = useState<'cash' | 'transfer'>('cash');
@@ -85,12 +87,13 @@ export default function PaymentModal({ isOpen, customer, onClose, onConfirmPayme
 
   const handleSendWhatsAppReceipt = () => {
     if (!lastReceipt) return;
-    const phone = lastReceipt.phone.replace(/\D/g, '');
-    const phoneWithCountry = phone.startsWith('57') ? phone : `57${phone}`;
+    const waPhone = buildWhatsAppPhoneDigits(lastReceipt.phone);
+    if (!waPhone) return;
+    const storeLabel = businessName?.trim() || 'nuestra tienda';
     const text = encodeURIComponent(
-      `¡Hola ${lastReceipt.customerName}! Confirmamos tu abono de ${formatCurrency(lastReceipt.paidAmount)} recibido el ${lastReceipt.date}.\n\nTu nuevo saldo pendiente es: ${formatCurrency(lastReceipt.newBalance)}.\n\n¡Gracias por tu pago!`,
+      `¡Hola ${lastReceipt.customerName}! Confirmamos tu abono de ${formatCurrency(lastReceipt.paidAmount)} en ${storeLabel}, recibido el ${lastReceipt.date}.\n\nTu nuevo saldo pendiente es: ${formatCurrency(lastReceipt.newBalance)}.\n\n¡Gracias por tu pago!`,
     );
-    window.open(`https://wa.me/${phoneWithCountry}?text=${text}`, '_blank');
+    window.open(`https://wa.me/${waPhone}?text=${text}`, '_blank');
     onClose();
   };
 
@@ -159,7 +162,7 @@ export default function PaymentModal({ isOpen, customer, onClose, onConfirmPayme
                   </div>
                   <input
                     type="number"
-                    step="100"
+                    step="any"
                     min="0"
                     value={amount}
                     onChange={(event) => setAmount(event.target.value)}

@@ -262,12 +262,10 @@ export default function useEmployeeSalesPOS() {
       items: hydratedCartItems.map(item => ({
         variantId: item.variantId,
         quantity: item.quantity,
-        unitPrice: item.price,
         ...(item.discountType && item.discountValue !== null && item.discountValue !== undefined
           ? { discountType: item.discountType, discountValue: item.discountValue }
           : {}),
       })),
-      total: cartTotal,
       paymentMethod: data.paymentMethod,
       customerId: data.customerId || undefined,
       notes: data.notes,

@@ -1,4 +1,5 @@
 import categoryRepository from '../repositories/category.repository';
+import { ConflictError, NotFoundError } from '@/backend/utils/appError';
 import { CreateCategoryDTO, UpdateCategoryDTO } from '../types';
 
 const categoryService = {
@@ -8,7 +9,7 @@ const categoryService = {
 
   async getCategoryById(tenantId: string, id: string) {
     const category = await categoryRepository.getById(tenantId, id);
-    if (!category) throw new Error('Categoría no encontrada');
+    if (!category) throw new NotFoundError('Categoría no encontrada');
     return category;
   },
 
@@ -18,6 +19,7 @@ const categoryService = {
   },
 
   async updateCategory(tenantId: string, id: string, data: UpdateCategoryDTO) {
+    await this.getCategoryById(tenantId, id);
     if (data.name !== undefined && !data.name.trim()) {
       throw new Error('El nombre no puede estar vacío');
     }
@@ -25,6 +27,13 @@ const categoryService = {
   },
 
   async deleteCategory(tenantId: string, id: string) {
+    const category = await this.getCategoryById(tenantId, id);
+    const productsCount = category._count?.products ?? 0;
+    if (productsCount > 0) {
+      throw new ConflictError(
+        `No puedes eliminar esta categoría porque tiene ${productsCount} ${productsCount === 1 ? 'producto asociado' : 'productos asociados'}.`
+      );
+    }
     return categoryRepository.delete(tenantId, id);
   }
 };

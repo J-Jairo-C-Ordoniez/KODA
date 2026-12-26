@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useRef } from "react";
-import { LayoutIcon, WalletIcon, PackageIcon, SidebarIcon } from "@phosphor-icons/react";
+import { SquaresFourIcon, WalletIcon, TShirtIcon, SidebarIcon } from "@phosphor-icons/react";
 
 import Sidebar from "@/features/dashboard/business/components/main/sections/summary/Sidebar/Sidebar";
 import SummaryMain from "@/features/dashboard/business/components/main/sections/summary/Main/Main";
@@ -10,7 +10,7 @@ import useSidebarStats from "@/features/dashboard/business/hooks/useSidebarStats
 export default function SummaryPage() {
   const [activeTab, setActiveTab] = useState("view-general");
   const [isSidebarOpen, setIsSidebarOpen] = useState(true);
-  const { data, refresh: refreshSidebar } = useSidebarStats();
+  const { data } = useSidebarStats();
 
   // Soporte para gesto táctil (swipe desde la derecha para abrir/cerrar)
   const touchStartX = useRef<number | null>(null);
@@ -45,7 +45,7 @@ export default function SummaryPage() {
         {
           id: "view-general",
           label: "General",
-          icon: LayoutIcon,
+          icon: SquaresFourIcon,
           count: data?.salesToday?.totalOrders ?? 0,
           isActive: activeTab === "view-general",
           onClick: () => {
@@ -73,8 +73,9 @@ export default function SummaryPage() {
         {
           id: "inventory",
           label: "Inventario",
-          icon: PackageIcon,
+          icon: TShirtIcon,
           count: data?.lowStockItems?.totalLowStockItems ?? 0,
+          isAlert: (data?.lowStockItems?.totalLowStockItems ?? 0) > 0,
           isActive: activeTab === "inventory",
           onClick: () => {
             setActiveTab("inventory");
@@ -93,17 +94,24 @@ export default function SummaryPage() {
     >
       <div className="flex-1 min-w-0 px-4 sm:px-6 lg:px-8 2xl:px-[8vw] py-8 pt-20 md:pt-8 custom-scrollbar transition-all duration-300">
         <div className="@container w-full space-y-6">
-          <SummaryMain activeTab={activeTab} onRefreshSidebar={refreshSidebar} />
+          <SummaryMain activeTab={activeTab} />
         </div>
       </div>
 
       <button
+        type="button"
         onClick={() => setIsSidebarOpen(!isSidebarOpen)}
-        className="fixed top-6 right-4 lg:right-6 z-110 p-2 text-primary hover:bg-primary/5 rounded-xl border border-transparent hover:border-primary/10 hover:shadow-sm transition-all duration-200 active:scale-95 cursor-pointer bg-background md:bg-transparent shadow-sm md:shadow-none"
+        aria-expanded={isSidebarOpen}
+        className="fixed top-6 right-4 lg:right-6 z-110 inline-flex h-10 w-10 items-center justify-center rounded-full bg-background/90 text-primary/75 backdrop-blur-sm transition-colors duration-200 hover:bg-primary/5 hover:text-primary active:bg-primary/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent cursor-pointer md:bg-transparent md:backdrop-blur-none"
         title={isSidebarOpen ? "Ocultar menú lateral" : "Mostrar menú lateral"}
         aria-label="Alternar menú lateral"
       >
-        <SidebarIcon size={24} className={isSidebarOpen ? "rotate-180" : ""} />
+        <SidebarIcon
+          size={22}
+          weight="regular"
+          className={`transition-transform duration-200 ${isSidebarOpen ? "rotate-180" : ""}`}
+          aria-hidden="true"
+        />
       </button>
 
       {isSidebarOpen && (

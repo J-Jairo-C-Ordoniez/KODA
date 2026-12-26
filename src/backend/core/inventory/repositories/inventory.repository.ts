@@ -1,7 +1,7 @@
 import prisma from '@/infrastructure/db/client';
 import { LOW_STOCK_THRESHOLD, STAGNANT_PRODUCT_DAYS } from '../constants';
 
-export type InventoryPeriod = 'last_30_days' | 'current_month' | 'previous_month' | 'all_time';
+export type InventoryPeriod = 'last_30_days' | 'previous_month' | 'all_time';
 
 const inventoryRepository = {
   async getInventoryByVariantId(variantId: string) {

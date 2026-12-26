@@ -1,16 +1,13 @@
 'use client';
 
 import { useState } from 'react';
-import Link from 'next/link';
 import {
   WarningCircleIcon,
-  ChartLineIcon,
+  ChartLineUpIcon,
   ClockIcon,
-  PackageIcon,
+  TShirtIcon,
   StarIcon,
   TagIcon,
-  ArrowClockwiseIcon,
-  ArrowRightIcon,
 } from '@phosphor-icons/react';
 import useTabStats from '@/features/dashboard/business/hooks/useTabStats';
 import { formatCurrency } from '@/lib/formatters';
@@ -22,6 +19,7 @@ import {
 import Loader from '@/shared/components/Loader';
 import Error from '@/shared/components/Error';
 import KPIs from '@/features/dashboard/business/components/main/sections/summary/Main/ui/KPIs';
+import SummarySectionHeader from '@/features/dashboard/business/components/main/sections/summary/Main/ui/SummarySectionHeader';
 import {
   InventoryListCard,
   InventoryListItem,
@@ -29,34 +27,27 @@ import {
 
 interface InventoryProps {
   activeTab: string;
-  onRefreshSidebar?: () => void;
 }
 
 const PERIOD_OPTIONS: Array<{ value: InventoryPeriod; label: string }> = [
-  { value: 'last_30_days', label: 'Últimos 30 días' },
-  { value: 'current_month', label: 'Este mes' },
+  { value: 'last_30_days', label: '30 días' },
   { value: 'previous_month', label: 'Mes pasado' },
-  { value: 'all_time', label: 'Todo el historial' },
+  { value: 'all_time', label: 'Todo' },
 ];
 
-export default function Inventory({ activeTab, onRefreshSidebar }: InventoryProps) {
+export default function Inventory({ activeTab }: InventoryProps) {
   const [period, setPeriod] = useState<InventoryPeriod>('last_30_days');
-  const { data, isLoading, isRefreshing, error, refresh } = useTabStats<InventoryStats>(activeTab, {
+  const { data, isLoading, error } = useTabStats<InventoryStats>(activeTab, {
     inventoryPeriod: period,
   });
-
-  const handleRefresh = () => {
-    void refresh();
-    onRefreshSidebar?.();
-  };
 
   const topCategoriesItems: InventoryListItem[] = data
     ? data.topCategories.map((cat) => ({
         id: cat.categoryId,
         title: cat.name,
-        subtitle: `Total vendido: ${formatCurrency(cat.totalRevenue)}`,
+        subtitle: `Vendido: ${formatCurrency(cat.totalRevenue)}`,
         badgeText: `${cat.totalSold} ${cat.totalSold === 1 ? 'prenda' : 'prendas'}`,
-        badgeStyles: 'text-green-600 font-medium text-sm',
+        badgeStyles: 'text-emerald-600',
       }))
     : [];
 
@@ -64,9 +55,9 @@ export default function Inventory({ activeTab, onRefreshSidebar }: InventoryProp
     ? data.topSales.map((item) => ({
         id: item.variantId,
         title: `${item.productName} · ${item.size} · ${item.color}`,
-        subtitle: `En stock: ${item.stock} uds. · ${formatCurrency(item.totalRevenue)}`,
+        subtitle: `En stock: ${item.stock} · ${formatCurrency(item.totalRevenue)}`,
         badgeText: `${item.totalSold} vendidas`,
-        badgeStyles: 'text-green-600 font-medium text-sm',
+        badgeStyles: 'text-emerald-600',
       }))
     : [];
 
@@ -76,10 +67,7 @@ export default function Inventory({ activeTab, onRefreshSidebar }: InventoryProp
         title: `${item.productName} · ${item.size} · ${item.color}`,
         subtitle: `SKU: ${item.sku}`,
         badgeText: item.stock === 0 ? 'Agotado' : `Queda${item.stock === 1 ? '' : 'n'} ${item.stock}`,
-        badgeStyles:
-          item.stock === 0
-            ? 'text-red-600 font-medium text-sm'
-            : 'text-amber-600 font-medium text-sm',
+        badgeStyles: item.stock === 0 ? 'text-red-600' : 'text-amber-600',
       }))
     : [];
 
@@ -87,87 +75,45 @@ export default function Inventory({ activeTab, onRefreshSidebar }: InventoryProp
     ? data.stagnantItems.map((item) => {
         const restockHint =
           typeof item.daysSinceStockUpdate === 'number' && item.daysSinceStockUpdate < 7
-            ? ' · Stock editado recientemente'
+            ? ' · Stock editado hace poco'
             : '';
         return {
           id: item.variantId,
           title: `${item.productName} · ${item.size} · ${item.color}`,
           subtitle: `${item.stock} uds. · ${formatCurrency(item.immobilizedCapital)} quieto${restockHint}`,
           badgeText: `${item.daysWithoutSale} días sin salir`,
-          badgeStyles: 'text-amber-600 font-medium text-sm',
+          badgeStyles: 'text-amber-600',
         };
       })
     : [];
 
   return (
-    <section className="space-y-5 animate-in fade-in duration-500">
-      <header className="flex flex-col gap-3 @3xl:flex-row @3xl:items-end @3xl:justify-between">
-        <div>
-          <h2 className="text-2xl tracking-tight leading-tight font-bold">
-            Rendimiento de Inventario
-          </h2>
-          <p className="text-base sm:text-lg md:text-xl font-normal leading-relaxed text-foreground/75">
-            Lo más vendido, lo que toca reponer y lo que lleva quieto.
-          </p>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2 shrink-0">
-          <div
-            className="inline-flex rounded-full border border-primary/10 bg-primary/[0.03] p-1"
-            role="group"
-            aria-label="Seleccionar período de rotación"
-          >
-            {PERIOD_OPTIONS.map((option) => {
-              const active = period === option.value;
-              return (
-                <button
-                  key={option.value}
-                  type="button"
-                  onClick={() => setPeriod(option.value)}
-                  className={`px-3 py-1.5 rounded-full text-xs font-semibold transition-colors cursor-pointer ${
-                    active
-                      ? 'bg-primary text-background'
-                      : 'text-primary/70 hover:text-primary'
-                  }`}
-                >
-                  {option.label}
-                </button>
-              );
-            })}
-          </div>
-
-          <button
-            type="button"
-            onClick={handleRefresh}
-            disabled={isRefreshing}
-            className="inline-flex items-center gap-2 rounded-full border border-primary/10 bg-background/80 px-3.5 py-2 text-sm font-medium text-primary/80 hover:bg-primary/5 hover:text-primary transition-colors cursor-pointer disabled:opacity-50"
-            title="Actualizar datos"
-          >
-            <ArrowClockwiseIcon
-              size={16}
-              weight="bold"
-              className={isRefreshing ? 'animate-spin' : ''}
-              aria-hidden="true"
-            />
-            <span>{isRefreshing ? 'Actualizando...' : 'Actualizar'}</span>
-          </button>
-        </div>
-      </header>
+    <section className="flex min-h-[calc(100svh-7rem)] flex-col gap-5 animate-in fade-in duration-500 md:min-h-[calc(100svh-4rem)]">
+      <SummarySectionHeader
+        title="Cada prenda,"
+        highlight="a tiempo."
+      />
 
       {isLoading && <Loader />}
       {error && <Error message={error} />}
 
       {data && (
         <>
-          <div className="grid grid-cols-1 @lg:grid-cols-2 @3xl:grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 @2xl:grid-cols-2 gap-4">
             <KPIs
               title="Prendas listas"
               value={data.metrics.totalPhysicalItems}
-              icon={PackageIcon}
+              icon={TShirtIcon}
+              accentColorClassName="text-editorial-blue"
               badge={{ text: `${data.metrics.activeVariantsCount} referencias` }}
+              actionHref="/dashboard/business/products"
+              actionLabel="Ir a Productos"
               footer={
-                <p className="text-sm font-medium leading-relaxed text-foreground/50">
-                  Unidades físicas para vender.
+                <p>
+                  <span className="font-semibold text-primary tabular-nums">
+                    {data.metrics.activeVariantsCount}
+                  </span>{' '}
+                  referencias listas para vender.
                 </p>
               }
             />
@@ -175,94 +121,119 @@ export default function Inventory({ activeTab, onRefreshSidebar }: InventoryProp
             <KPIs
               title="Capital en bodega"
               value={formatCurrency(data.metrics.totalInvestedCapital)}
-              icon={ChartLineIcon}
-              iconClassName="text-green-600"
-              badge={{ text: 'A costo', className: 'text-green-600' }}
-              footer={
-                <p className="text-sm font-medium leading-relaxed text-foreground/50">
-                  Invertido en tu inventario actual.
-                </p>
-              }
-            />
-
-            <KPIs
-              title="Por reponer"
-              value={data.metrics.criticalStockItems}
-              icon={WarningCircleIcon}
-              iconClassName={
-                data.metrics.zeroStockCount > 0
-                  ? 'text-red-600'
-                  : data.metrics.criticalStockItems > 0
-                    ? 'text-amber-600'
-                    : 'text-green-600'
-              }
-              valueClassName={
-                data.metrics.zeroStockCount > 0
-                  ? 'text-red-600'
-                  : data.metrics.criticalStockItems > 0
-                    ? 'text-amber-600'
-                    : 'text-primary'
-              }
-              badge={
-                data.metrics.criticalStockItems > 0
-                  ? {
-                      text: `${data.metrics.zeroStockCount} agotadas · ${data.metrics.lowStockCount} bajas`,
-                      className:
-                        data.metrics.zeroStockCount > 0 ? 'text-red-600' : 'text-amber-600',
-                    }
-                  : { text: 'Stock saludable', className: 'text-green-600' }
-              }
-              footer={
-                <Link
-                  href="/dashboard/business/products"
-                  className="inline-flex items-center gap-1.5 text-sm font-medium text-primary hover:underline underline-offset-4"
-                >
-                  <span>Ir a Productos</span>
-                  <ArrowRightIcon size={13} weight="bold" aria-hidden="true" />
-                </Link>
-              }
+              icon={ChartLineUpIcon}
+              accentColorClassName="text-emerald-600"
+              badge={{ text: 'A costo' }}
+              actionHref="/dashboard/business/products"
+              actionLabel="Ir a Productos"
+              footer={<p>Invertido en tu inventario actual.</p>}
             />
           </div>
 
-          <div className="grid grid-cols-1 @3xl:grid-cols-2 gap-4">
+          <InventoryListCard
+            title="Urgente por reponer."
+            titleClassName={
+              data.metrics.zeroStockCount > 0
+                ? 'text-red-600'
+                : data.metrics.criticalStockItems > 0
+                  ? 'text-amber-600'
+                  : 'text-emerald-600'
+            }
+            description="Tallas y colores agotados o con 2 o menos unidades."
+            badge={
+              data.metrics.criticalStockItems > 0
+                ? {
+                    text: `${data.metrics.zeroStockCount} agotadas · ${data.metrics.lowStockCount} bajas`,
+                    className:
+                      data.metrics.zeroStockCount > 0 ? 'text-red-600' : 'text-amber-600',
+                  }
+                : { text: 'Stock saludable', className: 'text-emerald-600' }
+            }
+            icon={
+              <WarningCircleIcon
+                size={28}
+                weight="regular"
+                className={
+                  data.metrics.zeroStockCount > 0
+                    ? 'text-red-600'
+                    : data.metrics.criticalStockItems > 0
+                      ? 'text-amber-600'
+                      : 'text-emerald-600'
+                }
+              />
+            }
+            items={restockItems}
+            emptyMessage="Todo en orden: no tienes tallas por debajo del mínimo."
+            actionLink={{
+              href: '/dashboard/business/products',
+              label: 'Ir a reponer en Productos',
+            }}
+          />
+
+          <div className="grid grid-cols-1 @4xl:grid-cols-2 gap-4">
             <InventoryListCard
-              title={`Categorías que más venden (${data.periodLabel})`}
-              description="Las líneas que mejor rotan en el período seleccionado"
-              icon={<TagIcon size={24} weight="fill" className="text-primary" />}
+              title="Categorías que más venden."
+              titleClassName="text-editorial-blue"
+              description={`Lo que mejor rotó (${data.periodLabel}).`}
+              icon={<TagIcon size={28} weight="regular" className="text-editorial-blue" />}
               items={topCategoriesItems}
-              emptyMessage="Aún no hay ventas registradas por categoría en este período."
+              emptyMessage="Aún no hay ventas por categoría en este período."
             />
 
             <InventoryListCard
-              title={`Prendas más vendidas (${data.periodLabel})`}
-              description="Referencias favoritas por talla y color en el período seleccionado"
-              icon={<StarIcon size={24} weight="fill" className="text-green-600" />}
+              title="Prendas más vendidas."
+              titleClassName="text-emerald-600"
+              description={`Favoritas por talla y color (${data.periodLabel}).`}
+              icon={<StarIcon size={28} weight="regular" className="text-emerald-600" />}
               items={topSalesItems}
-              emptyMessage="Aún no hay suficientes ventas para calcular tu top en este período."
-            />
-
-            <InventoryListCard
-              title="Urgente por reponer"
-              description="Tallas y colores agotados o con 2 o menos unidades"
-              icon={<WarningCircleIcon size={24} weight="fill" className="text-red-600" />}
-              items={restockItems}
-              emptyMessage="¡Todo en orden! No tienes tallas ni colores por debajo del mínimo."
-              actionLink={{
-                href: '/dashboard/business/products',
-                label: 'Ir a reponer en Productos',
-              }}
-            />
-
-            <InventoryListCard
-              title="Prendas sin movimiento (+30 días)"
-              description="Mercancía con stock que lleva más de un mes sin venderse"
-              icon={<ClockIcon size={24} weight="fill" className="text-amber-600" />}
-              items={slowMovingItems}
-              emptyMessage="¡Excelente! Todo tu inventario ha tenido movimiento reciente."
+              emptyMessage="Aún no hay suficientes ventas para armar tu top."
             />
           </div>
+
+          <InventoryListCard
+            title="Prendas sin movimiento."
+            titleClassName="text-amber-600"
+            description="Mercancía con stock que lleva más de 30 días sin salir."
+            icon={<ClockIcon size={28} weight="regular" className="text-amber-600" />}
+            items={slowMovingItems}
+            emptyMessage="Todo tu inventario ha tenido movimiento reciente."
+            actionLink={{
+              href: '/dashboard/business/products',
+              label: 'Revisar en Productos',
+            }}
+          />
         </>
       )}
+
+      <nav
+        aria-label="Seleccionar período de rotación"
+        className="fixed inset-x-0 bottom-[72px] z-30 flex justify-center px-4 pointer-events-none lg:sticky lg:inset-x-auto lg:bottom-6 lg:mt-auto lg:px-0 lg:pt-6"
+      >
+        <div
+          className="pointer-events-auto inline-flex max-w-full items-center gap-1 overflow-x-auto rounded-full bg-primary/7 p-1 backdrop-blur-md [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+          role="group"
+          aria-label="Período de rotación"
+        >
+          {PERIOD_OPTIONS.map((option) => {
+            const active = period === option.value;
+            return (
+              <button
+                key={option.value}
+                type="button"
+                aria-pressed={active}
+                onClick={() => setPeriod(option.value)}
+                className={`shrink-0 whitespace-nowrap rounded-full px-3.5 py-1.5 text-sm font-normal leading-relaxed outline-offset-2 transition-colors focus-visible:outline-2 focus-visible:outline-accent sm:px-5 sm:py-2 sm:text-base cursor-pointer ${
+                  active
+                    ? 'bg-primary text-background shadow-sm'
+                    : 'text-foreground/75 hover:bg-primary/8 hover:text-foreground'
+                }`}
+              >
+                {option.label}
+              </button>
+            );
+          })}
+        </div>
+      </nav>
     </section>
   );
 }

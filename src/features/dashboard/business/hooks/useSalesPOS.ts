@@ -9,6 +9,7 @@ import {
   type Category,
   type Variant,
 } from '@/features/dashboard/business/api/products.api';
+import { saveCustomerApi } from '@/features/dashboard/business/api/customers.api';
 import {
   SalesApiError,
   createSaleApi,
@@ -48,6 +49,8 @@ export interface CustomerOption {
   name: string;
   phone?: string;
   totalDebt: number;
+  isOverdue?: boolean;
+  overdueAmount?: number;
 }
 
 type State = {
@@ -59,6 +62,7 @@ type State = {
   catalogError: string | null;
   customers: CustomerOption[];
   isLoadingCustomers: boolean;
+  customersError: string | null;
   isProcessingSale: boolean;
 };
 
@@ -70,6 +74,7 @@ type Action =
   | { type: 'SET_CATALOG_ERROR'; error: string | null }
   | { type: 'SET_CUSTOMERS'; customers: CustomerOption[] }
   | { type: 'SET_LOADING_CUSTOMERS'; value: boolean }
+  | { type: 'SET_CUSTOMERS_ERROR'; error: string | null }
   | { type: 'SET_PROCESSING'; value: boolean }
   | { type: 'DECREMENT_STOCK_LOCAL'; sold: Array<{ variantId: string; quantity: number }> };
 
@@ -127,9 +132,16 @@ function reducer(state: State, action: Action): State {
         isSearching: false,
       };
     case 'SET_CUSTOMERS':
-      return { ...state, customers: action.customers, isLoadingCustomers: false };
+      return {
+        ...state,
+        customers: action.customers,
+        isLoadingCustomers: false,
+        customersError: null,
+      };
     case 'SET_LOADING_CUSTOMERS':
-      return { ...state, isLoadingCustomers: action.value };
+      return { ...state, isLoadingCustomers: action.value, customersError: null };
+    case 'SET_CUSTOMERS_ERROR':
+      return { ...state, isLoadingCustomers: false, customersError: action.error };
     case 'SET_PROCESSING':
       return { ...state, isProcessingSale: action.value };
     case 'DECREMENT_STOCK_LOCAL': {
@@ -163,6 +175,7 @@ const initialState: State = {
   catalogError: null,
   customers: [],
   isLoadingCustomers: false,
+  customersError: null,
   isProcessingSale: false,
 };
 
@@ -252,8 +265,14 @@ export default function useSalesPOS() {
     try {
       const res = await fetchCustomersApi(tenantId);
       dispatch({ type: 'SET_CUSTOMERS', customers: res });
-    } catch {
-      dispatch({ type: 'SET_LOADING_CUSTOMERS', value: false });
+    } catch (err: unknown) {
+      dispatch({
+        type: 'SET_CUSTOMERS_ERROR',
+        error:
+          err instanceof Error
+            ? err.message
+            : 'No pudimos cargar la lista de clientes.',
+      });
     }
   }, [tenantId]);
 
@@ -305,6 +324,74 @@ export default function useSalesPOS() {
   const cartTotal = useMemo(
     () => hydratedCartItems.reduce((acc, i) => acc + i.finalPrice * i.quantity, 0),
     [hydratedCartItems]
+  );
+
+  // ----- Quick create customer inside POS CheckoutModal (RF6.1) -----
+  const createCustomerQuick = useCallback(
+    async (data: { name: string; phone: string }) => {
+      if (!tenantId) {
+        return { success: false as const, error: 'Sesión no disponible' };
+      }
+      try {
+        const created = await saveCustomerApi(tenantId, {
+          name: data.name.trim(),
+          phone: data.phone.trim(),
+        });
+        const option: CustomerOption = {
+          customerId: created.customerId,
+          name: created.name,
+          phone: created.phone,
+          totalDebt: Number(created.totalDebt ?? 0),
+          isOverdue: false,
+          overdueAmount: 0,
+        };
+        dispatch({
+          type: 'SET_CUSTOMERS',
+          customers: [option, ...state.customers],
+        });
+        return { success: true as const, customer: option };
+      } catch (err: unknown) {
+        return {
+          success: false as const,
+          error: err instanceof Error ? err.message : 'No se pudo crear el cliente.',
+        };
+      }
+    },
+    [tenantId, state.customers]
+  );
+
+  // ----- Cart actions with stock cap (S-12) -----
+  const addToCart = useCallback(
+    (variantId: string, qty = 1) => {
+      const variant = state.knownVariants[variantId];
+      const existing = cartReferences.find((item) => item.variantId === variantId);
+      const currentQty = existing?.quantity ?? 0;
+      if (variant) {
+        if (variant.stock <= 0 || currentQty >= variant.stock) return;
+        const allowed = Math.min(qty, variant.stock - currentQty);
+        if (allowed <= 0) return;
+        addItem(variantId, allowed);
+        return;
+      }
+      addItem(variantId, qty);
+    },
+    [state.knownVariants, cartReferences, addItem]
+  );
+
+  const updateCartQuantity = useCallback(
+    (variantId: string, quantity: number) => {
+      if (quantity <= 0) {
+        updateQuantity(variantId, quantity);
+        return;
+      }
+      const variant = state.knownVariants[variantId];
+      if (variant) {
+        updateQuantity(variantId, Math.min(quantity, variant.stock));
+        return;
+      }
+      updateQuantity(variantId, quantity);
+    },
+    [state.knownVariants, updateQuantity]
   );
 
   // ----- Checkout (strict payload: backend computes prices, costs, discounts & totals) -----
@@ -382,16 +469,18 @@ export default function useSalesPOS() {
     cartSubtotal,
     cartDiscountTotal,
     cartTotal,
-    addToCart: addItem,
+    addToCart,
     removeFromCart: removeItem,
-    updateCartQuantity: updateQuantity,
+    updateCartQuantity,
     updateCartDiscount: updateDiscount,
     clearCart,
 
     // Customers
     customers: state.customers,
     isLoadingCustomers: state.isLoadingCustomers,
+    customersError: state.customersError,
     loadCustomers,
+    createCustomerQuick,
 
     // Checkout
     isProcessingSale: state.isProcessingSale,

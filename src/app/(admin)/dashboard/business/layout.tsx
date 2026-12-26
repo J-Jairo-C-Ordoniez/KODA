@@ -43,7 +43,7 @@ export default async function BusinessDashboardLayout({ children }: { children: 
           {children}
         </div>
       </div>
-      <MobileUserMenu />
+      <MobileUserMenu planName={planName} />
       <TabBar />
     </div>
   );

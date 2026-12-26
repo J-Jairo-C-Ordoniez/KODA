@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { WalletIcon, WhatsappLogoIcon, ArrowRightIcon } from '@phosphor-icons/react';
+import { WalletIcon, WhatsappLogoIcon, ArrowUpRightIcon } from '@phosphor-icons/react';
 import { formatCurrency } from '@/lib/formatters';
 import { Debtor } from '@/features/dashboard/business/api/dashboard.api';
 
@@ -20,56 +20,60 @@ function buildWhatsAppReminderUrl(debtor: Debtor): string | null {
 export default function PendingCollectionsCard({ debtors }: PendingCollectionsCardProps) {
   return (
     <section
-      className="rounded-3xl md:rounded-4xl border border-primary/10 bg-background/80 shadow-sm p-4 sm:p-6 flex flex-col justify-between gap-4"
+      className="flex flex-col justify-between gap-6 rounded-3xl border border-primary/[0.06] bg-background p-6 shadow-[0_14px_38px_rgba(9,9,11,0.06)] transition-shadow duration-200 hover:shadow-[0_18px_46px_rgba(9,9,11,0.09)]"
       aria-labelledby="collections-title"
     >
       <div>
-        <header className="flex items-center gap-3 mb-3">
-          <div className="w-8 h-8 flex items-center justify-center shrink-0 text-amber-500">
-            <WalletIcon size={24} weight="fill" aria-hidden="true" />
-          </div>
+        <header className="mb-8 flex items-start gap-3">
+          <WalletIcon
+            size={28}
+            weight="regular"
+            aria-hidden="true"
+            className="mt-0.5 shrink-0 text-amber-600"
+          />
+
           <div>
             <h2
               id="collections-title"
-              className="text-base sm:text-md font-bold leading-relaxed text-foreground/75"
+              className="text-base font-semibold leading-snug tracking-[-0.02em] text-amber-600 sm:text-lg"
             >
-              Cuentas por Cobrar
+              Cuentas por cobrar.
             </h2>
-            <p className="text-sm font-medium leading-relaxed text-foreground/50">
-              Los 5 saldos pendientes más altos
+            <p className="mt-0.5 text-xs font-medium text-foreground/55 sm:text-sm">
+              Los 5 saldos pendientes más altos.
             </p>
           </div>
         </header>
 
         {debtors.length === 0 ? (
-          <div className="py-8 text-center">
-            <p className="text-sm font-medium leading-relaxed text-foreground/50">
+          <div className="py-10 text-center">
+            <p className="text-sm text-foreground/60">
               No hay cuentas pendientes.
             </p>
           </div>
         ) : (
-          <ul className="flex flex-col divide-y divide-primary/10">
+          <ul className="flex flex-col divide-y divide-primary/8">
             {debtors.map((debtor) => {
               const whatsappUrl = buildWhatsAppReminderUrl(debtor);
               return (
                 <li
                   key={debtor.id}
-                  className="group flex items-center justify-between py-2.5 first:pt-0 last:pb-0"
+                  className="flex flex-col gap-3 py-4 first:pt-0 last:pb-0 @md:flex-row @md:items-center @md:justify-between"
                 >
-                  <div className="flex flex-col gap-0.5 min-w-0">
-                    <p className="text-base sm:text-md font-medium leading-relaxed text-foreground/75 truncate">
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-semibold text-primary sm:text-base">
                       {debtor.name}
                     </p>
-                    <div className="flex flex-wrap items-center gap-2 text-sm">
-                      <span className="font-medium leading-relaxed text-foreground/50">
+                    <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs sm:text-sm">
+                      <span className="text-foreground/60">
                         {debtor.daysPending === 0
                           ? 'Saldo de hoy'
                           : `Saldo más antiguo: hace ${debtor.daysPending} ${debtor.daysPending === 1 ? 'día' : 'días'}`}
                       </span>
 
                       {debtor.isOverdue && (
-                        <span className="flex gap-2 items-center text-red-400 font-semibold">
-                          <span className="w-1 h-1 rounded-full bg-red-400" aria-hidden="true"></span>
+                        <span className="inline-flex items-center gap-1.5 font-medium text-red-600">
+                          <span className="size-1 rounded-full bg-red-600" aria-hidden="true" />
                           {debtor.overdueAmount > 0 && debtor.overdueAmount < debtor.totalDebt
                             ? `Vencido ${formatCurrency(debtor.overdueAmount)} (+30d)`
                             : 'Vencida (+30 días)'}
@@ -78,8 +82,8 @@ export default function PendingCollectionsCard({ debtors }: PendingCollectionsCa
                     </div>
                   </div>
 
-                  <div className="flex items-center gap-2 shrink-0">
-                    <span className="text-base font-bold leading-relaxed text-foreground/75 tabular-nums">
+                  <div className="flex shrink-0 items-center justify-between gap-3 @md:justify-end">
+                    <span className="text-lg font-semibold leading-none tracking-tight text-primary tabular-nums sm:text-xl">
                       {formatCurrency(debtor.totalDebt)}
                     </span>
 
@@ -88,11 +92,11 @@ export default function PendingCollectionsCard({ debtors }: PendingCollectionsCa
                         href={whatsappUrl}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="p-1.5 rounded-lg text-emerald-500 hover:text-emerald-600 hover:bg-emerald-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 transition-all duration-200"
+                        className="flex size-8 shrink-0 items-center justify-center rounded-full bg-emerald-500/10 text-emerald-700 transition-colors hover:bg-emerald-500/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
                         aria-label={`Enviar mensaje de WhatsApp a ${debtor.name}`}
                         title="Contactar por WhatsApp"
                       >
-                        <WhatsappLogoIcon size={22} weight="fill" />
+                        <WhatsappLogoIcon size={17} weight="regular" aria-hidden="true" />
                       </Link>
                     )}
                   </div>
@@ -103,13 +107,14 @@ export default function PendingCollectionsCard({ debtors }: PendingCollectionsCa
         )}
       </div>
 
-      <footer className="pt-3 border-t border-primary/10">
+      <footer className="flex items-center justify-end border-t border-primary/8 pt-3.5">
         <Link
           href="/dashboard/business/customers"
-          className="inline-flex items-center gap-1.5 text-sm font-semibold text-primary hover:underline underline-offset-4"
+          aria-label="Ver todos los clientes y registrar abonos"
+          title="Ver todos los clientes y registrar abonos"
+          className="flex size-8 shrink-0 items-center justify-center rounded-full bg-primary/7 text-primary/75 transition-colors hover:bg-primary/12 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
         >
-          <span>Ver todos los clientes y registrar abonos</span>
-          <ArrowRightIcon size={15} weight="bold" aria-hidden="true" />
+          <ArrowUpRightIcon size={15} weight="bold" aria-hidden="true" />
         </Link>
       </footer>
     </section>

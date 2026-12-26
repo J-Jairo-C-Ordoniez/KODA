@@ -105,7 +105,7 @@ KODA descompone la complejidad de una tienda de retail en **7 capas operativas l
        │
        ├──> Capa 3: Especificación (Variantes: Talla, Color, SKU, Stock, Costo, Precio)
        │
-       ├──> Capa 4: Capital Humano (Vendedores, autenticación por PIN, auditoría)
+       ├──> Capa 4: Capital Humano (Vendedores, autenticación por email y contraseña, auditoría)
        │
        ├──> Capa 5: Transacción (Punto de Venta POS, cobro atómico, Efectivo/Transf.)
        │

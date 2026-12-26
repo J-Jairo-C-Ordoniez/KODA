@@ -149,8 +149,17 @@ export default function TicketCard({
                     </span>
                     <button
                         type="button"
-                        onClick={() => onUpdateQuantity(item.variantId, item.quantity + 1)}
-                        className="w-7 h-7 rounded-lg bg-background border border-primary/10 hover:bg-foreground-muted/60 text-primary flex items-center justify-center transition-colors cursor-pointer"
+                        onClick={() => {
+                            if (item.quantity >= item.stock) return;
+                            onUpdateQuantity(item.variantId, item.quantity + 1);
+                        }}
+                        disabled={item.quantity >= item.stock}
+                        title={
+                            item.quantity >= item.stock
+                                ? `Stock máximo alcanzado (${item.stock})`
+                                : 'Aumentar cantidad'
+                        }
+                        className="w-7 h-7 rounded-lg bg-background border border-primary/10 hover:bg-foreground-muted/60 text-primary flex items-center justify-center transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-background"
                         aria-label="Aumentar cantidad"
                     >
                         <PlusIcon size={12} weight="bold" />

@@ -201,7 +201,7 @@ Cada tabla en la base de datos (Productos, Ventas, Empleados) tendrá una column
 - **RF3.4:** El sistema debe permitir definir el Precio de Venta en esta capa.
 
 **RF4 (Empleados):**
-- **RF4.1:** El Administrador debe poder crear perfiles de empleados con Nombre y un PIN de 4 dígitos para acceso rápido.
+- **RF4.1:** El Administrador debe poder crear perfiles de empleados con Nombre, correo electrónico y contraseña individual (mínimo 8 caracteres con letras y números) para acceso seguro mediante sesión autenticada.
 - **RF4.2:** El sistema debe registrar qué empleado en turno realizó cada venta o recibió cada abono.
 
 **RF5 (Transacción):**
@@ -300,8 +300,8 @@ Cada tabla en la base de datos (Productos, Ventas, Empleados) tendrá una column
 **Capa 4: Empleados**
 - **UC1: Cambio de Turno**
     - **Actor:** Empleado.
-    - **Descripción:** El vendedor ingresa su PIN para empezar a registrar ventas.
-    - **Camino Alterno:** Si el PIN es incorrecto 3 veces, el sistema bloquea el acceso por 1 minuto por seguridad y notifica al admin.
+    - **Descripción:** El vendedor inicia sesión con su correo electrónico y contraseña individual para empezar a registrar ventas y abonos.
+    - **Camino Alterno:** Si las credenciales son inválidas, el sistema rechaza el acceso con un mensaje claro; si el administrador cambia la contraseña del empleado, se revoca su sesión anterior automáticamente (`tokenVersion`).
 
 **Capa 5: Transacción / Ventas**
 - **UC1: Venta Rápida**

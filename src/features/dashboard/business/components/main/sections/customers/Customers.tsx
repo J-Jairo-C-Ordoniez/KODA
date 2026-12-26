@@ -8,7 +8,11 @@ import Toaster from '@/shared/components/Toaster';
 import useToast from '@/shared/hooks/useToast';
 import useCustomers from '@/features/dashboard/business/hooks/useCustomers';
 
-export default function Customers() {
+interface CustomersProps {
+  businessName?: string;
+}
+
+export default function Customers({ businessName }: CustomersProps) {
   const [isSidebarOpen, setIsSidebarOpen] = useState(true);
   const { toasts, showToast, removeToast } = useToast();
   const newCustomerRef = useRef<(() => void) | null>(null);
@@ -17,7 +21,11 @@ export default function Customers() {
     customers,
     filteredCustomers,
     isLoading,
+    isLoadingMore,
+    hasMore,
     isSaving,
+    error,
+    historyError,
     searchQuery,
     setSearchQuery,
     filterType,
@@ -25,6 +33,8 @@ export default function Customers() {
     totalWithDebt,
     totalPaid,
     totalDebtSum,
+    loadCustomers,
+    loadMoreCustomers,
     saveCustomer,
     registerPayment,
     deleteCustomer,
@@ -75,26 +85,35 @@ export default function Customers() {
       <Toaster toasts={toasts} removeToast={removeToast} />
 
       {/* Main content (Center) */}
-      <div className="flex-1 min-w-0 px-[8vw] py-8 pt-20 md:pt-8 custom-scrollbar relative">
-        <CustomersMain
-          showToast={showToast}
-          onNewCustomerRef={newCustomerRef}
-          customers={customers}
-          filteredCustomers={filteredCustomers}
-          isLoading={isLoading}
-          isSaving={isSaving}
-          searchQuery={searchQuery}
-          setSearchQuery={setSearchQuery}
-          filterType={filterType}
-          setFilterType={setFilterType}
-          totalWithDebt={totalWithDebt}
-          totalPaid={totalPaid}
-          saveCustomer={saveCustomer}
-          registerPayment={registerPayment}
-          deleteCustomer={deleteCustomer}
-          getCustomerHistory={getCustomerHistory}
-          isSidebarOpen={isSidebarOpen}
-        />
+      <div className="flex-1 min-w-0 px-4 sm:px-6 lg:px-8 2xl:px-[8vw] py-8 pt-20 md:pt-8 custom-scrollbar relative">
+        <div className="@container w-full">
+          <CustomersMain
+            showToast={showToast}
+            onNewCustomerRef={newCustomerRef}
+            customers={customers}
+            filteredCustomers={filteredCustomers}
+            isLoading={isLoading}
+            isLoadingMore={isLoadingMore}
+            hasMore={hasMore}
+            isSaving={isSaving}
+            error={error}
+            historyError={historyError}
+            searchQuery={searchQuery}
+            setSearchQuery={setSearchQuery}
+            filterType={filterType}
+            setFilterType={setFilterType}
+            totalWithDebt={totalWithDebt}
+            totalPaid={totalPaid}
+            onRetry={loadCustomers}
+            onLoadMore={loadMoreCustomers}
+            saveCustomer={saveCustomer}
+            registerPayment={registerPayment}
+            deleteCustomer={deleteCustomer}
+            getCustomerHistory={getCustomerHistory}
+            isSidebarOpen={isSidebarOpen}
+            businessName={businessName}
+          />
+        </div>
       </div>
 
       {/* Sidebar toggle button (Right) */}

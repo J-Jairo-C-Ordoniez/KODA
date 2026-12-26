@@ -1,6 +1,7 @@
 import { ReactNode } from 'react';
 import Link from 'next/link';
-import { ArrowRightIcon } from '@phosphor-icons/react';
+import { ArrowUpRightIcon } from '@phosphor-icons/react';
+import { cn } from '@/shared/utils/cn';
 
 export interface InventoryListItem {
   id: string;
@@ -13,6 +14,11 @@ export interface InventoryListItem {
 interface InventoryListCardProps {
   title: string;
   description?: string;
+  titleClassName?: string;
+  badge?: {
+    text: string;
+    className?: string;
+  };
   icon: ReactNode;
   items: InventoryListItem[];
   emptyMessage?: string;
@@ -25,66 +31,85 @@ interface InventoryListCardProps {
 export function InventoryListCard({
   title,
   description,
+  titleClassName = 'text-primary',
+  badge,
   icon,
   items,
   emptyMessage = 'No hay datos disponibles.',
   actionLink,
 }: InventoryListCardProps) {
   return (
-    <article className="rounded-3xl md:rounded-4xl border border-primary/10 bg-background/80 shadow-sm p-4 sm:p-6 flex flex-col justify-between gap-3">
+    <article className="flex flex-col justify-between gap-6 rounded-3xl border border-primary/[0.06] bg-background p-6 shadow-[0_14px_38px_rgba(9,9,11,0.06)] transition-shadow duration-200 hover:shadow-[0_18px_46px_rgba(9,9,11,0.09)]">
       <div>
-        <header className="pb-3 flex items-center gap-2 border-b border-primary/5">
-          <div className="w-8 h-8 flex items-center justify-center shrink-0">{icon}</div>
-          <div>
-            <h3 className="text-base sm:text-md font-bold leading-relaxed text-foreground/75">
-              {title}
-            </h3>
-            {description && (
-              <p className="text-sm font-medium leading-relaxed text-foreground/50">
-                {description}
-              </p>
-            )}
+        <header className="mb-6 flex items-start justify-between gap-3">
+          <div className="flex min-w-0 items-start gap-3">
+            <span className="mt-0.5 shrink-0">{icon}</span>
+            <div className="min-w-0">
+              <h3
+                className={cn(
+                  'text-base font-semibold leading-snug tracking-[-0.02em] sm:text-lg',
+                  titleClassName
+                )}
+              >
+                {title}
+              </h3>
+              {description && (
+                <p className="mt-0.5 text-xs font-medium text-foreground/55 sm:text-sm">
+                  {description}
+                </p>
+              )}
+            </div>
           </div>
+
+          {badge?.text && (
+            <span
+              className={cn(
+                'shrink-0 text-right text-xs font-medium leading-snug sm:text-sm',
+                badge.className || 'text-foreground/55'
+              )}
+            >
+              {badge.text}
+            </span>
+          )}
         </header>
 
-        <div className="flex-1 p-2">
-          {items.length === 0 ? (
-            <div className="flex flex-col items-center justify-center h-full min-h-30 text-center px-4">
-              <p className="text-sm font-medium leading-relaxed text-foreground/50">
-                {emptyMessage}
-              </p>
-            </div>
-          ) : (
-            <ul className="flex flex-col gap-0.5">
-              {items.map((item) => (
-                <li
-                  key={item.id}
-                  className="flex justify-between items-center p-2.5 rounded-xl hover:bg-primary/5 transition-colors group"
-                >
-                  <div className="flex flex-col gap-0.5 min-w-0">
-                    <p className="text-base sm:text-md font-medium leading-relaxed text-foreground/75 capitalize truncate">
-                      {item.title}
-                    </p>
-                    <p className="text-sm font-medium leading-relaxed text-foreground/50 truncate">
-                      {item.subtitle}
-                    </p>
-                  </div>
-                  <span className={`shrink-0 ml-3 ${item.badgeStyles}`}>{item.badgeText}</span>
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
+        {items.length === 0 ? (
+          <div className="flex min-h-32 items-center justify-center py-6 text-center">
+            <p className="text-sm text-foreground/60">{emptyMessage}</p>
+          </div>
+        ) : (
+          <ul className="flex flex-col divide-y divide-primary/8">
+            {items.map((item) => (
+              <li
+                key={item.id}
+                className="flex flex-col gap-1.5 py-3.5 first:pt-0 last:pb-0 @sm:flex-row @sm:items-center @sm:justify-between @sm:gap-3"
+              >
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-semibold capitalize text-primary sm:text-base">
+                    {item.title}
+                  </p>
+                  <p className="mt-0.5 truncate text-xs text-foreground/60 sm:text-sm">
+                    {item.subtitle}
+                  </p>
+                </div>
+                <span className={cn('shrink-0 text-sm font-semibold tabular-nums', item.badgeStyles)}>
+                  {item.badgeText}
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
       </div>
 
       {actionLink && (
-        <footer className="pt-3 border-t border-primary/10">
+        <footer className="flex items-center justify-end border-t border-primary/8 pt-3.5">
           <Link
             href={actionLink.href}
-            className="inline-flex items-center gap-1.5 text-sm font-semibold text-primary hover:underline underline-offset-4"
+            aria-label={actionLink.label}
+            title={actionLink.label}
+            className="flex size-8 shrink-0 items-center justify-center rounded-full bg-primary/7 text-primary/75 transition-colors hover:bg-primary/12 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
           >
-            <span>{actionLink.label}</span>
-            <ArrowRightIcon size={15} weight="bold" aria-hidden="true" />
+            <ArrowUpRightIcon size={15} weight="bold" aria-hidden="true" />
           </Link>
         </footer>
       )}

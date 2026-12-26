@@ -521,6 +521,8 @@ const salesRepository = {
         Array<{
           userId: string;
           name: string;
+          email: string | null;
+          avatar: string | null;
           role: string;
           ordersCount: number;
           salesTotal: number;
@@ -533,6 +535,8 @@ const salesRepository = {
         SELECT
           u."userId",
           u."name",
+          u."email",
+          u."avatar",
           u."role"::text AS "role",
           COALESCE(s_agg."ordersCount", 0)::int AS "ordersCount",
           COALESCE(s_agg."salesTotal", 0)::float8 AS "salesTotal",
@@ -585,6 +589,8 @@ const salesRepository = {
     const summary = rows.map((row) => ({
       userId: row.userId,
       name: row.name,
+      email: row.email ?? null,
+      avatar: row.avatar ?? null,
       role: row.role,
       ordersCount: Number(row.ordersCount ?? 0),
       salesTotal: Number(row.salesTotal ?? 0),
@@ -599,6 +605,8 @@ const salesRepository = {
       summary.push({
         userId: '__unassigned__',
         name: 'Sin responsable registrado',
+        email: null,
+        avatar: null,
         role: 'unknown',
         ordersCount: 0,
         salesTotal: 0,

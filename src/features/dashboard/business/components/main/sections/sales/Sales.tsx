@@ -5,20 +5,26 @@ import { ShoppingBagIcon } from '@phosphor-icons/react';
 import Toaster from '@/shared/components/Toaster';
 import useToast from '@/shared/hooks/useToast';
 import Loader from '@/shared/components/Loader';
+import ErrorBanner from '@/shared/components/Error';
 import useSalesPOS from '@/features/dashboard/business/hooks/useSalesPOS';
 
 import POS from '@/features/dashboard/business/components/main/sections/sales/POS/POS';
 import Ticket from '@/features/dashboard/business/components/main/sections/sales/ticket/Ticket';
 import CheckoutModal from '@/features/dashboard/business/components/main/sections/sales/ticket/ui/CheckoutModal';
+import SaleReceiptModal, {
+  type SaleReceiptData,
+} from '@/features/dashboard/business/components/main/sections/sales/ticket/ui/SaleReceiptModal';
 import Button from '@/shared/components/Button';
 
 export default function Sales() {
   const { toasts, showToast, removeToast } = useToast();
   const [isCheckoutOpen, setIsCheckoutOpen] = useState(false);
   const [isMobileTicketOpen, setIsMobileTicketOpen] = useState(false);
+  const [receipt, setReceipt] = useState<SaleReceiptData | null>(null);
   const {
     isLoadingCatalog,
     isSearching,
+    catalogError,
     categories,
     displayedVariants,
     searchQuery,
@@ -40,6 +46,7 @@ export default function Sales() {
     customers,
     isLoadingCustomers,
     loadCustomers,
+    createCustomerQuick,
     isProcessingSale,
     processCheckout,
   } = useSalesPOS();
@@ -48,12 +55,41 @@ export default function Sales() {
     addToCart(variantId);
   };
 
-  const handleConfirmCheckout = async (data: any) => {
+  const handleConfirmCheckout = async (data: {
+    paymentMethod: 'cash' | 'transfer' | 'debt';
+    customerId?: string | null;
+    notes?: string;
+  }) => {
+    const snapshotItems = cartItems.map((i) => ({
+      name: `${i.productName} · ${i.variantName}`,
+      quantity: i.quantity,
+      unitPrice: i.price,
+      finalPrice: i.finalPrice,
+    }));
+    const snapshotSubtotal = cartSubtotal;
+    const snapshotDiscount = cartDiscountTotal;
+    const snapshotTotal = cartTotal;
+    const customer = data.customerId
+      ? customers.find((c) => c.customerId === data.customerId)
+      : undefined;
+
     const res = await processCheckout(data);
     if (res.success) {
       showToast('success', 'Venta registrada', 'El ticket se procesó correctamente.');
       setIsCheckoutOpen(false);
       setIsMobileTicketOpen(false);
+      setReceipt({
+        saleId: res.data?.saleId || String(Date.now()),
+        paymentMethod: data.paymentMethod,
+        customerName: customer?.name,
+        customerPhone: customer?.phone,
+        subtotal: snapshotSubtotal,
+        discountTotal: snapshotDiscount,
+        total: snapshotTotal,
+        notes: data.notes,
+        items: snapshotItems,
+        createdAt: new Date().toISOString(),
+      });
     } else {
       showToast('error', 'Error en el cobro', res.error);
     }
@@ -71,8 +107,11 @@ export default function Sales() {
   return (
     <div className="w-full space-y-6 px-4 sm:px-6 lg:px-8 2xl:px-[8vw] py-8 pt-20 md:pt-8">
       <Toaster toasts={toasts} removeToast={removeToast} />
+      {catalogError && (
+        <ErrorBanner message={catalogError} />
+      )}
       <section className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        <div className="lg:col-span-8">
+        <div className="@container lg:col-span-8">
           <POS
             categories={categories}
             variants={displayedVariants}
@@ -152,7 +191,13 @@ export default function Sales() {
         isProcessing={isProcessingSale}
         onClose={() => setIsCheckoutOpen(false)}
         onLoadCustomers={loadCustomers}
+        onCreateCustomer={createCustomerQuick}
         onConfirmCheckout={handleConfirmCheckout}
+      />
+
+      <SaleReceiptModal
+        receipt={receipt}
+        onClose={() => setReceipt(null)}
       />
     </div>
   );

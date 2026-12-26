@@ -89,7 +89,7 @@ export default function POSCatalog({
                     </p>
                 </div>
             ) : (
-                <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
+                <div className="grid grid-cols-1 gap-6 @lg:grid-cols-2">
                     {variants.map((variant, index) => (
                         <POSVariantCard
                             key={variant.variantId}

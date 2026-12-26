@@ -1,9 +1,14 @@
 'use client';
 
 import Link from 'next/link';
-import { UsersThreeIcon, ArrowRightIcon } from '@phosphor-icons/react';
+import {
+  UsersThreeIcon,
+  ArrowUpRightIcon,
+  UserCircleIcon,
+} from '@phosphor-icons/react';
 import { formatCurrency } from '@/lib/formatters';
 import { TeamTodayMember } from '@/features/dashboard/business/api/dashboard.api';
+import UserAvatar from '@/shared/components/UserAvatar';
 
 interface TeamTodayCardProps {
   members: TeamTodayMember[];
@@ -11,30 +16,34 @@ interface TeamTodayCardProps {
 
 export default function TeamTodayCard({ members }: TeamTodayCardProps) {
   return (
-    <article className="h-full rounded-3xl md:rounded-4xl border border-primary/10 bg-background/80 shadow-sm p-4 sm:p-6 flex flex-col justify-between gap-4">
+    <article className="flex flex-col justify-between gap-6 rounded-3xl border border-primary/[0.06] bg-background p-6 shadow-[0_14px_38px_rgba(9,9,11,0.06)] transition-shadow duration-200 hover:shadow-[0_18px_46px_rgba(9,9,11,0.09)]">
       <div>
-        <header className="flex items-center gap-3 mb-4">
-          <div className="w-8 h-8 flex items-center justify-center shrink-0 text-primary">
-            <UsersThreeIcon size={24} weight="fill" aria-hidden="true" />
-          </div>
-          <hgroup>
-            <h3 className="text-xl tracking-tight leading-tight font-bold">
-              Movimientos del equipo hoy
+        <header className="mb-8 flex items-start gap-3">
+          <UsersThreeIcon
+            size={28}
+            weight="regular"
+            aria-hidden="true"
+            className="mt-0.5 shrink-0 text-primary"
+          />
+
+          <div>
+            <h3 className="text-base font-semibold leading-snug tracking-[-0.02em] text-primary sm:text-lg">
+              Tu equipo hoy.
             </h3>
-            <p className="text-sm font-medium leading-relaxed text-foreground/50">
-              Quién vendió y quién recibió abonos en la jornada
+            <p className="mt-0.5 text-xs font-medium text-foreground/55 sm:text-sm">
+              Ventas y abonos registrados en la jornada.
             </p>
-          </hgroup>
+          </div>
         </header>
 
         {members.length === 0 ? (
-          <div className="py-8 text-center">
-            <p className="text-sm font-medium leading-relaxed text-foreground/50">
-              Todavía no se han registrado ventas ni abonos hoy.
+          <div className="py-10 text-center">
+            <p className="text-sm text-foreground/60">
+              Aún no hay movimientos de tu equipo hoy.
             </p>
           </div>
         ) : (
-          <ul className="flex flex-col divide-y divide-primary/10">
+          <ul className="flex flex-col divide-y divide-primary/8">
             {members.map((member) => {
               const isUnassigned = member.userId === '__unassigned__';
               const roleLabel = isUnassigned
@@ -42,39 +51,62 @@ export default function TeamTodayCard({ members }: TeamTodayCardProps) {
                 : member.role === 'admin'
                   ? 'Dueño'
                   : 'Vendedor';
+
+              const activitySummary = isUnassigned
+                ? `${member.paymentsCount} ${member.paymentsCount === 1 ? 'abono' : 'abonos'} (${formatCurrency(member.paymentsTotal)})`
+                : `${member.ordersCount} ${member.ordersCount === 1 ? 'venta' : 'ventas'}${
+                    member.paymentsCount > 0
+                      ? ` · ${member.paymentsCount} ${member.paymentsCount === 1 ? 'abono' : 'abonos'} (${formatCurrency(member.paymentsTotal)})`
+                      : ''
+                  }`;
+
               return (
                 <li
                   key={member.userId}
-                  className="py-2.5 first:pt-0 last:pb-0 flex items-center justify-between gap-3"
+                  className="flex flex-col gap-3 py-4 first:pt-0 last:pb-0 @md:flex-row @md:items-center @md:justify-between"
                 >
-                  <div className="min-w-0">
-                    <div className="flex items-center gap-2">
-                      <p className="text-base sm:text-md font-medium leading-relaxed text-foreground/75 truncate">
-                        {member.name}
-                      </p>
-                      <span
-                        className={`text-xs font-medium px-2 py-0.5 rounded-full shrink-0 ${
-                          isUnassigned
-                            ? 'bg-amber-500/10 text-amber-700'
-                            : 'bg-primary/5 text-primary/70'
-                        }`}
-                      >
-                        {roleLabel}
+                  <div className="flex min-w-0 items-center gap-3.5">
+                    {isUnassigned ? (
+                      <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-primary/7 text-primary/60">
+                        <UserCircleIcon size={24} weight="regular" aria-hidden="true" />
                       </span>
+                    ) : (
+                      <UserAvatar
+                        name={member.email || member.name}
+                        src={member.avatar}
+                        size={40}
+                        shape="circle"
+                        interactive={false}
+                      />
+                    )}
+
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <p className="truncate text-sm font-semibold text-primary sm:text-base">
+                          {member.name}
+                        </p>
+                        <span
+                          className={`shrink-0 rounded-full px-2.5 py-0.5 text-xs font-medium ${
+                            isUnassigned
+                              ? 'bg-amber-500/12 text-amber-700'
+                              : 'bg-primary/7 text-foreground/65'
+                          }`}
+                        >
+                          {roleLabel}
+                        </span>
+                      </div>
+                      <p className="mt-0.5 text-sm leading-relaxed text-foreground/60">
+                        {activitySummary}
+                      </p>
                     </div>
-                    <p className="text-sm font-medium leading-relaxed text-foreground/50">
-                      {isUnassigned
-                        ? `${member.paymentsCount} ${member.paymentsCount === 1 ? 'abono' : 'abonos'} (${formatCurrency(member.paymentsTotal)})`
-                        : `${member.ordersCount} ${member.ordersCount === 1 ? 'venta' : 'ventas'}${member.paymentsCount > 0 ? ` · ${member.paymentsCount} ${member.paymentsCount === 1 ? 'abono' : 'abonos'} (${formatCurrency(member.paymentsTotal)})` : ''}`}
-                    </p>
                   </div>
 
-                  <div className="text-right shrink-0">
-                    <p className="text-base font-bold leading-relaxed text-foreground/75 tabular-nums">
+                  <div className="shrink-0 pl-[54px] @md:pl-0 @md:text-right">
+                    <p className="text-lg font-semibold leading-none tracking-tight text-primary tabular-nums sm:text-xl">
                       {formatCurrency(isUnassigned ? member.paymentsTotal : member.salesTotal)}
                     </p>
                     {member.debtTotal > 0 && (
-                      <p className="text-xs font-medium text-amber-600 tabular-nums">
+                      <p className="mt-1.5 text-xs font-medium text-amber-600 tabular-nums sm:text-sm">
                         Fiado: {formatCurrency(member.debtTotal)}
                       </p>
                     )}
@@ -86,19 +118,14 @@ export default function TeamTodayCard({ members }: TeamTodayCardProps) {
         )}
       </div>
 
-      <footer className="pt-3 border-t border-primary/10 flex items-center justify-between gap-2">
-        <Link
-          href="/dashboard/business/sales"
-          className="inline-flex items-center gap-1.5 text-sm font-semibold text-primary hover:underline underline-offset-4"
-        >
-          <span>Ir a registrar una venta</span>
-          <ArrowRightIcon size={15} weight="bold" aria-hidden="true" />
-        </Link>
+      <footer className="flex items-center justify-end border-t border-primary/8 pt-3.5">
         <Link
           href="/dashboard/business/team"
-          className="text-sm font-medium text-foreground/60 hover:text-primary transition-colors"
+          aria-label="Ver equipo"
+          title="Ver equipo"
+          className="flex size-8 shrink-0 items-center justify-center rounded-full bg-primary/7 text-primary/75 transition-colors hover:bg-primary/12 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
         >
-          Ver equipo
+          <ArrowUpRightIcon size={15} weight="bold" aria-hidden="true" />
         </Link>
       </footer>
     </article>

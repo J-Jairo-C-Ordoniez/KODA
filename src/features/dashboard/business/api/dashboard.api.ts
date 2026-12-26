@@ -1,7 +1,7 @@
 import { ensureOnline } from '@/shared/utils/network';
 
-export type FinancePeriod = 'current_month' | 'last_30_days' | 'previous_month';
-export type InventoryPeriod = 'last_30_days' | 'current_month' | 'previous_month' | 'all_time';
+export type FinancePeriod = 'current_month' | 'previous_month';
+export type InventoryPeriod = 'last_30_days' | 'previous_month' | 'all_time';
 
 export type ApiResponse<T> =
   | { success: true; data: T }
@@ -48,6 +48,8 @@ export interface CashFlowToday {
 export interface TeamTodayMember {
   userId: string;
   name: string;
+  email?: string | null;
+  avatar?: string | null;
   role: string;
   ordersCount: number;
   salesTotal: number;
@@ -304,6 +306,8 @@ export interface CustomerOption {
   name: string;
   phone?: string;
   totalDebt: number;
+  isOverdue?: boolean;
+  overdueAmount?: number;
 }
 
 export async function fetchCustomersApi(tenantId: string): Promise<CustomerOption[]> {
@@ -312,7 +316,14 @@ export async function fetchCustomersApi(tenantId: string): Promise<CustomerOptio
       cache: 'no-store',
     });
     const payload = (await response.json()) as ApiResponse<
-      Array<{ customerId: string; name: string; phone?: string; totalDebt?: number }>
+      Array<{
+        customerId: string;
+        name: string;
+        phone?: string;
+        totalDebt?: number;
+        isOverdue?: boolean;
+        overdueAmount?: number;
+      }>
     >;
 
     if (!response.ok || payload.success === false || !payload.data) {
@@ -324,6 +335,8 @@ export async function fetchCustomersApi(tenantId: string): Promise<CustomerOptio
       name: c.name,
       phone: c.phone,
       totalDebt: Number(c.totalDebt ?? 0),
+      isOverdue: Boolean(c.isOverdue),
+      overdueAmount: Number(c.overdueAmount ?? 0),
     }));
   } catch {
     return [];

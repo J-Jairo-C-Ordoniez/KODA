@@ -18,6 +18,7 @@ import Button from '@/shared/components/Button';
 interface CustomerHistoryDrawerProps {
   isOpen: boolean;
   customer: Customer | null;
+  historyError?: string | null;
   onClose: () => void;
   onFetchHistory: (customerId: string) => Promise<CustomerHistoryData | null>;
   onOpenPayment: (customer: Customer) => void;
@@ -26,6 +27,7 @@ interface CustomerHistoryDrawerProps {
 export default function CustomerHistoryDrawer({
   isOpen,
   customer,
+  historyError,
   onClose,
   onFetchHistory,
   onOpenPayment,
@@ -148,6 +150,27 @@ export default function CustomerHistoryDrawer({
                 Cargando movimientos...
               </p>
             </div>
+          ) : historyError ? (
+            <div className="rounded-2xl border border-red-500/25 bg-red-500/10 p-5 text-center space-y-2">
+              <p className="text-sm font-semibold text-red-600">
+                {historyError}
+              </p>
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                onClick={() => {
+                  if (!displayedCustomer) return;
+                  setIsLoading(true);
+                  onFetchHistory(displayedCustomer.customerId).then((data) => {
+                    setHistoryData(data);
+                    setIsLoading(false);
+                  });
+                }}
+              >
+                Reintentar
+              </Button>
+            </div>
           ) : !historyData || historyData.timeline.length === 0 ? (
             <div className="flex flex-col items-center justify-center rounded-2xl border border-primary/10 bg-background-card p-6 py-16 text-center shadow-xs">
               <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-primary/5 text-primary/50">
@@ -210,6 +233,14 @@ export default function CustomerHistoryDrawer({
                           <p className="mt-1 text-xs font-medium text-primary/50">
                             {dateFormatted}
                           </p>
+                          {isAbono && (
+                            <p className="mt-0.5 text-xs font-medium text-primary/60">
+                              Recibido por:{' '}
+                              <span className="font-semibold text-primary/80">
+                                {event.receivedBy || 'Sin responsable registrado'}
+                              </span>
+                            </p>
+                          )}
                         </div>
 
                         <div className="text-right">
@@ -232,13 +263,30 @@ export default function CustomerHistoryDrawer({
                           <p className="flex items-center gap-1 text-[10px] font-bold uppercase tracking-widest text-primary/45">
                             <ShoppingBagIcon size={12} weight="bold" /> Artículos:
                           </p>
-                          <ul className="space-y-0.5 text-xs text-primary/75">
-                            {event.items.map((it, idx) => (
-                              <li key={idx} className="flex justify-between">
-                                <span>{it.quantity}x {it.name}</span>
-                                <span className="font-mono font-medium">{formatCurrency(it.price * it.quantity)}</span>
-                              </li>
-                            ))}
+                          <ul className="space-y-1 text-xs text-primary/75">
+                            {event.items.map((it, idx) => {
+                              const hasDiscount = Boolean(it.discountAmount && it.discountAmount > 0);
+                              return (
+                                <li key={idx} className="flex items-start justify-between gap-2">
+                                  <div className="min-w-0">
+                                    <span>{it.quantity}x {it.name}</span>
+                                    {hasDiscount && (
+                                      <span className="ml-1.5 text-[11px] font-medium text-emerald-600">
+                                        (-{formatCurrency((it.discountAmount ?? 0) * it.quantity)})
+                                      </span>
+                                    )}
+                                  </div>
+                                  <div className="shrink-0 text-right font-mono font-medium">
+                                    {hasDiscount && it.originalPrice !== undefined && (
+                                      <span className="mr-1.5 text-[11px] text-primary/40 line-through">
+                                        {formatCurrency(it.originalPrice * it.quantity)}
+                                      </span>
+                                    )}
+                                    <span>{formatCurrency(it.price * it.quantity)}</span>
+                                  </div>
+                                </li>
+                              );
+                            })}
                           </ul>
                         </div>
                       )}

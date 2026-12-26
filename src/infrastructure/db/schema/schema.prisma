@@ -37,6 +37,7 @@ model Tenant {
   payments     Payment[]
   products     Product[]
   sales        Sale[]
+  inventoryMovements InventoryMovement[]
   subscription Subscription?
   users        User[]
 
@@ -97,6 +98,7 @@ model User {
   codes      Code[]
   payments   Payment[]
   sales      Sale[]
+  inventoryMovements InventoryMovement[]
   tenant     Tenant?  @relation(fields: [tenantId], references: [tenantId])
 
   @@index([tenantId, email])
@@ -163,6 +165,7 @@ model Variant {
   updatedAt   DateTime    @updatedAt
   images      Image[]
   inventories Inventory[]
+  inventoryMovements InventoryMovement[]
   saleItems   SaleItem[]
   product     Product     @relation(fields: [productId], references: [productId])
 
@@ -180,6 +183,26 @@ model Inventory {
 
   @@index([variantId])
   @@map("inventories")
+}
+
+model InventoryMovement {
+  movementId    String                @id @unique @default(cuid())
+  tenantId      String
+  variantId     String
+  userId        String?
+  type          InventoryMovementType
+  quantityDelta Int
+  stockBefore   Int
+  stockAfter    Int
+  note          String?               @db.VarChar(255)
+  createdAt     DateTime              @default(now())
+  tenant        Tenant                @relation(fields: [tenantId], references: [tenantId])
+  variant       Variant               @relation(fields: [variantId], references: [variantId])
+  user          User?                 @relation(fields: [userId], references: [userId], onDelete: SetNull)
+
+  @@index([tenantId, variantId, createdAt])
+  @@index([tenantId, createdAt])
+  @@map("inventory_movements")
 }
 
 model Image {
@@ -238,6 +261,7 @@ model Sale {
   discountTotal Decimal       @default(0) @db.Decimal(10, 2)
   total         Decimal       @db.Decimal(10, 2)
   paymentMethod PaymentMethod
+  notes         String?       @db.VarChar(255)
   createdAt     DateTime      @default(now())
   updatedAt     DateTime      @updatedAt
   items         SaleItem[]
@@ -338,6 +362,13 @@ enum SubscriptionStatus {
   noVerify
   mora
   suspended
+}
+
+enum InventoryMovementType {
+  sale
+  restock
+  adjustment
+  return
 }
 
 enum DiscountType {

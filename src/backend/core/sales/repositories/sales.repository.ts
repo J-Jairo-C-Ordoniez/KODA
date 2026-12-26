@@ -1,4 +1,5 @@
 import prisma from '@/infrastructure/db/client';
+import { BusinessRuleError, NotFoundError } from '@/backend/utils/appError';
 import { DiscountType, PaymentMethod } from '@prisma/client';
 import {
   DateBounds,
@@ -28,6 +29,7 @@ export interface RegisterSaleRepoDTO {
   userId: string;
   customerId?: string;
   paymentMethod: PaymentMethod;
+  notes?: string;
   items: Array<{
     variantId: string;
     quantity: number;
@@ -121,8 +123,10 @@ const salesRepository = {
         },
         select: {
           variantId: true,
+          name: true,
           price: true,
           cost: true,
+          isActive: true,
           inventories: {
             select: { inventoryId: true, stock: true },
             orderBy: { createdAt: 'asc' },
@@ -131,7 +135,14 @@ const salesRepository = {
       });
 
       if (variants.length !== variantIds.length) {
-        throw new Error('Una o más variantes no están disponibles para esta tienda');
+        throw new NotFoundError('Una o más variantes no están disponibles para esta tienda');
+      }
+
+      const inactiveVariant = variants.find((v) => !v.isActive);
+      if (inactiveVariant) {
+        throw new BusinessRuleError(
+          `La variante "${inactiveVariant.name}" está pausada y no se puede vender.`
+        );
       }
 
       const items = [] as CreateSaleItemRepoDTO[];
@@ -143,6 +154,7 @@ const salesRepository = {
           throw new Error('La variante no tiene inventario configurado');
         }
 
+        const stockBefore = variant.inventories.reduce((sum, inv) => sum + inv.stock, 0);
         let remaining = quantity;
         for (const inventory of variant.inventories) {
           if (remaining <= 0) break;
@@ -167,6 +179,19 @@ const salesRepository = {
         if (remaining > 0) {
           throw new Error(`Stock insuficiente para una de las variantes seleccionadas`);
         }
+
+        await tx.inventoryMovement.create({
+          data: {
+            tenantId: data.tenantId,
+            variantId: variant.variantId,
+            userId: data.userId,
+            type: 'sale',
+            quantityDelta: -quantity,
+            stockBefore,
+            stockAfter: stockBefore - quantity,
+            note: 'Venta registrada en POS',
+          },
+        });
 
         await tx.variant.update({
           where: { variantId: variant.variantId },
@@ -228,6 +253,7 @@ const salesRepository = {
           discountTotal,
           total,
           paymentMethod: data.paymentMethod,
+          notes: data.notes?.trim() || null,
           items: { create: items },
         },
         include: { items: true },
@@ -248,6 +274,7 @@ const salesRepository = {
         discountTotal: true,
         total: true,
         paymentMethod: true,
+        notes: true,
         createdAt: true,
         items: {
           select: {
@@ -284,6 +311,7 @@ const salesRepository = {
         discountTotal: true,
         total: true,
         paymentMethod: true,
+        notes: true,
         createdAt: true,
         items: {
           select: {

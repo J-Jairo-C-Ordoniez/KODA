@@ -69,7 +69,7 @@ export default function Sales() {
   }
 
   return (
-    <div className="w-full space-y-6 px-[8vw] py-8 pt-20 md:pt-8">
+    <div className="w-full space-y-6 px-4 sm:px-6 lg:px-8 2xl:px-[8vw] py-8 pt-20 md:pt-8">
       <Toaster toasts={toasts} removeToast={removeToast} />
       <section className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         <div className="lg:col-span-8">

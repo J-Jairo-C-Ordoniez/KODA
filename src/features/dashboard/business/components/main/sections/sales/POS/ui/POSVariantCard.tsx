@@ -35,7 +35,7 @@ export default function POSVariantCard({ variant, eager = false, onAddToCart }: 
       <header className="mb-3 flex items-start justify-end">
         <span className={`rounded-full px-2 py-0.5 text-base font-semibold leading-relaxed ${isOutOfStock
           ? 'text-red-600'
-          : variant.stock <= 3 ? 'text-amber-600' : 'text-emerald-600'
+          : variant.stock <= 2 ? 'text-amber-600' : 'text-emerald-600'
           }`}>
           {isOutOfStock ? 'Agotado' : `${variant.stock} disponibles`}
         </span>

@@ -16,7 +16,8 @@ export async function GET(
   const tenantGuard = requireTenantContext(ctx, tenantId);
   if (tenantGuard) return tenantGuard;
 
-  const res = await variantController.getVariantById(ctx.tenantId, variantId);
+  const includeCost = ctx.role !== 'employee';
+  const res = await variantController.getVariantById(ctx.tenantId, variantId, includeCost);
   return secureHeaders(res);
 }
 
@@ -33,7 +34,7 @@ export async function PATCH(
   if (guard) return guard;
 
   const data = await req.json();
-  const res = await variantController.updateVariant(ctx.tenantId, variantId, data);
+  const res = await variantController.updateVariant(ctx.tenantId, variantId, data, ctx.userId);
   return secureHeaders(res);
 }
 

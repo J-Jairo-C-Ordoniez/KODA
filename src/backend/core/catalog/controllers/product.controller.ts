@@ -1,41 +1,66 @@
 import { apiResponse } from '@/backend/utils/apiResponse';
+import { handleApiError } from '@/backend/utils/handleApiError';
+import {
+  createProductSchema,
+  extractZodFieldErrors,
+  updateProductSchema,
+} from '@/features/dashboard/business/schemas/catalog.schemas';
 import productService from '../services/product.service';
-import { CreateProductDTO, UpdateProductDTO } from '../types';
 
 const productController = {
-  async getAllProducts(tenantId: string) {
+  async getAllProducts(tenantId: string, includeCost = true, categoryId?: string) {
     try {
-      const products = await productService.getAllProducts(tenantId);
+      const products = await productService.getAllProducts(tenantId, includeCost, categoryId);
       return apiResponse.success(products);
-    } catch (error: any) {
-      return apiResponse.error(error.message || "Error al obtener productos", 500);
+    } catch (error: unknown) {
+      return handleApiError(error);
     }
   },
 
-  async getProductById(tenantId: string, id: string) {
+  async getProductById(tenantId: string, id: string, includeCost = true) {
     try {
-      const product = await productService.getProductById(tenantId, id);
+      const product = await productService.getProductById(tenantId, id, includeCost);
       return apiResponse.success(product);
-    } catch (error: any) {
-      return apiResponse.error(error.message || "Producto no encontrado", 404);
+    } catch (error: unknown) {
+      return handleApiError(error);
     }
   },
 
-  async createProduct(tenantId: string, data: CreateProductDTO) {
+  async createProduct(tenantId: string, data: unknown) {
+    const parsed = createProductSchema.safeParse(data);
+    if (!parsed.success) {
+      const details = extractZodFieldErrors(parsed.error);
+      const firstMessage = parsed.error.issues[0]?.message || 'Datos de producto inválidos.';
+      return apiResponse.error(firstMessage, 400, {
+        code: 'VALIDATION_ERROR',
+        details,
+      });
+    }
+
     try {
-      const product = await productService.createProduct(tenantId, data);
+      const product = await productService.createProduct(tenantId, parsed.data);
       return apiResponse.success(product, 201);
-    } catch (error: any) {
-      return apiResponse.error(error.message || "Error al crear producto", 400);
+    } catch (error: unknown) {
+      return handleApiError(error);
     }
   },
 
-  async updateProduct(tenantId: string, id: string, data: UpdateProductDTO) {
+  async updateProduct(tenantId: string, id: string, data: unknown) {
+    const parsed = updateProductSchema.safeParse(data);
+    if (!parsed.success) {
+      const details = extractZodFieldErrors(parsed.error);
+      const firstMessage = parsed.error.issues[0]?.message || 'Datos de producto inválidos.';
+      return apiResponse.error(firstMessage, 400, {
+        code: 'VALIDATION_ERROR',
+        details,
+      });
+    }
+
     try {
-      const product = await productService.updateProduct(tenantId, id, data);
+      const product = await productService.updateProduct(tenantId, id, parsed.data);
       return apiResponse.success(product);
-    } catch (error: any) {
-      return apiResponse.error(error.message || "Error al actualizar producto", 400);
+    } catch (error: unknown) {
+      return handleApiError(error);
     }
   },
 
@@ -43,10 +68,10 @@ const productController = {
     try {
       await productService.deleteProduct(tenantId, id);
       return apiResponse.success({ deleted: true });
-    } catch (error: any) {
-      return apiResponse.error(error.message || "Error al eliminar producto", 400);
+    } catch (error: unknown) {
+      return handleApiError(error);
     }
-  }
+  },
 };
 
 export default productController;

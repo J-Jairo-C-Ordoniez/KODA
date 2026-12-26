@@ -2,9 +2,12 @@ import prisma from '@/infrastructure/db/client';
 import { CreateProductDTO, UpdateProductDTO } from '../types';
 
 const productRepository = {
-  async getAll(tenantId: string) {
+  async getAll(tenantId: string, includeCost = true, categoryId?: string) {
     return prisma.product.findMany({
-      where: { tenantId },
+      where: {
+        tenantId,
+        ...(categoryId ? { categoryId } : {}),
+      },
       orderBy: { createdAt: 'desc' },
       select: {
         productId: true,
@@ -19,6 +22,9 @@ const productRepository = {
         category: {
           select: { categoryId: true, name: true }
         },
+        _count: {
+          select: { variants: true }
+        },
         variants: {
           select: {
             variantId: true,
@@ -28,7 +34,7 @@ const productRepository = {
             color: true,
             size: true,
             price: true,
-            cost: true,
+            ...(includeCost ? { cost: true } : {}),
             popularity: true,
             isActive: true,
             images: {
@@ -43,7 +49,7 @@ const productRepository = {
     });
   },
 
-  async getById(tenantId: string, productId: string) {
+  async getById(tenantId: string, productId: string, includeCost = true) {
     return prisma.product.findFirst({
       where: { productId, tenantId },
       select: {
@@ -68,7 +74,7 @@ const productRepository = {
             color: true,
             size: true,
             price: true,
-            cost: true,
+            ...(includeCost ? { cost: true } : {}),
             popularity: true,
             isActive: true,
             images: {

@@ -10,6 +10,7 @@ import {
   PackageIcon,
   PencilSimpleIcon,
   PlusIcon,
+  SpinnerGapIcon,
   TrashIcon,
   XIcon,
 } from '@phosphor-icons/react';
@@ -19,7 +20,10 @@ import type { ActiveView } from '@/store/useProductsStore';
 interface CategoryTreeProps {
   categories: Category[];
   products: Product[];
+  productsByCategory: Record<string, Product[]>;
+  loadingCategories: Record<string, boolean>;
   selectedProductId: string | null;
+  onExpandCategory: (categoryId: string) => void;
   onSelectProduct: (productId: string | null) => void;
   onUpdateCategory: (categoryId: string, data: { name: string }) => Promise<any>;
   onDeleteCategory: (categoryId: string) => Promise<any>;
@@ -28,7 +32,20 @@ interface CategoryTreeProps {
   onSetView: (view: ActiveView, editingItem?: any) => void;
 }
 
-export default function CategoryTree({ categories, products, selectedProductId, onSelectProduct, onUpdateCategory, onDeleteCategory, onUpdateProduct, onDeleteProduct, onSetView }: CategoryTreeProps) {
+export default function CategoryTree({
+  categories,
+  products,
+  productsByCategory,
+  loadingCategories,
+  selectedProductId,
+  onExpandCategory,
+  onSelectProduct,
+  onUpdateCategory,
+  onDeleteCategory,
+  onUpdateProduct,
+  onDeleteProduct,
+  onSetView,
+}: CategoryTreeProps) {
   const [expandedCategoryId, setExpandedCategoryId] = useState<string | null>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editingType, setEditingType] = useState<'category' | 'product' | null>(null);
@@ -36,10 +53,7 @@ export default function CategoryTree({ categories, products, selectedProductId, 
   const editInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    if (!selectedProductId) {
-      setExpandedCategoryId(null);
-      return;
-    }
+    if (!selectedProductId) return;
 
     const product = products.find(item => item.productId === selectedProductId);
     if (product) {
@@ -158,9 +172,22 @@ export default function CategoryTree({ categories, products, selectedProductId, 
           : (<ul className="flex flex-col gap-1">
             {categories.map(category => {
               const isExpanded = expandedCategoryId === category.categoryId;
-              const categoryProducts = products.filter(product => product.categoryId === category.categoryId);
+              const categoryProducts = productsByCategory[category.categoryId] ?? [];
+              const isCategoryLoading = Boolean(loadingCategories[category.categoryId]);
+              const productCount =
+                productsByCategory[category.categoryId]?.length ??
+                category._count?.products ??
+                0;
               const isEditingCategory = editingId === category.categoryId && editingType === 'category';
               const CategoryIcon = isExpanded ? FolderOpenIcon : FolderIcon;
+
+              const toggleCategory = () => {
+                const next = expandedCategoryId === category.categoryId ? null : category.categoryId;
+                setExpandedCategoryId(next);
+                if (next) {
+                  onExpandCategory(next);
+                }
+              };
 
               return (
                 <li
@@ -168,7 +195,7 @@ export default function CategoryTree({ categories, products, selectedProductId, 
                   className="group/category flex flex-col gap-1"
                 >
                   <div
-                    onClick={() => setExpandedCategoryId(current => current === category.categoryId ? null : category.categoryId)}
+                    onClick={toggleCategory}
                     className={`gsap-menu-item flex items-center justify-between rounded-full px-5 py-3.5 transition-colors duration-200 cursor-pointer ${isExpanded
                       ? 'bg-primary/10 text-primary'
                       : 'text-primary/80 hover:bg-primary/10 hover:text-primary'
@@ -184,7 +211,7 @@ export default function CategoryTree({ categories, products, selectedProductId, 
                     {!isEditingCategory && (
                       <div className="flex items-center gap-2">
                         <span className="text-sm font-medium text-primary/60 group-hover/category:hidden">
-                          {categoryProducts.length}
+                          {productCount}
                         </span>
                         <div className="hidden items-center gap-2 text-primary/40 group-hover/category:flex">
                           <button
@@ -214,7 +241,12 @@ export default function CategoryTree({ categories, products, selectedProductId, 
 
                   {isExpanded && (
                     <ul className="ml-9 flex flex-col gap-1 border-l border-primary/10 py-1 pl-4">
-                      {categoryProducts.length === 0
+                      {isCategoryLoading ? (
+                        <li className="flex items-center gap-2 px-5 py-2 text-sm font-medium text-primary/55">
+                          <SpinnerGapIcon size={15} className="animate-spin" />
+                          Cargando productos...
+                        </li>
+                      ) : categoryProducts.length === 0
                         ? <li className="px-5 py-2 text-sm font-medium leading-relaxed text-primary/60">Sin productos</li>
                         : (
                           categoryProducts.map(product => {

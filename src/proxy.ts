@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getToken } from "next-auth/jwt";
 import { getDashboardHomeByRole } from "@/lib/dashboardRoutes";
 
-const TENANT_API_REGEX = /^\/api\/([^/]+)\/(sales|customers|employees|settings|catalog|variants|summary)/;
+const TENANT_API_REGEX = /^\/api\/([^/]+)\/(sales|customers|employees|settings|catalog|variants|summary|profile|subscription)/;
 const ADMIN_API_REGEX = /^\/api\/(tenants|subscriptions|plans)(\/|$)/;
 
 function applySecurityHeaders(res: NextResponse): NextResponse {
@@ -148,6 +148,8 @@ export const config = {
     "/api/:tenantId/catalog/:path*",
     "/api/:tenantId/variants/:path*",
     "/api/:tenantId/summary/:path*",
+    "/api/:tenantId/profile/:path*",
+    "/api/:tenantId/subscription/:path*",
     "/api/store/:path*",
     "/api/tenants/:path*",
     "/api/subscriptions/:path*",

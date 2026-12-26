@@ -3,6 +3,10 @@
 import { useEffect, useState } from 'react';
 import { SpinnerGapIcon } from '@phosphor-icons/react';
 import Button from '@/shared/components/Button';
+import {
+  createProductSchema,
+  extractZodFieldErrors,
+} from '@/features/dashboard/business/schemas/catalog.schemas';
 
 interface ProductFormProps {
   categories: any[];
@@ -14,6 +18,7 @@ interface ProductFormProps {
 
 export default function ProductForm({ categories, editingProduct, onCancel, onSave, isSaving }: ProductFormProps) {
   const [error, setError] = useState<string | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string[]>>({});
   const [formData, setFormData] = useState({
     name: '',
     categoryId: '',
@@ -31,6 +36,7 @@ export default function ProductForm({ categories, editingProduct, onCancel, onSa
       isPublic: editingProduct?.isPublic !== false,
     });
     setError(null);
+    setFieldErrors({});
   }, [editingProduct, categories]);
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
@@ -39,18 +45,26 @@ export default function ProductForm({ categories, editingProduct, onCancel, onSa
       ...prev,
       [name]: type === 'checkbox' ? (e.target as HTMLInputElement).checked : value,
     }));
+    if (fieldErrors[name]) {
+      setFieldErrors(prev => ({ ...prev, [name]: [] }));
+    }
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
+    setFieldErrors({});
 
-    if (!formData.name.trim()) return setError('El nombre es requerido');
-    if (!formData.categoryId) return setError('La categoría es requerida');
-    if (!formData.gender) return setError('El género es requerido');
+    const parsed = createProductSchema.safeParse(formData);
+    if (!parsed.success) {
+      setFieldErrors(extractZodFieldErrors(parsed.error));
+      setError(parsed.error.issues[0]?.message || 'Revisa los datos del producto.');
+      return;
+    }
 
-    const res = await onSave(formData);
+    const res = await onSave(parsed.data);
     if (!res.success) {
+      if (res.details) setFieldErrors(res.details);
       setError(res.error || 'Error al guardar el producto');
     }
   };
@@ -85,14 +99,19 @@ export default function ProductForm({ categories, editingProduct, onCancel, onSa
               Usa el nombre comercial de la prenda o línea.
             </p>
           </div>
-          <input
-            type="text"
-            name="name"
-            value={formData.name}
-            onChange={handleChange}
-            placeholder="Ej: Sudadera Oversize de Algodón"
-            className="w-full rounded-2xl border border-primary/10 bg-background px-4 py-3.5 text-sm font-medium leading-relaxed text-primary outline-none transition-all placeholder:text-foreground/35 focus:border-primary/30 focus:ring-4 focus:ring-primary/5 sm:text-base"
-          />
+          <div className="space-y-1.5">
+            <input
+              type="text"
+              name="name"
+              value={formData.name}
+              onChange={handleChange}
+              placeholder="Ej: Sudadera Oversize de Algodón"
+              className="w-full rounded-2xl border border-primary/10 bg-background px-4 py-3.5 text-sm font-medium leading-relaxed text-primary outline-none transition-all placeholder:text-foreground/35 focus:border-primary/30 focus:ring-4 focus:ring-primary/5 sm:text-base"
+            />
+            {fieldErrors.name?.[0] && (
+              <p className="text-xs font-medium text-red-600">{fieldErrors.name[0]}</p>
+            )}
+          </div>
         </div>
 
         <div className="grid grid-cols-1 gap-5 lg:grid-cols-[0.75fr_1.25fr] lg:gap-8">
@@ -104,31 +123,38 @@ export default function ProductForm({ categories, editingProduct, onCancel, onSa
               Elige dónde aparecerá en el menú del catálogo.
             </p>
           </div>
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <select
-              name="categoryId"
-              value={formData.categoryId}
-              onChange={handleChange}
-              className="w-full rounded-2xl border border-primary/10 bg-background px-4 py-3.5 text-sm font-medium leading-relaxed text-primary outline-none transition-all focus:border-primary/30 focus:ring-4 focus:ring-primary/5 cursor-pointer sm:text-base"
-            >
-              <option value="" disabled>Selecciona una categoría</option>
-              {categories.map(cat => (
-                <option key={cat.categoryId} value={cat.categoryId}>
-                  {cat.name}
-                </option>
-              ))}
-            </select>
+          <div className="space-y-1.5">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <select
+                name="categoryId"
+                value={formData.categoryId}
+                onChange={handleChange}
+                className="w-full rounded-2xl border border-primary/10 bg-background px-4 py-3.5 text-sm font-medium leading-relaxed text-primary outline-none transition-all focus:border-primary/30 focus:ring-4 focus:ring-primary/5 cursor-pointer sm:text-base"
+              >
+                <option value="" disabled>Selecciona una categoría</option>
+                {categories.map(cat => (
+                  <option key={cat.categoryId} value={cat.categoryId}>
+                    {cat.name}
+                  </option>
+                ))}
+              </select>
 
-            <select
-              name="gender"
-              value={formData.gender}
-              onChange={handleChange}
-              className="w-full rounded-2xl border border-primary/10 bg-background px-4 py-3.5 text-sm font-medium leading-relaxed text-primary outline-none transition-all focus:border-primary/30 focus:ring-4 focus:ring-primary/5 cursor-pointer sm:text-base"
-            >
-              <option value="mixto">Mixto</option>
-              <option value="hombre">Hombre</option>
-              <option value="mujer">Mujer</option>
-            </select>
+              <select
+                name="gender"
+                value={formData.gender}
+                onChange={handleChange}
+                className="w-full rounded-2xl border border-primary/10 bg-background px-4 py-3.5 text-sm font-medium leading-relaxed text-primary outline-none transition-all focus:border-primary/30 focus:ring-4 focus:ring-primary/5 cursor-pointer sm:text-base"
+              >
+                <option value="mixto">Mixto</option>
+                <option value="hombre">Hombre</option>
+                <option value="mujer">Mujer</option>
+              </select>
+            </div>
+            {(fieldErrors.categoryId?.[0] || fieldErrors.gender?.[0]) && (
+              <p className="text-xs font-medium text-red-600">
+                {fieldErrors.categoryId?.[0] || fieldErrors.gender?.[0]}
+              </p>
+            )}
           </div>
         </div>
 
@@ -188,7 +214,6 @@ export default function ProductForm({ categories, editingProduct, onCancel, onSa
           </Button>
           <Button
             variant="primary"
-            onClick={onSave}
             disabled={isSaving}
             type='submit'
           >

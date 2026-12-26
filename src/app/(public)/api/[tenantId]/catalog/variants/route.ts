@@ -16,7 +16,27 @@ export async function GET(
   const tenantGuard = requireTenantContext(ctx, tenantId);
   if (tenantGuard) return tenantGuard;
 
-  const res = await variantController.getAllVariants(ctx.tenantId);
+  const includeCost = ctx.role !== 'employee';
+  const sp = req.nextUrl.searchParams;
+  const pageParam = sp.get('page');
+  const limitParam = sp.get('limit');
+  const productId = sp.get('productId') || undefined;
+  const categoryId = sp.get('categoryId') || undefined;
+  const search = sp.get('search')?.trim() || undefined;
+  const activeOnly = sp.get('activeOnly') === 'true';
+  const pagination =
+    pageParam || limitParam || productId || categoryId || search || activeOnly
+      ? {
+          page: pageParam ? Number(pageParam) : undefined,
+          limit: limitParam ? Number(limitParam) : undefined,
+          productId,
+          categoryId,
+          search,
+          activeOnly,
+        }
+      : undefined;
+
+  const res = await variantController.getAllVariants(ctx.tenantId, includeCost, pagination);
   return secureHeaders(res);
 }
 

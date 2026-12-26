@@ -1,10 +1,21 @@
-import { useReducer, useEffect, useCallback, useState, useMemo } from 'react';
+import { useReducer, useEffect, useCallback, useState, useMemo, useRef } from 'react';
 import { useSession } from 'next-auth/react';
 import { useCartStore } from '@/store/useCartStore';
 import { calculateItemDiscount, type SaleDiscountType } from '@/lib/saleDiscount';
 import { fetchCustomersApi } from '@/features/dashboard/business/api/dashboard.api';
-import { fetchProductsDataApi, type Category, type Variant, type Product } from '@/features/dashboard/business/api/products.api';
-import { createSaleApi, type CreateSaleDto } from '@/features/dashboard/business/api/sales.api';
+import {
+  fetchCategoriesApi,
+  fetchVariantsPageApi,
+  type Category,
+  type Variant,
+} from '@/features/dashboard/business/api/products.api';
+import {
+  SalesApiError,
+  createSaleApi,
+  type CreateSaleDto,
+} from '@/features/dashboard/business/api/sales.api';
+
+const POS_PAGE_SIZE = 12;
 
 export interface HydratedCartItem {
   variantId: string;
@@ -41,36 +52,103 @@ export interface CustomerOption {
 
 type State = {
   categories: Category[];
-  topVariants: POSVariant[];
-  searchResults: POSVariant[];
+  displayedVariants: POSVariant[];
+  knownVariants: Record<string, POSVariant>;
   isLoadingCatalog: boolean;
   isSearching: boolean;
+  catalogError: string | null;
   customers: CustomerOption[];
   isLoadingCustomers: boolean;
+  isProcessingSale: boolean;
 };
 
 type Action =
-  | { type: 'SET_CATALOG'; categories: Category[]; topVariants: POSVariant[] }
-  | { type: 'SET_SEARCH_RESULTS'; results: POSVariant[] }
+  | { type: 'SET_CATEGORIES'; categories: Category[] }
+  | { type: 'SET_VARIANTS'; variants: POSVariant[] }
   | { type: 'SET_LOADING_CATALOG'; value: boolean }
   | { type: 'SET_SEARCHING'; value: boolean }
+  | { type: 'SET_CATALOG_ERROR'; error: string | null }
   | { type: 'SET_CUSTOMERS'; customers: CustomerOption[] }
-  | { type: 'SET_LOADING_CUSTOMERS'; value: boolean };
+  | { type: 'SET_LOADING_CUSTOMERS'; value: boolean }
+  | { type: 'SET_PROCESSING'; value: boolean }
+  | { type: 'DECREMENT_STOCK_LOCAL'; sold: Array<{ variantId: string; quantity: number }> };
+
+function mapToPOSVariant(variant: Variant): POSVariant {
+  const stock = Array.isArray(variant.inventories) && variant.inventories.length > 0
+    ? variant.inventories.reduce((sum, inv) => sum + Number(inv.stock ?? 0), 0)
+    : Number(variant.stock ?? 0);
+
+  return {
+    ...variant,
+    productId: variant.product?.productId ?? variant.productId,
+    productName: variant.product?.name ?? 'Producto',
+    categoryId: variant.product?.categoryId ?? '',
+    primaryImage:
+      variant.images?.find((i) => i.isPrimary)?.content ||
+      variant.images?.[0]?.content ||
+      '/placeholder-product.png',
+    stock,
+  };
+}
+
+function mergeKnown(
+  existing: Record<string, POSVariant>,
+  incoming: POSVariant[]
+): Record<string, POSVariant> {
+  const next = { ...existing };
+  for (const v of incoming) {
+    next[v.variantId] = v;
+  }
+  return next;
+}
 
 function reducer(state: State, action: Action): State {
   switch (action.type) {
-    case 'SET_CATALOG':
-      return { ...state, categories: action.categories, topVariants: action.topVariants, isLoadingCatalog: false };
-    case 'SET_SEARCH_RESULTS':
-      return { ...state, searchResults: action.results, isSearching: false };
+    case 'SET_CATEGORIES':
+      return { ...state, categories: action.categories };
+    case 'SET_VARIANTS':
+      return {
+        ...state,
+        displayedVariants: action.variants,
+        knownVariants: mergeKnown(state.knownVariants, action.variants),
+        isLoadingCatalog: false,
+        isSearching: false,
+        catalogError: null,
+      };
     case 'SET_LOADING_CATALOG':
       return { ...state, isLoadingCatalog: action.value };
     case 'SET_SEARCHING':
       return { ...state, isSearching: action.value };
+    case 'SET_CATALOG_ERROR':
+      return {
+        ...state,
+        catalogError: action.error,
+        isLoadingCatalog: false,
+        isSearching: false,
+      };
     case 'SET_CUSTOMERS':
       return { ...state, customers: action.customers, isLoadingCustomers: false };
     case 'SET_LOADING_CUSTOMERS':
       return { ...state, isLoadingCustomers: action.value };
+    case 'SET_PROCESSING':
+      return { ...state, isProcessingSale: action.value };
+    case 'DECREMENT_STOCK_LOCAL': {
+      const soldMap = new Map(action.sold.map((i) => [i.variantId, i.quantity]));
+      const applyDecrement = (v: POSVariant): POSVariant => {
+        const qty = soldMap.get(v.variantId);
+        if (!qty) return v;
+        return { ...v, stock: Math.max(0, v.stock - qty) };
+      };
+      const nextKnown: Record<string, POSVariant> = {};
+      for (const [id, v] of Object.entries(state.knownVariants)) {
+        nextKnown[id] = applyDecrement(v);
+      }
+      return {
+        ...state,
+        displayedVariants: state.displayedVariants.map(applyDecrement),
+        knownVariants: nextKnown,
+      };
+    }
     default:
       return state;
   }
@@ -78,12 +156,14 @@ function reducer(state: State, action: Action): State {
 
 const initialState: State = {
   categories: [],
-  topVariants: [],
-  searchResults: [],
+  displayedVariants: [],
+  knownVariants: {},
   isLoadingCatalog: true,
   isSearching: false,
+  catalogError: null,
   customers: [],
   isLoadingCustomers: false,
+  isProcessingSale: false,
 };
 
 export default function useSalesPOS() {
@@ -93,7 +173,7 @@ export default function useSalesPOS() {
   const [state, dispatch] = useReducer(reducer, initialState);
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategoryFilter, setSelectedCategoryFilter] = useState<string | null>(null);
-  const [isProcessingSale, setIsProcessingSale] = useState(false);
+  const didLoadCategoriesRef = useRef(false);
 
   const {
     items: cartReferences,
@@ -104,93 +184,66 @@ export default function useSalesPOS() {
     clearCart,
   } = useCartStore();
 
-  // ----- Load top 5 + categories -----
-  const loadInitialCatalog = useCallback(async () => {
-    if (!tenantId) return;
-    dispatch({ type: 'SET_LOADING_CATALOG', value: true });
-    try {
-      const data = await fetchProductsDataApi(tenantId);
-
-      const categories = data.categories;
-
-      // Flatten all variants and sort by popularity descending, take top 5
-      const allVariants: POSVariant[] = data.products.flatMap((product: Product) =>
-        (product.variants ?? []).map((variant: Variant) => ({
-          ...variant,
-          productId: product.productId,
-          productName: product.name,
-          categoryId: product.categoryId,
-          primaryImage:
-            variant.images?.find(i => i.isPrimary)?.content ||
-            variant.images?.[0]?.content ||
-            '/placeholder-product.png',
-          stock: variant.inventories?.[0]?.stock ?? variant.stock ?? 0,
-        })),
-      );
-
-      const topVariants = [...allVariants]
-        .sort((a, b) => (b.popularity ?? 0) - (a.popularity ?? 0))
-        .slice(0, 5);
-
-      dispatch({ type: 'SET_CATALOG', categories, topVariants });
-    } catch (err) {
-      console.error('Error cargando catálogo POS:', err);
-      dispatch({ type: 'SET_LOADING_CATALOG', value: false });
-    }
+  // ----- Load categories once -----
+  useEffect(() => {
+    if (!tenantId || didLoadCategoriesRef.current) return;
+    didLoadCategoriesRef.current = true;
+    fetchCategoriesApi(tenantId)
+      .then((categories) => dispatch({ type: 'SET_CATEGORIES', categories }))
+      .catch(() => {
+        didLoadCategoriesRef.current = false;
+      });
   }, [tenantId]);
 
-  useEffect(() => {
-    loadInitialCatalog();
-  }, [loadInitialCatalog]);
-
-  // ----- Search: debounced fetch by name/SKU -----
+  // ----- Fetch variants (top 12, category filter, or server search) -----
   useEffect(() => {
     if (!tenantId) return;
     const query = searchQuery.trim();
-    if (!query) {
-      dispatch({ type: 'SET_SEARCH_RESULTS', results: [] });
-      return;
+    const isInitialLoad = !query && !selectedCategoryFilter && state.displayedVariants.length === 0;
+
+    if (isInitialLoad) {
+      dispatch({ type: 'SET_LOADING_CATALOG', value: true });
+    } else {
+      dispatch({ type: 'SET_SEARCHING', value: true });
     }
 
+    const delay = query ? 300 : 0;
+    let cancelled = false;
+
     const timer = setTimeout(async () => {
-      dispatch({ type: 'SET_SEARCHING', value: true });
       try {
-        const data = await fetchProductsDataApi(tenantId);
-        const lower = query.toLowerCase();
-        const results: POSVariant[] = data.products.flatMap((product: Product) =>
-          (product.variants ?? [])
-            .map((variant: Variant) => ({
-              ...variant,
-              productId: product.productId,
-              productName: product.name,
-              categoryId: product.categoryId,
-              primaryImage:
-                variant.images?.find(i => i.isPrimary)?.content ||
-                variant.images?.[0]?.content ||
-                '/placeholder-product.png',
-              stock: variant.inventories?.[0]?.stock ?? variant.stock ?? 0,
-            }))
-            .filter(
-              v =>
-                v.productName.toLowerCase().includes(lower) ||
-                v.name.toLowerCase().includes(lower) ||
-                v.sku.toLowerCase().includes(lower),
-            ),
-        );
-
-        // Apply category filter if active
-        const filtered = selectedCategoryFilter
-          ? results.filter(v => v.categoryId === selectedCategoryFilter)
-          : results;
-
-        dispatch({ type: 'SET_SEARCH_RESULTS', results: filtered });
-      } catch {
-        dispatch({ type: 'SET_SEARCHING', value: false });
+        const res = await fetchVariantsPageApi(tenantId, {
+          page: 1,
+          limit: POS_PAGE_SIZE,
+          categoryId: selectedCategoryFilter || undefined,
+          search: query || undefined,
+          activeOnly: true,
+        });
+        if (!cancelled) {
+          dispatch({
+            type: 'SET_VARIANTS',
+            variants: res.items.map(mapToPOSVariant),
+          });
+        }
+      } catch (err: unknown) {
+        if (!cancelled) {
+          dispatch({
+            type: 'SET_CATALOG_ERROR',
+            error:
+              err instanceof Error
+                ? err.message
+                : 'No pudimos cargar el catálogo del punto de venta.',
+          });
+        }
       }
-    }, 350);
+    }, delay);
 
-    return () => clearTimeout(timer);
-  }, [searchQuery, selectedCategoryFilter, tenantId]);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tenantId, searchQuery, selectedCategoryFilter]);
 
   // ----- Load customers on demand (for fiado) -----
   const loadCustomers = useCallback(async () => {
@@ -204,32 +257,17 @@ export default function useSalesPOS() {
     }
   }, [tenantId]);
 
-  // Displayed variants: search results if query, otherwise top 5 (filtered by category)
-  const displayedVariants = useMemo<POSVariant[]>(() => {
-    if (searchQuery.trim()) return state.searchResults;
-    if (selectedCategoryFilter) {
-      return state.topVariants.filter(v => v.categoryId === selectedCategoryFilter);
-    }
-    return state.topVariants;
-  }, [searchQuery, state.searchResults, state.topVariants, selectedCategoryFilter]);
-
-  // ----- Cart hydration: cross references with topVariants + searchResults -----
-  const allKnownVariants = useMemo(() => {
-    const map = new Map<string, POSVariant>();
-    [...state.topVariants, ...state.searchResults].forEach(v => map.set(v.variantId, v));
-    return map;
-  }, [state.topVariants, state.searchResults]);
-
+  // ----- Cart hydration from knownVariants cache (prevents items disappearing on search clear) -----
   const hydratedCartItems = useMemo<HydratedCartItem[]>(() => {
     return cartReferences
-      .map(ref => {
-        const v = allKnownVariants.get(ref.variantId);
+      .map((ref) => {
+        const v = state.knownVariants[ref.variantId];
         if (!v) return null;
         const price = Number(v.price);
         const { finalPrice, discountAmount } = calculateItemDiscount(
           price,
           ref.discountType,
-          ref.discountValue,
+          ref.discountValue
         );
         return {
           variantId: v.variantId,
@@ -250,48 +288,79 @@ export default function useSalesPOS() {
         };
       })
       .filter((item): item is HydratedCartItem => item !== null);
-  }, [cartReferences, allKnownVariants]);
+  }, [cartReferences, state.knownVariants]);
 
-  const cartTotalItems = useMemo(() => hydratedCartItems.reduce((acc, i) => acc + i.quantity, 0), [hydratedCartItems]);
-  const cartSubtotal = useMemo(() => hydratedCartItems.reduce((acc, i) => acc + i.price * i.quantity, 0), [hydratedCartItems]);
-  const cartDiscountTotal = useMemo(() => hydratedCartItems.reduce((acc, i) => acc + i.discountAmount * i.quantity, 0), [hydratedCartItems]);
-  const cartTotal = useMemo(() => hydratedCartItems.reduce((acc, i) => acc + i.finalPrice * i.quantity, 0), [hydratedCartItems]);
+  const cartTotalItems = useMemo(
+    () => hydratedCartItems.reduce((acc, i) => acc + i.quantity, 0),
+    [hydratedCartItems]
+  );
+  const cartSubtotal = useMemo(
+    () => hydratedCartItems.reduce((acc, i) => acc + i.price * i.quantity, 0),
+    [hydratedCartItems]
+  );
+  const cartDiscountTotal = useMemo(
+    () => hydratedCartItems.reduce((acc, i) => acc + i.discountAmount * i.quantity, 0),
+    [hydratedCartItems]
+  );
+  const cartTotal = useMemo(
+    () => hydratedCartItems.reduce((acc, i) => acc + i.finalPrice * i.quantity, 0),
+    [hydratedCartItems]
+  );
 
-  // ----- Checkout -----
+  // ----- Checkout (strict payload: backend computes prices, costs, discounts & totals) -----
   const processCheckout = async (data: {
     paymentMethod: 'cash' | 'transfer' | 'debt';
     customerId?: string | null;
     notes?: string;
   }) => {
-    if (hydratedCartItems.length === 0) return { success: false, error: 'El carrito está vacío' };
-    if (!tenantId) return { success: false, error: 'Sesión no disponible' };
+    if (hydratedCartItems.length === 0) {
+      return { success: false, error: 'El carrito está vacío' };
+    }
+    if (!tenantId) {
+      return { success: false, error: 'Sesión no disponible' };
+    }
 
-    setIsProcessingSale(true);
+    dispatch({ type: 'SET_PROCESSING', value: true });
+
     const payload: CreateSaleDto = {
-      items: hydratedCartItems.map(item => ({
+      items: hydratedCartItems.map((item) => ({
         variantId: item.variantId,
         quantity: item.quantity,
-        unitPrice: item.price,
-        ...(item.discountType && item.discountValue !== null && item.discountValue !== undefined
+        ...(item.discountType &&
+        item.discountValue !== null &&
+        item.discountValue !== undefined
           ? { discountType: item.discountType, discountValue: item.discountValue }
           : {}),
       })),
-      total: cartTotal,
       paymentMethod: data.paymentMethod,
       customerId: data.customerId || undefined,
-      notes: data.notes,
+      notes: data.notes?.trim() || undefined,
     };
 
     try {
       const res = await createSaleApi(tenantId, payload);
+      const sold = hydratedCartItems.map((i) => ({
+        variantId: i.variantId,
+        quantity: i.quantity,
+      }));
+      dispatch({ type: 'DECREMENT_STOCK_LOCAL', sold });
       clearCart();
-      // La venta ya fue confirmada. Refrescamos el catálogo sin bloquear el cierre del cobro.
-      void loadInitialCatalog();
       return { success: true, data: res };
-    } catch (err: any) {
-      return { success: false, error: err.message || 'Error al procesar la venta' };
+    } catch (err: unknown) {
+      if (err instanceof SalesApiError) {
+        return {
+          success: false,
+          error: err.message,
+          code: err.code,
+          details: err.details,
+        };
+      }
+      return {
+        success: false,
+        error: err instanceof Error ? err.message : 'Error al procesar la venta',
+      };
     } finally {
-      setIsProcessingSale(false);
+      dispatch({ type: 'SET_PROCESSING', value: false });
     }
   };
 
@@ -299,8 +368,9 @@ export default function useSalesPOS() {
     // Catalog
     isLoadingCatalog: state.isLoadingCatalog,
     isSearching: state.isSearching,
+    catalogError: state.catalogError,
     categories: state.categories,
-    displayedVariants,
+    displayedVariants: state.displayedVariants,
     searchQuery,
     setSearchQuery,
     selectedCategoryFilter,
@@ -324,7 +394,7 @@ export default function useSalesPOS() {
     loadCustomers,
 
     // Checkout
-    isProcessingSale,
+    isProcessingSale: state.isProcessingSale,
     processCheckout,
   };
 }

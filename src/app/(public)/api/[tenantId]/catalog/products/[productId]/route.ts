@@ -16,7 +16,8 @@ export async function GET(
   const tenantGuard = requireTenantContext(ctx, tenantId);
   if (tenantGuard) return tenantGuard;
 
-  const res = await productController.getProductById(ctx.tenantId, productId);
+  const includeCost = ctx.role !== 'employee';
+  const res = await productController.getProductById(ctx.tenantId, productId, includeCost);
   return secureHeaders(res);
 }
 

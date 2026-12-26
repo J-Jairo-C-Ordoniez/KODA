@@ -1,14 +1,19 @@
 import { apiResponse } from '@/backend/utils/apiResponse';
+import { handleApiError } from '@/backend/utils/handleApiError';
+import {
+  createCategorySchema,
+  extractZodFieldErrors,
+  updateCategorySchema,
+} from '@/features/dashboard/business/schemas/catalog.schemas';
 import categoryService from '../services/category.service';
-import { CreateCategoryDTO, UpdateCategoryDTO } from '../types';
 
 const categoryController = {
   async getAllCategories(tenantId: string) {
     try {
       const categories = await categoryService.getAllCategories(tenantId);
       return apiResponse.success(categories);
-    } catch (error: any) {
-      return apiResponse.error(error.message || "Error al obtener categorías", 500);
+    } catch (error: unknown) {
+      return handleApiError(error);
     }
   },
 
@@ -16,26 +21,46 @@ const categoryController = {
     try {
       const category = await categoryService.getCategoryById(tenantId, id);
       return apiResponse.success(category);
-    } catch (error: any) {
-      return apiResponse.error(error.message || "Categoría no encontrada", 404);
+    } catch (error: unknown) {
+      return handleApiError(error);
     }
   },
 
-  async createCategory(tenantId: string, data: CreateCategoryDTO) {
+  async createCategory(tenantId: string, data: unknown) {
+    const parsed = createCategorySchema.safeParse(data);
+    if (!parsed.success) {
+      const details = extractZodFieldErrors(parsed.error);
+      const firstMessage = parsed.error.issues[0]?.message || 'Datos de categoría inválidos.';
+      return apiResponse.error(firstMessage, 400, {
+        code: 'VALIDATION_ERROR',
+        details,
+      });
+    }
+
     try {
-      const category = await categoryService.createCategory(tenantId, data);
+      const category = await categoryService.createCategory(tenantId, parsed.data);
       return apiResponse.success(category, 201);
-    } catch (error: any) {
-      return apiResponse.error(error.message || "Error al crear categoría", 400);
+    } catch (error: unknown) {
+      return handleApiError(error);
     }
   },
 
-  async updateCategory(tenantId: string, id: string, data: UpdateCategoryDTO) {
+  async updateCategory(tenantId: string, id: string, data: unknown) {
+    const parsed = updateCategorySchema.safeParse(data);
+    if (!parsed.success) {
+      const details = extractZodFieldErrors(parsed.error);
+      const firstMessage = parsed.error.issues[0]?.message || 'Datos de categoría inválidos.';
+      return apiResponse.error(firstMessage, 400, {
+        code: 'VALIDATION_ERROR',
+        details,
+      });
+    }
+
     try {
-      const category = await categoryService.updateCategory(tenantId, id, data);
+      const category = await categoryService.updateCategory(tenantId, id, parsed.data);
       return apiResponse.success(category);
-    } catch (error: any) {
-      return apiResponse.error(error.message || "Error al actualizar categoría", 400);
+    } catch (error: unknown) {
+      return handleApiError(error);
     }
   },
 
@@ -43,10 +68,10 @@ const categoryController = {
     try {
       await categoryService.deleteCategory(tenantId, id);
       return apiResponse.success({ deleted: true });
-    } catch (error: any) {
-      return apiResponse.error(error.message || "Error al eliminar categoría", 400);
+    } catch (error: unknown) {
+      return handleApiError(error);
     }
-  }
+  },
 };
 
 export default categoryController;

@@ -6,6 +6,11 @@ import { EyeIcon, EyeSlashIcon, SidebarSimpleIcon, SpinnerGapIcon, UploadSimpleI
 import { CldUploadWidget } from 'next-cloudinary';
 import Image from 'next/image';
 import Button from '@/shared/components/Button';
+import {
+  createVariantSchema,
+  extractZodFieldErrors,
+  updateVariantSchema,
+} from '@/features/dashboard/business/schemas/catalog.schemas';
 
 interface VariantDrawerProps {
   isOpen: boolean;
@@ -17,8 +22,9 @@ interface VariantDrawerProps {
   isSaving: boolean;
 }
 
-export default function VariantDrawer({ isOpen, variant, onClose, onSave, onDelete, isSaving, }: VariantDrawerProps) {
+export default function VariantDrawer({ isOpen, variant, productId, onClose, onSave, onDelete, isSaving, }: VariantDrawerProps) {
   const [error, setError] = useState<string | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string[]>>({});
   const [mounted, setMounted] = useState(false);
   const [shouldRender, setShouldRender] = useState(false);
   const [isVisible, setIsVisible] = useState(false);
@@ -52,14 +58,17 @@ export default function VariantDrawer({ isOpen, variant, onClose, onSave, onDele
 
   useEffect(() => {
     if (variant) {
+      const totalStock = Array.isArray(variant.inventories) && variant.inventories.length > 0
+        ? variant.inventories.reduce((sum: number, inv: { stock?: number }) => sum + Number(inv.stock ?? 0), 0)
+        : Number(variant.stock ?? 0);
       setFormData({
         name: variant.name || '',
         sku: variant.sku || '',
         color: variant.color || '',
         size: variant.size || '',
-        price: String(variant.price || ''),
-        cost: String(variant.cost || ''),
-        stock: String(variant.inventories?.[0]?.stock ?? 0),
+        price: variant.price !== undefined && variant.price !== null ? String(variant.price) : '',
+        cost: variant.cost !== undefined && variant.cost !== null ? String(variant.cost) : '',
+        stock: String(totalStock),
         image: variant.images?.[0]?.content || '',
         isActive: variant.isActive !== false,
       });
@@ -77,6 +86,7 @@ export default function VariantDrawer({ isOpen, variant, onClose, onSave, onDele
       });
     }
     setError(null);
+    setFieldErrors({});
   }, [variant, isOpen]);
 
   if (!shouldRender || !mounted) return null;
@@ -87,6 +97,9 @@ export default function VariantDrawer({ isOpen, variant, onClose, onSave, onDele
       ...prev,
       [name]: type === 'checkbox' ? (e.target as HTMLInputElement).checked : value,
     }));
+    if (fieldErrors[name]) {
+      setFieldErrors(prev => ({ ...prev, [name]: [] }));
+    }
   };
 
   const handleLocalFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -105,15 +118,23 @@ export default function VariantDrawer({ isOpen, variant, onClose, onSave, onDele
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
+    setFieldErrors({});
 
-    if (!formData.name.trim()) return setError('El nombre es requerido');
-    if (!formData.sku.trim()) return setError('El SKU es requerido');
-    if (!formData.price || parseFloat(formData.price) < 0) return setError('El precio debe ser un número positivo');
+    const payload = variant ? formData : { ...formData, productId };
+    const schema = variant ? updateVariantSchema : createVariantSchema;
+    const parsed = schema.safeParse(payload);
 
-    const res = await onSave(formData);
+    if (!parsed.success) {
+      setFieldErrors(extractZodFieldErrors(parsed.error));
+      setError(parsed.error.issues[0]?.message || 'Revisa los datos de la variante.');
+      return;
+    }
+
+    const res = await onSave(parsed.data);
     if (res.success) {
       onClose();
     } else {
+      if (res.details) setFieldErrors(res.details);
       setError(res.error || 'Error al guardar la variante');
     }
   };
@@ -259,9 +280,10 @@ export default function VariantDrawer({ isOpen, variant, onClose, onSave, onDele
               <input
                 type="number"
                 name="price"
-                value={Number(formData.price)}
+                value={formData.price}
                 onChange={handleChange}
                 placeholder="0"
+                min="0"
                 step="0.01"
                 className="w-full bg-foreground-muted/40 hover:bg-foreground-muted/60 focus:bg-background border border-primary/8 focus:border-primary/20 rounded-xl px-3 py-2 text-xs text-primary font-medium outline-none transition-all"
               />

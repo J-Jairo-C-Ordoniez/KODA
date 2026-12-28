@@ -15,6 +15,7 @@ import {
   TrashIcon,
 } from "@phosphor-icons/react";
 import Button from "@/shared/components/Button";
+import AccountSectionHeader from "@/features/dashboard/business/components/sidebar/ui/AccountSectionHeader";
 import {
   createHeroSlideImageApi,
   createHeroSlideTextApi,
@@ -41,6 +42,8 @@ export default function StoreHeroTab() {
   const [newTitle, setNewTitle] = useState("");
   const [newLabel, setNewLabel] = useState("");
   const [newVariant, setNewVariant] = useState<"solid" | "gradient">("solid");
+  const [newContentType, setNewContentType] = useState<"image" | "text">("image");
+  const [isImageDragActive, setIsImageDragActive] = useState(false);
 
   useEffect(() => {
     if (!tenantId) return;
@@ -92,9 +95,8 @@ export default function StoreHeroTab() {
     }
   };
 
-  const handleAddImageSlide = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file || !tenantId) return;
+  const addImageSlide = async (file: File) => {
+    if (!tenantId) return;
     setIsBusy(true);
     setFeedback(null);
     try {
@@ -115,6 +117,18 @@ export default function StoreHeroTab() {
       setIsBusy(false);
       if (imageInputRef.current) imageInputRef.current.value = "";
     }
+  };
+
+  const handleAddImageSlide = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) await addImageSlide(file);
+  };
+
+  const handleImageDrop = async (event: React.DragEvent<HTMLDivElement>) => {
+    event.preventDefault();
+    setIsImageDragActive(false);
+    const file = event.dataTransfer.files?.[0];
+    if (file) await addImageSlide(file);
   };
 
   const handleToggleActive = async (slide: HeroSlideData) => {
@@ -164,11 +178,13 @@ export default function StoreHeroTab() {
     setIsBusy(true);
     setFeedback(null);
     try {
-      await reorderHeroSlidesApi(
+      const persistedSlides = await reorderHeroSlidesApi(
         tenantId,
         reordered.map((s) => s.slideId)
       );
+      setSlides(persistedSlides);
     } catch (err: unknown) {
+      setSlides(slides);
       setFeedback({
         type: "error",
         text: err instanceof Error ? err.message : "No se pudo reordenar.",
@@ -189,12 +205,7 @@ export default function StoreHeroTab() {
 
   return (
     <div className="space-y-8">
-      <header className="space-y-1">
-        <h3 className="text-2xl font-bold tracking-tight text-primary">Portada de la tienda</h3>
-        <p className="text-sm font-medium text-foreground/55">
-          Organiza los banners de imagen o texto que ven tus clientes al entrar.
-        </p>
-      </header>
+      <AccountSectionHeader title="Portada." description="Lo primero que ven." />
 
       {feedback && (
         <div
@@ -208,49 +219,70 @@ export default function StoreHeroTab() {
         </div>
       )}
 
-      {/* Nuevo slide */}
-      <form
-        onSubmit={handleAddTextSlide}
-        className="rounded-3xl border border-primary/10 bg-primary/[0.02] p-5 space-y-4"
-      >
-        <p className="text-sm font-bold text-primary">Agregar slide</p>
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-          <input
-            type="text"
-            value={newTitle}
-            onChange={(e) => setNewTitle(e.target.value)}
-            maxLength={120}
-            placeholder="Título para slide de texto (ej: Nueva colección)"
-            className="w-full rounded-2xl border border-primary/10 bg-background px-4 py-2.5 text-sm font-medium text-primary outline-none focus:border-primary/30"
-          />
-          <input
-            type="text"
-            value={newLabel}
-            onChange={(e) => setNewLabel(e.target.value)}
-            maxLength={80}
-            placeholder="Etiqueta opcional (ej: Temporada 2026)"
-            className="w-full rounded-2xl border border-primary/10 bg-background px-4 py-2.5 text-sm font-medium text-primary outline-none focus:border-primary/30"
-          />
-        </div>
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="inline-flex rounded-full border border-primary/10 bg-background p-1">
-            {(["solid", "gradient"] as const).map((variant) => (
+      <section className="space-y-5" aria-labelledby="new-slide-title">
+        <h4
+          id="new-slide-title"
+          className="text-xl font-semibold leading-[1.08] tracking-[-0.035em] text-editorial-blue sm:text-2xl"
+        >
+          Agrega contenido
+        </h4>
+
+        <div
+          role="tablist"
+          aria-label="Tipo de contenido"
+          className="inline-flex max-w-full items-center gap-1 overflow-x-auto rounded-full bg-primary/7 p-1"
+        >
+          {[
+            { id: "image", label: "Imagen" },
+            { id: "text", label: "Texto" },
+          ].map((option) => {
+            const isSelected = newContentType === option.id;
+            return (
               <button
-                key={variant}
+                key={option.id}
+                id={`new-slide-${option.id}`}
                 type="button"
-                onClick={() => setNewVariant(variant)}
-                className={`px-3 py-1 rounded-full text-xs font-semibold transition-colors cursor-pointer ${
-                  newVariant === variant
-                    ? "bg-primary text-background"
-                    : "text-primary/60 hover:text-primary"
+                role="tab"
+                aria-selected={isSelected}
+                onClick={() => setNewContentType(option.id as "image" | "text")}
+                className={`cursor-pointer rounded-full px-3 py-2 text-base font-normal leading-relaxed outline-offset-2 transition-colors focus-visible:outline-2 focus-visible:outline-accent sm:px-5 sm:text-lg ${
+                  isSelected
+                    ? "bg-primary text-background shadow-sm"
+                    : "text-primary/65 hover:text-primary"
                 }`}
               >
-                {variant === "solid" ? "Fondo sólido" : "Degradado"}
+                {option.label}
               </button>
-            ))}
-          </div>
+            );
+          })}
+        </div>
 
-          <div className="flex items-center gap-2">
+        {newContentType === "image" ? (
+          <div
+            onDragEnter={(event) => {
+              event.preventDefault();
+              setIsImageDragActive(true);
+            }}
+            onDragOver={(event) => event.preventDefault()}
+            onDragLeave={(event) => {
+              if (event.currentTarget === event.target) setIsImageDragActive(false);
+            }}
+            onDrop={handleImageDrop}
+            className={`flex min-h-52 flex-col items-center justify-center rounded-3xl border border-dashed px-6 py-8 text-center transition-colors ${
+              isImageDragActive
+                ? "border-primary/50 bg-primary/[0.04]"
+                : "border-primary/20 bg-background"
+            }`}
+          >
+            <div className="mb-4 inline-flex size-14 items-center justify-center rounded-2xl border border-primary/10 bg-primary/[0.03] text-primary/60 shadow-sm">
+              <ImageIcon size={25} weight="regular" aria-hidden="true" />
+            </div>
+            <p className="text-base font-semibold tracking-[-0.02em] text-primary">
+              Arrastra una imagen aquí
+            </p>
+            <p className="mt-1 text-sm font-medium text-foreground/55">
+              O selecciónala desde tu equipo.
+            </p>
             <input
               ref={imageInputRef}
               type="file"
@@ -260,21 +292,74 @@ export default function StoreHeroTab() {
             />
             <Button
               type="button"
-              variant="secondary"
-              size="sm"
+              variant="outline"
+              size="md"
+              shape="pill"
               disabled={isBusy}
               onClick={() => imageInputRef.current?.click()}
+              className="mt-5"
             >
-              <ImageIcon size={15} weight="bold" />
-              Subir imagen
+              <ImageIcon size={16} weight="bold" />
+              Seleccionar imagen
             </Button>
-            <Button type="submit" variant="primary" size="sm" disabled={isBusy || !newTitle.trim()}>
-              <PlusIcon size={15} weight="bold" />
-              Agregar texto
-            </Button>
+            <label className="mt-5 w-full max-w-md text-left text-sm font-medium text-primary">
+              Etiqueta opcional
+              <input
+                type="text"
+                value={newLabel}
+                onChange={(e) => setNewLabel(e.target.value)}
+                maxLength={80}
+                placeholder="Ej.: Nueva colección"
+                className="mt-2 w-full rounded-2xl border border-primary/15 bg-background px-4 py-3 text-sm font-normal text-primary placeholder:text-foreground/40 outline-none transition-colors focus:border-[#4c83df] focus:ring-2 focus:ring-[#4c83df]/20"
+              />
+            </label>
           </div>
-        </div>
-      </form>
+        ) : (
+          <form onSubmit={handleAddTextSlide} className="space-y-5">
+            <div className="space-y-2">
+              <label htmlFor="hero-text-title" className="block text-base font-medium text-primary">
+                Mensaje de portada
+              </label>
+              <input
+                id="hero-text-title"
+                type="text"
+                value={newTitle}
+                onChange={(e) => setNewTitle(e.target.value)}
+                maxLength={120}
+                placeholder="Ej.: Nueva colección"
+                className="w-full rounded-2xl border border-primary/15 bg-background px-4 py-4 text-base font-normal text-primary placeholder:text-foreground/40 outline-none transition-colors focus:border-[#4c83df] focus:ring-2 focus:ring-[#4c83df]/20"
+              />
+            </div>
+            <fieldset className="space-y-2">
+              <legend className="text-base font-medium text-primary">Fondo</legend>
+              <div className="inline-flex max-w-full items-center gap-1 overflow-x-auto rounded-full bg-primary/7 p-1" role="radiogroup" aria-label="Fondo del texto">
+                {(["solid", "gradient"] as const).map((variant) => (
+                  <button
+                    key={variant}
+                    type="button"
+                    role="radio"
+                    aria-checked={newVariant === variant}
+                    onClick={() => setNewVariant(variant)}
+                    className={`cursor-pointer rounded-full px-3 py-2 text-base font-normal leading-relaxed outline-offset-2 transition-colors focus-visible:outline-2 focus-visible:outline-accent sm:px-5 sm:text-lg ${
+                      newVariant === variant
+                        ? "bg-primary text-background"
+                        : "text-primary/65 hover:text-primary"
+                    }`}
+                  >
+                    {variant === "solid" ? "Sólido" : "Degradado"}
+                  </button>
+                ))}
+              </div>
+            </fieldset>
+            <div className="flex justify-end">
+              <Button type="submit" variant="dark" size="md" shape="pill" disabled={isBusy || !newTitle.trim()}>
+                <PlusIcon size={16} weight="bold" />
+                Agregar texto
+              </Button>
+            </div>
+          </form>
+        )}
+      </section>
 
       {/* Lista de slides */}
       {slides.length === 0 ? (

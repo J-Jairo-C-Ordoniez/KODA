@@ -4,7 +4,7 @@ import { useEffect, useState, useRef } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cn } from "@/shared/utils/cn";
-import { businessNavItems } from "@/features/dashboard/business/components/sidebar/navItems";
+import { businessNavItems } from "@/features/dashboard/business/components/sidebar/data/navItems";
 
 export default function BusinessBottomNav() {
   const pathname = usePathname();

@@ -2,6 +2,7 @@
 
 import { ArrowCounterClockwiseIcon, CheckIcon } from "@phosphor-icons/react";
 import Button from "@/shared/components/Button";
+import AccountSectionHeader from "@/features/dashboard/business/components/sidebar/ui/AccountSectionHeader";
 import {
   ACCENT_PRESETS,
   FONT_SCALES,
@@ -28,12 +29,10 @@ export default function AppearanceTab() {
 
   return (
     <div className="space-y-8">
-      <header className="space-y-1">
-        <h3 className="text-2xl font-bold tracking-tight text-primary">Preferencias visuales</h3>
-        <p className="text-sm font-medium text-foreground/55">
-          Ajusta el aspecto y la comodidad del panel en este dispositivo.
-        </p>
-      </header>
+      <AccountSectionHeader
+        title="Apariencia."
+        description="Hazla sentir como tu marca."
+      />
 
       {/* Color de acento */}
       <section className="space-y-3">

@@ -2,6 +2,7 @@
 
 import { ReceiptIcon } from "@phosphor-icons/react";
 import { formatCurrency } from "@/lib/formatters";
+import AccountSectionHeader from "@/features/dashboard/business/components/sidebar/ui/AccountSectionHeader";
 import type { SubscriptionTransactionData } from "@/features/dashboard/business/api/subscription.api";
 
 const METHOD_LABELS: Record<string, string> = {
@@ -32,12 +33,10 @@ export default function SubscriptionHistoryTab({
 }: SubscriptionHistoryTabProps) {
   return (
     <div className="space-y-8">
-      <header className="space-y-1">
-        <h3 className="text-2xl font-bold tracking-tight text-primary">Historial de pagos</h3>
-        <p className="text-sm font-medium text-foreground/55">
-          Registro de renovaciones y pagos aplicados a tu suscripción.
-        </p>
-      </header>
+      <AccountSectionHeader
+        title="Historial."
+        description="Tus pagos, siempre claros."
+      />
 
       {transactions.length === 0 ? (
         <div className="rounded-3xl border border-dashed border-primary/15 py-14 px-6 text-center space-y-2">

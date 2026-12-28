@@ -140,12 +140,12 @@ export async function deleteHeroSlideApi(tenantId: string, slideId: string): Pro
 
 export async function reorderHeroSlidesApi(
   tenantId: string,
-  orderedIds: string[]
+  slideIds: string[]
 ): Promise<HeroSlideData[]> {
   const res = await fetch(`/api/${encodeURIComponent(tenantId)}/settings/hero`, {
     method: 'PATCH',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ orderedIds }),
+    body: JSON.stringify({ slideIds }),
   });
   return parseJsonResponse<HeroSlideData[]>(res, 'No se pudo reordenar la portada');
 }

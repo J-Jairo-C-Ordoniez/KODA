@@ -1,13 +1,14 @@
 "use client";
 
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useLayoutEffect, useRef } from "react";
 import { useSession, signOut } from "next-auth/react";
+import { gsap } from "gsap";
 import { cn } from "@/shared/utils/cn";
 import UserAvatar from "@/shared/components/UserAvatar";
-import UserAccountMenu from "@/features/dashboard/business/components/sidebar/UserAccountMenu";
-import PersonalizationModal from "@/features/dashboard/business/components/sidebar/PersonalizationModal";
-import ProfileModal from "@/features/dashboard/business/components/sidebar/ProfileModal";
-import SubscriptionModal from "@/features/dashboard/business/components/sidebar/SubscriptionModal";
+import UserAccountMenu from "@/features/dashboard/business/components/sidebar/ui/UserAccountMenu";
+import PersonalizationModal from "@/features/dashboard/business/components/sidebar/sections/personalization/PersonalizationModal";
+import ProfileModal from "@/features/dashboard/business/components/sidebar/sections/profile/ProfileModal";
+import SubscriptionModal from "@/features/dashboard/business/components/sidebar/sections/subscription/SubscriptionModal";
 
 interface MobileUserMenuProps {
   planName?: string;
@@ -20,7 +21,6 @@ export default function MobileUserMenu({ planName = "Sin plan" }: MobileUserMenu
   const [isProfileOpen, setIsProfileOpen] = useState(false);
   const [isSubscriptionOpen, setIsSubscriptionOpen] = useState(false);
   const [shouldRender, setShouldRender] = useState(false);
-  const [isVisible, setIsVisible] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
 
@@ -34,15 +34,34 @@ export default function MobileUserMenu({ planName = "Sin plan" }: MobileUserMenu
   useEffect(() => {
     if (isOpen) {
       setShouldRender(true);
-      requestAnimationFrame(() => {
-        requestAnimationFrame(() => setIsVisible(true));
-      });
-    } else {
-      setIsVisible(false);
-      const t = setTimeout(() => setShouldRender(false), 200);
-      return () => clearTimeout(t);
     }
   }, [isOpen]);
+
+  useLayoutEffect(() => {
+    if (!shouldRender || !menuRef.current) return;
+    const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const duration = prefersReducedMotion ? 0 : 0.22;
+    const context = gsap.context(() => {
+      if (isOpen) {
+        gsap.fromTo(
+          menuRef.current,
+          { autoAlpha: 0, y: -10, scale: 0.96 },
+          { autoAlpha: 1, y: 0, scale: 1, duration, ease: "power3.out" }
+        );
+      } else {
+        gsap.to(menuRef.current, {
+          autoAlpha: 0,
+          y: -6,
+          scale: 0.98,
+          duration,
+          ease: "power2.in",
+          onComplete: () => setShouldRender(false),
+        });
+      }
+    }, menuRef);
+
+    return () => context.revert();
+  }, [isOpen, shouldRender]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -75,18 +94,14 @@ export default function MobileUserMenu({ planName = "Sin plan" }: MobileUserMenu
   };
 
   return (
-    <div className="fixed top-4 left-4 z-[110] lg:hidden">
+    <div className="fixed top-4 left-4 z-1000 lg:hidden">
       {shouldRender && (
         <div
           ref={menuRef}
+          id="mobile-user-account-menu"
           role="menu"
-          className={cn(
-            "absolute top-full left-0 mt-2 w-72 overflow-hidden rounded-3xl border border-primary/[0.06] bg-background shadow-[0_14px_38px_rgba(9,9,11,0.10)]",
-            "origin-top-left transition-all duration-200",
-            isVisible
-              ? "translate-y-0 scale-100 opacity-100"
-              : "-translate-y-2 scale-95 opacity-0"
-          )}
+          aria-label="Menú de cuenta"
+          className="absolute top-full left-0 mt-2 w-72 origin-top-left overflow-hidden rounded-3xl border border-primary/10 bg-[#f8f7f3] shadow-[0_20px_60px_rgba(9,9,11,0.14)]"
         >
           <UserAccountMenu
             userName={userName}
@@ -109,6 +124,7 @@ export default function MobileUserMenu({ planName = "Sin plan" }: MobileUserMenu
         onClick={() => setIsOpen((v) => !v)}
         aria-expanded={isOpen}
         aria-haspopup="menu"
+        aria-controls="mobile-user-account-menu"
         aria-label="Menú de usuario"
         className={cn(
           "flex cursor-pointer items-center justify-center rounded-full outline-offset-2 transition-all duration-150 focus-visible:outline-2 focus-visible:outline-accent",

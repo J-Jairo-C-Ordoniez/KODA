@@ -11,6 +11,7 @@ import {
 } from "@phosphor-icons/react";
 import Button from "@/shared/components/Button";
 import UserAvatar from "@/shared/components/UserAvatar";
+import AccountSectionHeader from "@/features/dashboard/business/components/sidebar/ui/AccountSectionHeader";
 import {
   fetchProfileApi,
   removeAvatarApi,
@@ -154,12 +155,10 @@ export default function ProfileInfoTab() {
 
   return (
     <form onSubmit={handleSave} className="space-y-8">
-      <header className="space-y-1">
-        <h3 className="text-2xl font-bold tracking-tight text-primary">Datos personales</h3>
-        <p className="text-sm font-medium text-foreground/55">
-          Administra tu foto, nombre y verifica la información de tu cuenta.
-        </p>
-      </header>
+      <AccountSectionHeader
+        title="Datos personales."
+        description="Lo esencial, siempre actualizado."
+      />
 
       {feedback && (
         <div

@@ -1,18 +1,19 @@
 "use client";
 
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useLayoutEffect, useRef } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useSession, signOut } from "next-auth/react";
 import { DotsThreeIcon } from "@phosphor-icons/react";
+import { gsap } from "gsap";
 import { cn } from "@/shared/utils/cn";
 import Logo from "@/shared/components/Logo";
 import UserAvatar from "@/shared/components/UserAvatar";
-import { businessNavItems } from "@/features/dashboard/business/components/sidebar/navItems";
-import UserAccountMenu from "@/features/dashboard/business/components/sidebar/UserAccountMenu";
-import PersonalizationModal from "@/features/dashboard/business/components/sidebar/PersonalizationModal";
-import ProfileModal from "@/features/dashboard/business/components/sidebar/ProfileModal";
-import SubscriptionModal from "@/features/dashboard/business/components/sidebar/SubscriptionModal";
+import { businessNavItems } from "@/features/dashboard/business/components/sidebar/data/navItems";
+import UserAccountMenu from "@/features/dashboard/business/components/sidebar/ui/UserAccountMenu";
+import PersonalizationModal from "@/features/dashboard/business/components/sidebar/sections/personalization/PersonalizationModal";
+import ProfileModal from "@/features/dashboard/business/components/sidebar/sections/profile/ProfileModal";
+import SubscriptionModal from "@/features/dashboard/business/components/sidebar/sections/subscription/SubscriptionModal";
 import {
   applyVisualPreferences,
   useUiPreferencesStore,
@@ -30,7 +31,6 @@ export default function Sidebar({ planName = "Sin plan" }: SidebarProps) {
   const [isProfileOpen, setIsProfileOpen] = useState(false);
   const [isSubscriptionOpen, setIsSubscriptionOpen] = useState(false);
   const [shouldRender, setShouldRender] = useState(false);
-  const [isVisible, setIsVisible] = useState(false);
   const popoverRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
 
@@ -54,15 +54,34 @@ export default function Sidebar({ planName = "Sin plan" }: SidebarProps) {
   useEffect(() => {
     if (isPopoverOpen) {
       setShouldRender(true);
-      requestAnimationFrame(() => {
-        requestAnimationFrame(() => setIsVisible(true));
-      });
-    } else {
-      setIsVisible(false);
-      const t = setTimeout(() => setShouldRender(false), 200);
-      return () => clearTimeout(t);
     }
   }, [isPopoverOpen]);
+
+  useLayoutEffect(() => {
+    if (!shouldRender || !popoverRef.current) return;
+    const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const duration = prefersReducedMotion ? 0 : 0.22;
+    const context = gsap.context(() => {
+      if (isPopoverOpen) {
+        gsap.fromTo(
+          popoverRef.current,
+          { autoAlpha: 0, y: 10, scale: 0.96 },
+          { autoAlpha: 1, y: 0, scale: 1, duration, ease: "power3.out" }
+        );
+      } else {
+        gsap.to(popoverRef.current, {
+          autoAlpha: 0,
+          y: 6,
+          scale: 0.98,
+          duration,
+          ease: "power2.in",
+          onComplete: () => setShouldRender(false),
+        });
+      }
+    }, popoverRef);
+
+    return () => context.revert();
+  }, [isPopoverOpen, shouldRender]);
 
   useEffect(() => {
     if (!isPopoverOpen) return;
@@ -96,7 +115,6 @@ export default function Sidebar({ planName = "Sin plan" }: SidebarProps) {
 
   return (
     <aside
-      role="navigation"
       className={cn(
         "hidden lg:flex flex-col h-screen py-4 shrink-0 bg-background border-r border-primary/10 relative transition-all duration-300",
         isCompact && "w-20 px-2",
@@ -146,7 +164,7 @@ export default function Sidebar({ planName = "Sin plan" }: SidebarProps) {
                   isCompact && "justify-center w-12 h-12",
                   isExpanded && "justify-start gap-3.5 w-full px-5 py-2.5",
                   sidebarMode === "auto" &&
-                    "justify-center 2xl:justify-start gap-0 2xl:gap-3.5 w-12 h-12 2xl:w-full 2xl:h-auto 2xl:px-5 2xl:py-2.5",
+                  "justify-center 2xl:justify-start gap-0 2xl:gap-3.5 w-12 h-12 2xl:w-full 2xl:h-auto 2xl:px-5 2xl:py-2.5",
                   isActive
                     ? "bg-primary text-background shadow-sm"
                     : "text-foreground/75 hover:bg-primary/8 hover:text-foreground"
@@ -173,7 +191,6 @@ export default function Sidebar({ planName = "Sin plan" }: SidebarProps) {
           })}
         </div>
 
-        {/* Profile section */}
         <div
           className={cn(
             "mt-auto pt-4 relative w-full",
@@ -185,16 +202,15 @@ export default function Sidebar({ planName = "Sin plan" }: SidebarProps) {
           {shouldRender && (
             <div
               ref={popoverRef}
+              id="user-account-menu"
               role="menu"
+              aria-label="Menú de cuenta"
               className={cn(
-                "absolute w-72 z-50 rounded-3xl border border-primary/[0.06] bg-background shadow-[0_14px_38px_rgba(9,9,11,0.10)] overflow-hidden transition-all duration-200",
+                "absolute z-50 w-72 overflow-hidden rounded-3xl border border-primary/10 bg-[#f8f7f3] shadow-[0_20px_60px_rgba(9,9,11,0.14)]",
                 isCompact && "bottom-0 left-full ml-3 origin-bottom-left",
                 isExpanded && "bottom-full left-0 right-auto mb-3 origin-bottom",
                 sidebarMode === "auto" &&
-                  "bottom-0 left-full ml-3 2xl:bottom-full 2xl:left-0 2xl:right-auto 2xl:ml-0 2xl:mb-3 origin-bottom-left 2xl:origin-bottom",
-                isVisible
-                  ? "opacity-100 scale-100 translate-y-0"
-                  : "opacity-0 scale-95 translate-y-2"
+                "bottom-0 left-full ml-3 2xl:bottom-full 2xl:left-0 2xl:right-auto 2xl:ml-0 2xl:mb-3 origin-bottom-left 2xl:origin-bottom"
               )}
             >
               <UserAccountMenu
@@ -218,6 +234,7 @@ export default function Sidebar({ planName = "Sin plan" }: SidebarProps) {
             onClick={() => setIsPopoverOpen((v) => !v)}
             aria-expanded={isPopoverOpen}
             aria-haspopup="menu"
+            aria-controls="user-account-menu"
             aria-label={userName}
             title={userName}
             className={cn(
@@ -225,7 +242,7 @@ export default function Sidebar({ planName = "Sin plan" }: SidebarProps) {
               isCompact && "justify-center w-12 h-12 p-1",
               isExpanded && "justify-start gap-3 w-full p-2 pr-3.5",
               sidebarMode === "auto" &&
-                "justify-center 2xl:justify-start gap-0 2xl:gap-3 w-12 h-12 2xl:w-full 2xl:h-auto p-1 2xl:p-2 2xl:pr-3.5",
+              "justify-center 2xl:justify-start gap-0 2xl:gap-3 w-12 h-12 2xl:w-full 2xl:h-auto p-1 2xl:p-2 2xl:pr-3.5",
               isPopoverOpen && "bg-primary/8"
             )}
           >
@@ -238,10 +255,10 @@ export default function Sidebar({ planName = "Sin plan" }: SidebarProps) {
                 sidebarMode === "auto" && "hidden 2xl:block"
               )}
             >
-              <p className="truncate text-sm font-semibold leading-tight tracking-tight text-primary">
+              <p className="truncate text-md font-semibold leading-tight tracking-tight text-primary">
                 {userName}
               </p>
-              <p className="mt-0.5 truncate text-xs font-medium leading-tight text-foreground/55">
+              <p className="mt-0.5 truncate text-sm font-medium leading-tight text-foreground/55">
                 {userPlan}
               </p>
             </div>

@@ -4,6 +4,7 @@ import { useState } from "react";
 import { signOut, useSession } from "next-auth/react";
 import { SignOutIcon, SpinnerGapIcon } from "@phosphor-icons/react";
 import Button from "@/shared/components/Button";
+import AccountSectionHeader from "@/features/dashboard/business/components/sidebar/ui/AccountSectionHeader";
 import {
   changePasswordApi,
   revokeAllSessionsApi,
@@ -71,12 +72,10 @@ export default function ProfileSecurityTab() {
 
   return (
     <div className="space-y-8">
-      <header className="space-y-1">
-        <h3 className="text-2xl font-bold tracking-tight text-primary">Seguridad</h3>
-        <p className="text-sm font-medium text-foreground/55">
-          Actualiza tu contraseña y controla las sesiones activas de tu cuenta.
-        </p>
-      </header>
+      <AccountSectionHeader
+        title="Seguridad."
+        description="Protege lo que te importa."
+      />
 
       {feedback && (
         <div

@@ -24,10 +24,6 @@ interface UserAvatarProps {
   className?: string;
 }
 
-/**
- * Displays a user's photo when available and falls back to a deterministic
- * minimalist Facehash character avatar.
- */
 export default function UserAvatar({
   name,
   src,

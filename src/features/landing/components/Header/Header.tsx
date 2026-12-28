@@ -64,7 +64,7 @@ export default function Header() {
         aria-label="Navegación de Koda"
         aria-hidden={!isVisible}
         inert={!isVisible}
-        className={`fixed inset-x-0 top-0 z-[1001] h-[52px] border-b border-primary/10 bg-background/92 px-4 backdrop-blur-xl transition-[transform,opacity] duration-500 ease-out sm:px-6 lg:bottom-auto max-lg:top-auto max-lg:bottom-0 max-lg:h-[calc(52px+env(safe-area-inset-bottom))] max-lg:border-t max-lg:border-b-0 max-lg:pb-[env(safe-area-inset-bottom)] ${
+        className={`fixed inset-x-0 top-0 z-2000 h-13 border-b border-primary/10 bg-background/92 px-4 backdrop-blur-xl transition-[transform,opacity] duration-500 ease-out sm:px-6 lg:bottom-auto max-lg:top-auto max-lg:bottom-0 max-lg:h-[calc(52px+env(safe-area-inset-bottom))] max-lg:border-t max-lg:border-b-0 max-lg:pb-[env(safe-area-inset-bottom)] ${
           isVisible
             ? "translate-y-0 opacity-100"
             : "pointer-events-none opacity-0 lg:-translate-y-full max-lg:translate-y-full"
@@ -125,7 +125,7 @@ export default function Header() {
         aria-hidden={!isMenuOpen}
         inert={!isMenuOpen}
         aria-label="Menú de navegación"
-        className={`fixed inset-0 z-[1000] lg:hidden ${isMenuOpen ? "pointer-events-auto" : "pointer-events-none"}`}
+        className={`fixed inset-0 z-1500 lg:hidden ${isMenuOpen ? "pointer-events-auto" : "pointer-events-none"}`}
       >
         <Nav navLinks={navLinks} setIsMenuOpen={setIsMenuOpen} isOpen={isMenuOpen} />
       </div>

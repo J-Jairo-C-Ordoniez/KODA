@@ -2,6 +2,7 @@
 
 import { CheckIcon, CalendarBlankIcon, CrownSimpleIcon } from "@phosphor-icons/react";
 import { formatCurrency } from "@/lib/formatters";
+import AccountSectionHeader from "@/features/dashboard/business/components/sidebar/ui/AccountSectionHeader";
 import type {
   PlanData,
   SubscriptionDetails,
@@ -56,12 +57,10 @@ export default function SubscriptionPlanTab({
 
   return (
     <div className="space-y-8">
-      <header className="space-y-1">
-        <h3 className="text-2xl font-bold tracking-tight text-primary">Plan actual</h3>
-        <p className="text-sm font-medium text-foreground/55">
-          Consulta el estado de tu suscripción, vigencia y planes disponibles en KODA.
-        </p>
-      </header>
+      <AccountSectionHeader
+        title="Plan actual."
+        description="Impulsa tu negocio."
+      />
 
       {/* Current subscription card */}
       {subscription ? (

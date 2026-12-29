@@ -1,28 +1,14 @@
 'use client';
 
-import Button from "@/shared/components/Button";
-
 interface SidebarHeaderProps {
-  selectedProductId: string | null;
-  onSelectAll: () => void;
+  selectedProductId?: string | null;
+  onSelectAll?: () => void;
 }
 
-export default function SidebarHeader({ selectedProductId, onSelectAll }: SidebarHeaderProps) {
+export default function SidebarHeader({}: SidebarHeaderProps) {
   return (
-    <header className="flex flex-col items-start gap-3 px-5 mb-6">
-      <h2 className="text-xl font-bold text-primary tracking-tight leading-tight">
-        Productos
-      </h2>
-      {selectedProductId && (
-        <Button
-          variant="secondary"
-          className="shrink-0"
-          size="sm"
-          onClick={onSelectAll}
-        >
-          Ver Todo
-        </Button>
-      )}
-    </header>
+    <h2 className="mb-6 flex min-h-11 items-center px-3 text-xl font-semibold leading-[1.08] tracking-[-0.03em] text-primary sm:text-2xl">
+      Productos
+    </h2>
   );
 }

@@ -8,6 +8,7 @@ import type { Product, Variant } from '@/features/dashboard/business/api/product
 import type { ToastType } from '@/shared/hooks/useToast';
 
 import VariantCard from '@/features/dashboard/business/components/main/sections/products/Main/ui/VariantCard';
+import VariantCardSkeleton from '@/features/dashboard/business/components/main/sections/products/Main/ui/VariantCardSkeleton';
 import VariantForm from '@/features/dashboard/business/components/main/sections/products/Main/ui/VariantForm';
 import ProductForm from '@/features/dashboard/business/components/main/sections/products/Main/ui/ProductForm';
 import CategoryForm from '@/features/dashboard/business/components/main/sections/products/Main/ui/CategoryForm';
@@ -317,7 +318,18 @@ export default function ProductsMain({ showToast, isSidebarOpen }: ProductsMainP
                         </article>
                     )}
 
-                    {!error && displayedVariants.length === 0 ? (
+                    {!error && isLoadingVariants ? (
+                        <div
+                            role="status"
+                            aria-busy="true"
+                            aria-label="Cargando variantes"
+                            className={`grid grid-cols-1 gap-4 @2xl:grid-cols-2 ${isSidebarOpen ? '' : '@4xl:grid-cols-3'}`}
+                        >
+                            {Array.from({ length: 6 }).map((_, index) => (
+                                <VariantCardSkeleton key={index} />
+                            ))}
+                        </div>
+                    ) : !error && displayedVariants.length === 0 ? (
                         <article
                             aria-label={selectedProduct ? 'Sin variantes registradas' : 'Catálogo vacío'}
                             className="mx-auto flex min-h-[56svh] w-full max-w-3xl flex-col items-center justify-center px-6 py-20 text-center sm:px-8"
@@ -357,7 +369,7 @@ export default function ProductsMain({ showToast, isSidebarOpen }: ProductsMainP
                         </article>
                     ) : !error ? (
                         <>
-                            <div className={`grid grid-cols-1 gap-4 @lg:grid-cols-2 ${isSidebarOpen ? '' : '@4xl:grid-cols-3'}`}>
+                            <div className={`grid grid-cols-1 gap-4 @2xl:grid-cols-2 ${isSidebarOpen ? '' : '@4xl:grid-cols-3'}`}>
                                 {displayedVariants.map((variant, index) => (
                                     <VariantCard
                                         key={variant.variantId}

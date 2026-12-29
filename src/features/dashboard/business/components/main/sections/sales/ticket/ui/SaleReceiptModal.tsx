@@ -1,5 +1,6 @@
 'use client';
 
+import { useEffect } from 'react';
 import { CheckCircleIcon, WhatsappLogoIcon, XIcon } from '@phosphor-icons/react';
 import { formatCurrency } from '@/lib/formatters';
 import Button from '@/shared/components/Button';
@@ -66,109 +67,148 @@ interface SaleReceiptModalProps {
 }
 
 export default function SaleReceiptModal({ receipt, onClose }: SaleReceiptModalProps) {
+  useEffect(() => {
+    if (!receipt) return;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') onClose();
+    };
+    document.addEventListener('keydown', handleKeyDown);
+    return () => document.removeEventListener('keydown', handleKeyDown);
+  }, [receipt, onClose]);
+
   if (!receipt) return null;
 
   const whatsappUrl = buildWhatsAppReceiptUrl(receipt);
 
   return (
-    <>
+    <div className="fixed inset-0 z-150 flex items-center justify-center p-4 sm:p-6">
       <div
         onClick={onClose}
-        className="fixed inset-0 z-140 bg-black/20 backdrop-blur-[2px] transition-opacity"
+        aria-hidden="true"
+        className="absolute inset-0 bg-[#1e1b17]/30 backdrop-blur-sm animate-in fade-in duration-200"
       />
-      <div className="fixed inset-0 z-150 flex items-center justify-center p-4">
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label="Comprobante de venta"
-          className="flex w-full max-w-sm flex-col overflow-hidden rounded-3xl border border-primary/10 bg-background/95 shadow-2xl backdrop-blur-sm md:rounded-4xl"
-        >
-          <header className="flex items-center justify-between border-b border-primary/10 px-5 py-4">
-            <div className="flex items-center gap-2.5">
-              <CheckCircleIcon size={24} weight="fill" className="text-emerald-600" />
-              <div>
-                <h3 className="text-base font-bold text-primary leading-tight">Venta registrada</h3>
-                <p className="text-xs font-medium text-foreground/50">
-                  Ref. {receipt.saleId.slice(-6).toUpperCase()} · {METHOD_LABELS[receipt.paymentMethod]}
-                </p>
-              </div>
-            </div>
-            <button
-              type="button"
-              onClick={onClose}
-              aria-label="Cerrar comprobante"
-              className="rounded-xl p-2 text-primary/70 hover:bg-primary/5 hover:text-primary cursor-pointer"
-            >
-              <XIcon size={18} />
-            </button>
-          </header>
 
-          <div className="space-y-4 p-5 max-h-[60vh] overflow-y-auto custom-scrollbar">
+      <section
+        role="dialog"
+        aria-modal="true"
+        aria-label="Comprobante de venta"
+        className="relative flex max-h-[92dvh] w-full max-w-lg flex-col overflow-hidden rounded-[2rem] border border-primary/10 bg-[#f8f7f3] text-primary shadow-2xl animate-in fade-in zoom-in-95 duration-200 sm:max-w-xl"
+      >
+        <header className="flex items-start justify-between gap-4 px-6 pb-4 pt-6 sm:px-8 sm:pt-7">
+          <div className="flex items-start gap-3">
+            <CheckCircleIcon
+              size={30}
+              weight="fill"
+              aria-hidden="true"
+              className="mt-0.5 shrink-0 text-emerald-600"
+            />
+            <div>
+              <h2 className="text-2xl font-semibold leading-tight tracking-[-0.03em] text-primary sm:text-3xl">
+                Venta registrada.
+              </h2>
+              <p className="mt-1 text-sm font-medium text-foreground/60 sm:text-base tabular-nums">
+                Ref. {receipt.saleId.slice(-6).toUpperCase()} · {METHOD_LABELS[receipt.paymentMethod]}
+              </p>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Cerrar comprobante"
+            className="inline-flex size-9 shrink-0 items-center justify-center rounded-full text-primary/75 transition-colors hover:bg-primary/5 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent cursor-pointer"
+          >
+            <XIcon size={20} weight="regular" aria-hidden="true" />
+          </button>
+        </header>
+
+        <div className="custom-scrollbar flex-1 space-y-5 overflow-y-auto px-6 pb-6 sm:px-8">
+          <div className="rounded-3xl border border-primary/[0.06] bg-background p-6 shadow-[0_14px_38px_rgba(9,9,11,0.06)]">
             {receipt.customerName && (
-              <div className="rounded-2xl bg-primary/[0.03] px-3.5 py-2.5 text-sm">
-                <span className="text-foreground/50">Cliente: </span>
-                <span className="font-semibold text-primary">{receipt.customerName}</span>
+              <div className="mb-4 flex items-center justify-between gap-2 border-b border-primary/8 pb-4 text-sm sm:text-base">
+                <span className="font-medium text-foreground/55">Cliente</span>
+                <span className="truncate font-semibold text-primary">
+                  {receipt.customerName}
+                </span>
               </div>
             )}
 
-            <ul className="divide-y divide-primary/10 text-sm">
+            <ul className="divide-y divide-primary/8 text-sm sm:text-base">
               {receipt.items.map((item, idx) => (
-                <li key={idx} className="flex items-center justify-between gap-3 py-2">
+                <li
+                  key={idx}
+                  className="flex items-center justify-between gap-3 py-3 first:pt-0 last:pb-0"
+                >
                   <div className="min-w-0">
-                    <p className="font-medium text-primary truncate">{item.name}</p>
-                    <p className="text-xs text-foreground/50">
+                    <p className="truncate font-semibold text-primary">{item.name}</p>
+                    <p className="mt-0.5 text-xs font-medium text-foreground/55 sm:text-sm tabular-nums">
                       {item.quantity} × {formatCurrency(item.finalPrice)}
                     </p>
                   </div>
-                  <span className="font-semibold text-primary tabular-nums shrink-0">
+                  <span className="shrink-0 font-semibold text-primary tabular-nums">
                     {formatCurrency(item.finalPrice * item.quantity)}
                   </span>
                 </li>
               ))}
             </ul>
 
-            <div className="space-y-1.5 border-t border-primary/10 pt-3 text-sm">
+            <div className="mt-4 space-y-2 border-t border-primary/8 pt-4 text-sm sm:text-base">
               {receipt.discountTotal > 0 && (
                 <>
-                  <div className="flex justify-between text-foreground/55">
+                  <div className="flex justify-between text-foreground/60">
                     <span>Subtotal</span>
-                    <span className="tabular-nums">{formatCurrency(receipt.subtotal)}</span>
+                    <span className="font-medium tabular-nums">
+                      {formatCurrency(receipt.subtotal)}
+                    </span>
                   </div>
-                  <div className="flex justify-between text-emerald-600 font-medium">
+                  <div className="flex justify-between font-medium text-emerald-600">
                     <span>Descuentos</span>
                     <span className="tabular-nums">-{formatCurrency(receipt.discountTotal)}</span>
                   </div>
                 </>
               )}
-              <div className="flex justify-between text-base font-bold text-primary pt-1">
-                <span>Total cobrado</span>
-                <span className="tabular-nums">{formatCurrency(receipt.total)}</span>
+
+              <div className="flex items-baseline justify-between pt-2">
+                <span className="text-base font-semibold tracking-[-0.02em] text-primary sm:text-lg">
+                  Total cobrado
+                </span>
+                <span className="text-2xl font-semibold leading-none tracking-tight text-primary tabular-nums sm:text-3xl">
+                  {formatCurrency(receipt.total)}
+                </span>
               </div>
             </div>
-
-            {receipt.notes && (
-              <p className="rounded-2xl border border-primary/10 bg-primary/[0.02] px-3.5 py-2 text-xs text-foreground/65">
-                <strong>Nota:</strong> {receipt.notes}
-              </p>
-            )}
           </div>
 
-          <footer className="flex flex-col gap-2 border-t border-primary/10 p-4 sm:p-5">
-            <a
-              href={whatsappUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-emerald-600 px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-emerald-700"
-            >
-              <WhatsappLogoIcon size={19} weight="fill" />
-              Compartir por WhatsApp
-            </a>
-            <Button variant="secondary" onClick={onClose} className="w-full">
-              Nueva venta
-            </Button>
-          </footer>
+          {receipt.notes && (
+            <div className="rounded-2xl border border-primary/10 bg-background px-4 py-3 text-sm text-foreground/70">
+              <span className="font-semibold text-primary">Nota: </span>
+              {receipt.notes}
+            </div>
+          )}
         </div>
-      </div>
-    </>
+
+        <footer className="flex flex-col-reverse gap-2.5 border-t border-primary/10 px-6 py-5 sm:flex-row sm:items-center sm:justify-end sm:gap-3 sm:px-8">
+          <Button
+            type="button"
+            variant="outline"
+            shape="pill"
+            size="lg"
+            onClick={onClose}
+            className="w-full sm:w-auto"
+          >
+            Nueva venta
+          </Button>
+          <a
+            href={whatsappUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-full bg-emerald-600 px-6 text-base font-medium text-white transition-colors hover:bg-emerald-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-2 sm:w-auto"
+          >
+            <WhatsappLogoIcon size={20} weight="fill" aria-hidden="true" />
+            Compartir por WhatsApp
+          </a>
+        </footer>
+      </section>
+    </div>
   );
 }

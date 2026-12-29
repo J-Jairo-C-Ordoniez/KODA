@@ -61,6 +61,7 @@ const variantRepository = {
               { color: { contains: search, mode: 'insensitive' } },
               { size: { contains: search, mode: 'insensitive' } },
               { product: { name: { contains: search, mode: 'insensitive' } } },
+              { product: { category: { name: { contains: search, mode: 'insensitive' } } } },
             ],
           }
         : {}),

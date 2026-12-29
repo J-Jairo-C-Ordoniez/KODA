@@ -11,6 +11,12 @@ import {
   XIcon,
 } from '@phosphor-icons/react';
 import { formatCurrency } from '@/lib/formatters';
+import {
+  createCustomerSchema,
+  extractCustomersFieldErrors,
+  formatColombianPhoneInput,
+  normalizeCustomerPhone,
+} from '@/features/dashboard/business/schemas/customers.schemas';
 import type { CustomerOption } from '@/features/dashboard/business/api/dashboard.api';
 import Button from '@/shared/components/Button';
 
@@ -34,6 +40,9 @@ interface CheckoutModalProps {
   }) => Promise<any>;
 }
 
+const inputClass =
+  'w-full rounded-2xl border border-primary/15 bg-background px-4 py-3.5 text-base font-normal text-primary placeholder:text-foreground/40 outline-none transition-colors duration-200 focus:border-[#4c83df] focus:ring-2 focus:ring-[#4c83df]/20';
+
 export default function CheckoutModal({
   isOpen,
   total,
@@ -54,6 +63,7 @@ export default function CheckoutModal({
   const [isCreatingCustomer, setIsCreatingCustomer] = useState(false);
   const [newCustomerName, setNewCustomerName] = useState('');
   const [newCustomerPhone, setNewCustomerPhone] = useState('');
+  const [customerFieldErrors, setCustomerFieldErrors] = useState<Record<string, string[]>>({});
   const [isSavingCustomer, setIsSavingCustomer] = useState(false);
 
   useEffect(() => {
@@ -65,10 +75,20 @@ export default function CheckoutModal({
       setIsCreatingCustomer(false);
       setNewCustomerName('');
       setNewCustomerPhone('');
+      setCustomerFieldErrors({});
     }
   }, [isOpen]);
 
-  const selectedCustomer = customers.find(c => c.customerId === selectedCustomerId);
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') onClose();
+    };
+    document.addEventListener('keydown', handleKeyDown);
+    return () => document.removeEventListener('keydown', handleKeyDown);
+  }, [isOpen, onClose]);
+
+  const selectedCustomer = customers.find((c) => c.customerId === selectedCustomerId);
 
   const handleSelectPayment = (method: 'cash' | 'transfer' | 'debt') => {
     setPaymentMethod(method);
@@ -81,16 +101,22 @@ export default function CheckoutModal({
   const handleCreateCustomer = async () => {
     if (!onCreateCustomer) return;
     setError(null);
+    setCustomerFieldErrors({});
 
-    if (!newCustomerName.trim() || !newCustomerPhone.trim()) {
-      setError('Ingresa el nombre y teléfono del nuevo cliente.');
+    const parsed = createCustomerSchema.safeParse({
+      name: newCustomerName,
+      phone: newCustomerPhone,
+    });
+
+    if (!parsed.success) {
+      setCustomerFieldErrors(extractCustomersFieldErrors(parsed.error));
       return;
     }
 
     setIsSavingCustomer(true);
     const res = await onCreateCustomer({
-      name: newCustomerName.trim(),
-      phone: newCustomerPhone.trim(),
+      name: parsed.data.name,
+      phone: normalizeCustomerPhone(parsed.data.phone),
     });
     setIsSavingCustomer(false);
 
@@ -99,6 +125,7 @@ export default function CheckoutModal({
       setIsCreatingCustomer(false);
       setNewCustomerName('');
       setNewCustomerPhone('');
+      setCustomerFieldErrors({});
     } else {
       setError(res.error || 'No se pudo crear el cliente.');
     }
@@ -127,220 +154,295 @@ export default function CheckoutModal({
   if (!isOpen) return null;
 
   return (
-    <>
+    <div className="fixed inset-0 z-150 flex items-center justify-center p-4 sm:p-6">
       <div
         onClick={onClose}
-        className="fixed inset-0 z-30 bg-black/10 backdrop-blur-[1px] transition-opacity w-full h-full"
+        aria-hidden="true"
+        className="absolute inset-0 bg-[#1e1b17]/30 backdrop-blur-sm animate-in fade-in duration-200"
       />
 
-      <div className="fixed inset-0 z-150 flex items-center justify-center p-4">
-        <div role="dialog" aria-modal="true" aria-label="Procesar cobro" className="flex w-full max-w-sm flex-col overflow-hidden rounded-3xl border border-primary/10 bg-background/95 shadow-2xl backdrop-blur-sm md:rounded-4xl max-h-[90vh]">
-          <header className="flex items-center justify-between border-b border-primary/10 px-4 py-4 sm:px-6">
-            <div>
-              <h3 className="text-base font-medium leading-relaxed text-foreground/75 sm:text-md">
-                Procesar Cobro
-              </h3>
-              <p className="text-sm font-medium leading-relaxed text-foreground/50">
-                Punto de Venta
-              </p>
-            </div>
-            <button
-              onClick={onClose}
-              className="rounded-xl border border-transparent p-2 text-primary transition-all duration-200 hover:border-primary/10 hover:bg-primary/5 hover:shadow-sm active:scale-95 cursor-pointer"
-              aria-label="Cerrar modal de cobro"
-            >
-              <XIcon size={20} />
-            </button>
-          </header>
+      <section
+        role="dialog"
+        aria-modal="true"
+        aria-label="Procesar cobro"
+        className="relative flex max-h-[92dvh] w-full max-w-lg flex-col overflow-hidden rounded-[2rem] border border-primary/10 bg-[#f8f7f3] text-primary shadow-2xl animate-in fade-in zoom-in-95 duration-200 sm:max-w-xl"
+      >
+        <header className="flex items-start justify-between gap-4 px-6 pb-4 pt-6 sm:px-8 sm:pt-7">
+          <div>
+            <h2 className="text-2xl font-semibold leading-tight tracking-[-0.03em] text-primary sm:text-3xl">
+              Procesar cobro.
+            </h2>
+            <p className="mt-1 text-sm font-medium text-foreground/60 sm:text-base">
+              Confirma el método de pago para registrar la venta.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Cerrar modal de cobro"
+            className="inline-flex size-9 shrink-0 items-center justify-center rounded-full text-primary/75 transition-colors hover:bg-primary/5 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent cursor-pointer"
+          >
+            <XIcon size={20} weight="regular" aria-hidden="true" />
+          </button>
+        </header>
 
-          <div className="border-b border-primary/10 px-4 py-4 text-center sm:px-6">
-            <span className="mb-0.5 block text-sm font-medium leading-relaxed text-foreground/50">
+        <form
+          onSubmit={handleSubmit}
+          className="custom-scrollbar flex-1 space-y-6 overflow-y-auto px-6 pb-6 sm:px-8"
+        >
+          <div className="rounded-3xl border border-primary/[0.06] bg-background px-6 py-5 text-center shadow-[0_14px_38px_rgba(9,9,11,0.06)]">
+            <span className="block text-sm font-medium text-foreground/55">
               Total a pagar
             </span>
-            <span className="text-2xl font-bold leading-relaxed text-primary sm:text-3xl">
+            <span className="mt-1.5 block text-4xl font-semibold leading-none tracking-tight text-primary tabular-nums sm:text-[2.75rem]">
               {formatCurrency(total)}
             </span>
           </div>
 
-          <form
-            onSubmit={handleSubmit}
-            className="space-y-5 p-4 sm:p-6 overflow-y-auto custom-scrollbar"
-          >
-            {error && (
-              <div className="rounded-2xl border border-red-500/30 bg-red-500/10 p-3.5 text-sm font-medium text-red-600">
-                {error}
-              </div>
-            )}
-
-            <div className="space-y-2">
-              <label className="block text-sm font-medium leading-relaxed text-foreground/75">
-                Método de Pago *
-              </label>
-              <div className="grid grid-cols-3 gap-2">
-                <button
-                  type="button"
-                  onClick={() => handleSelectPayment('cash')}
-                  className={`flex flex-col items-center justify-center gap-1.5 rounded-2xl border p-3 text-sm font-medium leading-relaxed transition-all cursor-pointer ${paymentMethod === 'cash'
-                    ? 'border-primary bg-primary text-background shadow-sm'
-                    : 'border-primary/10 bg-background text-foreground/75 hover:bg-primary/2'
-                    }`}
-                >
-                  <MoneyIcon size={20} weight="bold" />
-                  Efectivo
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => handleSelectPayment('transfer')}
-                  className={`flex flex-col items-center justify-center gap-1.5 rounded-2xl border p-3 text-sm font-medium leading-relaxed transition-all cursor-pointer ${paymentMethod === 'transfer'
-                    ? 'border-primary bg-primary text-background shadow-sm'
-                    : 'border-primary/10 bg-background text-foreground/75 hover:bg-primary/2'
-                    }`}
-                >
-                  <DeviceMobileIcon size={20} weight="bold" />
-                  Transf.
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => handleSelectPayment('debt')}
-                  className={`flex flex-col items-center justify-center gap-1.5 rounded-2xl border p-3 text-sm font-medium leading-relaxed transition-all cursor-pointer ${paymentMethod === 'debt'
-                    ? 'border-amber-600 bg-amber-600 text-white shadow-sm'
-                    : 'border-amber-200 bg-background text-amber-800 hover:bg-amber-50'
-                    }`}
-                >
-                  <UserIcon size={20} weight="bold" />
-                  Fiado
-                </button>
-              </div>
+          {error && (
+            <div
+              role="alert"
+              className="flex items-center gap-2.5 rounded-2xl border border-red-500/30 bg-red-500/10 p-4 text-sm font-medium text-red-600"
+            >
+              <WarningCircleIcon size={18} weight="fill" className="shrink-0" aria-hidden="true" />
+              <span>{error}</span>
             </div>
+          )}
 
-            {paymentMethod === 'debt' && (
-              <div className="space-y-2.5">
-                <div className="flex items-center justify-between gap-2">
-                  <label className="block text-sm font-medium leading-relaxed text-foreground/75">
-                    Cliente *
-                  </label>
-                  {onCreateCustomer && (
-                    <button
-                      type="button"
-                      onClick={() => setIsCreatingCustomer(prev => !prev)}
-                      className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline cursor-pointer"
-                    >
-                      <PlusIcon size={12} weight="bold" />
-                      {isCreatingCustomer ? 'Seleccionar existente' : 'Nuevo cliente'}
-                    </button>
-                  )}
-                </div>
+          <div className="space-y-2.5">
+            <label className="block text-base font-semibold leading-snug tracking-[-0.02em] text-primary">
+              Método de pago
+            </label>
+            <div className="grid grid-cols-3 gap-2.5 sm:gap-3">
+              <button
+                type="button"
+                onClick={() => handleSelectPayment('cash')}
+                aria-pressed={paymentMethod === 'cash'}
+                className={`flex flex-col items-center justify-center gap-2 rounded-2xl border px-3 py-4 text-sm font-medium transition-all cursor-pointer sm:text-base ${
+                  paymentMethod === 'cash'
+                    ? 'border-primary bg-primary text-background shadow-sm'
+                    : 'border-primary/10 bg-background text-foreground/75 hover:bg-primary/5 hover:text-primary'
+                }`}
+              >
+                <MoneyIcon
+                  size={24}
+                  weight={paymentMethod === 'cash' ? 'fill' : 'regular'}
+                  aria-hidden="true"
+                />
+                Efectivo
+              </button>
 
-                {isCreatingCustomer ? (
-                  <div className="space-y-2.5 rounded-2xl border border-primary/10 bg-primary/[0.02] p-3">
+              <button
+                type="button"
+                onClick={() => handleSelectPayment('transfer')}
+                aria-pressed={paymentMethod === 'transfer'}
+                className={`flex flex-col items-center justify-center gap-2 rounded-2xl border px-3 py-4 text-sm font-medium transition-all cursor-pointer sm:text-base ${
+                  paymentMethod === 'transfer'
+                    ? 'border-primary bg-primary text-background shadow-sm'
+                    : 'border-primary/10 bg-background text-foreground/75 hover:bg-primary/5 hover:text-primary'
+                }`}
+              >
+                <DeviceMobileIcon
+                  size={24}
+                  weight={paymentMethod === 'transfer' ? 'fill' : 'regular'}
+                  aria-hidden="true"
+                />
+                Transf.
+              </button>
+
+              <button
+                type="button"
+                onClick={() => handleSelectPayment('debt')}
+                aria-pressed={paymentMethod === 'debt'}
+                className={`flex flex-col items-center justify-center gap-2 rounded-2xl border px-3 py-4 text-sm font-medium transition-all cursor-pointer sm:text-base ${
+                  paymentMethod === 'debt'
+                    ? 'border-amber-600 bg-amber-600 text-white shadow-sm'
+                    : 'border-amber-500/30 bg-background text-amber-800 hover:bg-amber-50'
+                }`}
+              >
+                <UserIcon
+                  size={24}
+                  weight={paymentMethod === 'debt' ? 'fill' : 'regular'}
+                  aria-hidden="true"
+                />
+                Fiado
+              </button>
+            </div>
+          </div>
+
+          {paymentMethod === 'debt' && (
+            <div className="space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <label className="block text-base font-semibold leading-snug tracking-[-0.02em] text-primary">
+                  Cliente
+                </label>
+                {onCreateCustomer && (
+                  <button
+                    type="button"
+                    onClick={() => setIsCreatingCustomer((prev) => !prev)}
+                    className="inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-semibold text-[#4c83df] transition-colors hover:bg-[#4c83df]/10 cursor-pointer"
+                  >
+                    <PlusIcon size={13} weight="bold" aria-hidden="true" />
+                    {isCreatingCustomer ? 'Seleccionar existente' : 'Nuevo cliente'}
+                  </button>
+                )}
+              </div>
+
+              {isCreatingCustomer ? (
+                <div className="space-y-3 rounded-3xl border border-primary/[0.06] bg-background p-4 shadow-[0_10px_28px_rgba(9,9,11,0.05)]">
+                  <div className="space-y-1.5">
                     <input
                       type="text"
                       value={newCustomerName}
-                      onChange={e => setNewCustomerName(e.target.value)}
+                      onChange={(e) => {
+                        setNewCustomerName(e.target.value);
+                        if (customerFieldErrors.name) {
+                          setCustomerFieldErrors((prev) => ({ ...prev, name: [] }));
+                        }
+                      }}
+                      aria-invalid={Boolean(customerFieldErrors.name?.[0])}
                       placeholder="Nombre del cliente"
-                      className="w-full rounded-xl border border-primary/10 bg-background px-3 py-2 text-sm font-medium text-primary outline-none focus:border-primary/30"
+                      className={`${inputClass} ${
+                        customerFieldErrors.name?.[0]
+                          ? 'border-red-500/60 focus:border-red-500 focus:ring-red-500/20'
+                          : ''
+                      }`}
                     />
+                    {customerFieldErrors.name?.[0] && (
+                      <p role="alert" className="text-xs font-medium text-red-600 sm:text-sm">
+                        {customerFieldErrors.name[0]}
+                      </p>
+                    )}
+                  </div>
+
+                  <div className="space-y-1.5">
                     <input
                       type="tel"
+                      inputMode="tel"
+                      autoComplete="tel"
                       value={newCustomerPhone}
-                      onChange={e => setNewCustomerPhone(e.target.value)}
-                      placeholder="Teléfono (ej: 3001234567)"
-                      className="w-full rounded-xl border border-primary/10 bg-background px-3 py-2 text-sm font-medium text-primary outline-none focus:border-primary/30"
+                      onChange={(e) => {
+                        setNewCustomerPhone(formatColombianPhoneInput(e.target.value));
+                        if (customerFieldErrors.phone) {
+                          setCustomerFieldErrors((prev) => ({ ...prev, phone: [] }));
+                        }
+                      }}
+                      aria-invalid={Boolean(customerFieldErrors.phone?.[0])}
+                      placeholder="300 123 4567"
+                      className={`${inputClass} tabular-nums ${
+                        customerFieldErrors.phone?.[0]
+                          ? 'border-red-500/60 focus:border-red-500 focus:ring-red-500/20'
+                          : ''
+                      }`}
                     />
-                    <Button
-                      type="button"
-                      variant="primary"
-                      size="sm"
-                      disabled={isSavingCustomer}
-                      onClick={handleCreateCustomer}
-                      className="w-full"
-                    >
-                      {isSavingCustomer ? (
-                        <SpinnerGapIcon size={14} className="animate-spin" />
-                      ) : (
-                        'Guardar y seleccionar'
-                      )}
-                    </Button>
+                    {customerFieldErrors.phone?.[0] && (
+                      <p role="alert" className="text-xs font-medium text-red-600 sm:text-sm">
+                        {customerFieldErrors.phone[0]}
+                      </p>
+                    )}
                   </div>
-                ) : isLoadingCustomers ? (
-                  <div className="flex items-center justify-center gap-2 py-3 text-sm font-medium leading-relaxed text-foreground/50">
-                    <SpinnerGapIcon size={14} className="animate-spin" />
-                    Cargando clientes...
-                  </div>
-                ) : (
-                  <select
-                    value={selectedCustomerId}
-                    onChange={e => setSelectedCustomerId(e.target.value)}
-                    className="w-full cursor-pointer rounded-2xl border border-primary/10 bg-background px-4 py-3.5 text-sm font-medium leading-relaxed text-primary outline-none transition-all focus:border-primary/30 focus:ring-4 focus:ring-primary/5"
-                    required
+
+                  <Button
+                    type="button"
+                    variant="dark"
+                    shape="pill"
+                    size="md"
+                    fullWidth
+                    disabled={isSavingCustomer}
+                    onClick={handleCreateCustomer}
                   >
-                    <option value="" disabled>
-                      -- Selecciona un cliente --
+                    {isSavingCustomer ? (
+                      <SpinnerGapIcon size={16} className="animate-spin" aria-hidden="true" />
+                    ) : (
+                      'Guardar y seleccionar'
+                    )}
+                  </Button>
+                </div>
+              ) : isLoadingCustomers ? (
+                <div className="flex items-center justify-center gap-2 py-4 text-sm font-medium text-foreground/55">
+                  <SpinnerGapIcon size={16} className="animate-spin" aria-hidden="true" />
+                  Cargando clientes...
+                </div>
+              ) : (
+                <select
+                  value={selectedCustomerId}
+                  onChange={(e) => setSelectedCustomerId(e.target.value)}
+                  className={`${inputClass} cursor-pointer`}
+                  required
+                >
+                  <option value="" disabled>
+                    -- Selecciona un cliente --
+                  </option>
+                  {customers.map((c) => (
+                    <option key={c.customerId} value={c.customerId}>
+                      {c.name}
+                      {c.totalDebt > 0 ? ` · Deuda: ${formatCurrency(c.totalDebt)}` : ''}
+                      {c.isOverdue ? ' (Vencida)' : ''}
                     </option>
-                    {customers.map(c => (
-                      <option key={c.customerId} value={c.customerId}>
-                        {c.name}
-                        {c.totalDebt > 0 ? ` · Deuda: ${formatCurrency(c.totalDebt)}` : ''}
-                        {c.isOverdue ? ' (Vencida)' : ''}
-                      </option>
-                    ))}
-                  </select>
-                )}
+                  ))}
+                </select>
+              )}
 
-                {/* Alerta de riesgo de impago (UC1 Capa 6) */}
-                {selectedCustomer?.isOverdue && (
-                  <div className="flex items-start gap-2.5 rounded-2xl border border-amber-300 bg-amber-50 p-3 text-xs font-medium text-amber-800">
-                    <WarningCircleIcon size={18} weight="fill" className="shrink-0 text-amber-600 mt-0.5" />
-                    <p>
-                      <strong>Riesgo de impago:</strong> este cliente tiene una deuda vencida (+30 días)
-                      {selectedCustomer.overdueAmount && selectedCustomer.overdueAmount > 0
-                        ? ` de ${formatCurrency(selectedCustomer.overdueAmount)}`
-                        : ''}
-                      .
-                    </p>
-                  </div>
-                )}
-              </div>
-            )}
-
-            <div className="space-y-1">
-              <label className="block text-sm font-medium leading-relaxed text-foreground/75">
-                Nota (Opcional)
-              </label>
-              <input
-                type="text"
-                value={notes}
-                onChange={e => setNotes(e.target.value)}
-                maxLength={255}
-                placeholder="Ej: descuento aplicado, cliente frecuente..."
-                className="w-full rounded-2xl border border-primary/10 bg-background px-4 py-3.5 text-sm font-medium leading-relaxed text-primary outline-none transition-all placeholder:text-foreground/35 focus:border-primary/30 focus:ring-4 focus:ring-primary/5"
-              />
+              {selectedCustomer?.isOverdue && (
+                <div className="flex items-start gap-2.5 rounded-2xl border border-amber-300 bg-amber-50 p-3.5 text-sm font-medium text-amber-800">
+                  <WarningCircleIcon size={18} weight="fill" className="mt-0.5 shrink-0 text-amber-600" aria-hidden="true" />
+                  <p>
+                    <strong>Riesgo de impago:</strong> este cliente tiene una deuda vencida (+30 días)
+                    {selectedCustomer.overdueAmount && selectedCustomer.overdueAmount > 0
+                      ? ` de ${formatCurrency(selectedCustomer.overdueAmount)}`
+                      : ''}
+                    .
+                  </p>
+                </div>
+              )}
             </div>
-          </form>
+          )}
 
-          <div className="flex items-center justify-between gap-3 border-t border-primary/10 px-4 pb-4 pt-4 sm:px-6 sm:pb-6">
-            <Button
-              variant='secondary'
-              onClick={onClose}
-              disabled={isProcessing}
-            >
-              Cancelar
-            </Button>
-            <Button
-              variant='primary'
-              onClick={handleSubmit}
-              disabled={isProcessing || (paymentMethod === 'debt' && !selectedCustomerId)}
-            >
-              {isProcessing
-                ? <SpinnerGapIcon size={14} className="animate-spin" />
-                : `Confirmar · ${formatCurrency(total)}`
-              }
-            </Button>
+          <div className="space-y-2">
+            <label htmlFor="checkout-notes" className="block text-base font-semibold leading-snug tracking-[-0.02em] text-primary">
+              Nota <span className="font-normal text-foreground/50">(opcional)</span>
+            </label>
+            <input
+              id="checkout-notes"
+              type="text"
+              value={notes}
+              onChange={(e) => setNotes(e.target.value)}
+              maxLength={255}
+              placeholder="Ej: cliente frecuente, entrega en local..."
+              className={inputClass}
+            />
           </div>
-        </div>
-      </div>
-    </>
+        </form>
+
+        <footer className="flex flex-col-reverse gap-2.5 border-t border-primary/10 px-6 py-5 sm:flex-row sm:items-center sm:justify-end sm:gap-3 sm:px-8">
+          <Button
+            type="button"
+            variant="outline"
+            shape="pill"
+            size="lg"
+            onClick={onClose}
+            disabled={isProcessing}
+            className="w-full sm:w-auto"
+          >
+            Cancelar
+          </Button>
+          <Button
+            type="button"
+            variant="dark"
+            shape="pill"
+            size="lg"
+            onClick={handleSubmit}
+            disabled={isProcessing || (paymentMethod === 'debt' && !selectedCustomerId)}
+            className="w-full sm:w-auto"
+          >
+            {isProcessing ? (
+              <SpinnerGapIcon size={16} className="animate-spin" aria-hidden="true" />
+            ) : (
+              `Confirmar · ${formatCurrency(total)}`
+            )}
+          </Button>
+        </footer>
+      </section>
+    </div>
   );
 }

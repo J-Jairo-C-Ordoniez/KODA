@@ -75,7 +75,6 @@ export default function Sales() {
 
     const res = await processCheckout(data);
     if (res.success) {
-      showToast('success', 'Venta registrada', 'El ticket se procesó correctamente.');
       setIsCheckoutOpen(false);
       setIsMobileTicketOpen(false);
       setReceipt({
@@ -98,20 +97,20 @@ export default function Sales() {
 
   if (isLoadingCatalog && displayedVariants.length === 0 && !searchQuery) {
     return (
-      <div className="flex h-full w-full items-center justify-center bg-background py-20">
+      <div className="flex min-h-screen w-full items-center justify-center bg-background py-20">
         <Loader />
       </div>
     );
   }
 
   return (
-    <div className="w-full space-y-6 px-4 sm:px-6 lg:px-8 2xl:px-[8vw] py-8 pt-20 md:pt-8">
+    <div className="w-full min-h-screen bg-background px-4 sm:px-6 lg:px-8 2xl:px-[8vw] py-8 pt-20 md:pt-8 space-y-6">
       <Toaster toasts={toasts} removeToast={removeToast} />
       {catalogError && (
         <ErrorBanner message={catalogError} />
       )}
-      <section className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        <div className="@container lg:col-span-8">
+      <section className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12 xl:gap-8">
+        <div className="@container min-w-0 lg:col-span-8">
           <POS
             categories={categories}
             variants={displayedVariants}
@@ -124,7 +123,7 @@ export default function Sales() {
           />
         </div>
 
-        <div className="hidden lg:block lg:col-span-4 sticky top-6">
+        <div className="hidden lg:block lg:col-span-4 sticky top-8">
           <Ticket
             items={cartItems}
             totalItems={cartTotalItems}
@@ -141,20 +140,21 @@ export default function Sales() {
       </section>
 
       {cartTotalItems > 0 && (
-        <div className="lg:hidden fixed bottom-24 right-5 z-120">
+        <div className="lg:hidden fixed bottom-20 right-5 z-120">
           <Button
-            variant="primary"
+            variant="dark"
+            shape="pill"
+            size="lg"
             onClick={() => setIsMobileTicketOpen(true)}
+            className="shadow-[0_14px_38px_rgba(9,9,11,0.18)]"
           >
-            <div className="relative">
-              <ShoppingBagIcon size={22} weight="fill" />
-              <span className="absolute -top-3 -right-3 w-6 h-6 rounded-full bg-red-500 text-white text-xs font-bold flex items-center justify-center border-2 border-primary">
+            <div className="relative flex items-center">
+              <ShoppingBagIcon size={20} weight="regular" aria-hidden="true" />
+              <span className="absolute -top-2.5 -right-2.5 flex size-5 items-center justify-center rounded-full bg-red-500 text-[11px] font-semibold text-white">
                 {cartTotalItems}
               </span>
             </div>
-            <span className="text-xs font-bold uppercase tracking-wider">
-              Ver Ticket
-            </span>
+            <span>Ver ticket</span>
           </Button>
         </div>
       )}
@@ -163,9 +163,9 @@ export default function Sales() {
         <>
           <div
             onClick={() => setIsMobileTicketOpen(false)}
-            className="lg:hidden fixed inset-0 z-9999 bg-black/40 backdrop-blur-[2px] transition-opacity duration-300"
+            className="lg:hidden fixed inset-0 z-130 bg-black/40 backdrop-blur-[2px] transition-opacity duration-300"
           />
-          <div className="lg:hidden fixed inset-x-0 bottom-0 z-10000 max-h-[85vh] overflow-y-auto rounded-t-3xl border-t border-primary/10 bg-background shadow-2xl p-4 sm:p-6 animate-in slide-in-from-bottom duration-300">
+          <div className="lg:hidden fixed inset-x-0 bottom-0 z-140 max-h-[85dvh] overflow-y-auto rounded-t-3xl border-t border-primary/10 bg-background shadow-2xl animate-in slide-in-from-bottom duration-300">
             <Ticket
               items={cartItems}
               totalItems={cartTotalItems}
@@ -176,8 +176,12 @@ export default function Sales() {
               onUpdateDiscount={updateCartDiscount}
               onRemoveItem={removeFromCart}
               onClearCart={clearCart}
-              onOpenCheckout={() => setIsCheckoutOpen(true)}
+              onOpenCheckout={() => {
+                setIsMobileTicketOpen(false);
+                setIsCheckoutOpen(true);
+              }}
               onClose={() => setIsMobileTicketOpen(false)}
+              embedded
             />
           </div>
         </>

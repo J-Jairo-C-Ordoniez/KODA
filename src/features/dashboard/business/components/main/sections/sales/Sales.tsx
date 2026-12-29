@@ -1,7 +1,8 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { ShoppingBagIcon } from '@phosphor-icons/react';
+import { gsap } from 'gsap';
 import Toaster from '@/shared/components/Toaster';
 import useToast from '@/shared/hooks/useToast';
 import Loader from '@/shared/components/Loader';
@@ -20,7 +21,64 @@ export default function Sales() {
   const { toasts, showToast, removeToast } = useToast();
   const [isCheckoutOpen, setIsCheckoutOpen] = useState(false);
   const [isMobileTicketOpen, setIsMobileTicketOpen] = useState(false);
+  const [isMobileTicketPresent, setIsMobileTicketPresent] = useState(false);
+  const mobileBackdropRef = useRef<HTMLDivElement>(null);
+  const mobileDrawerRef = useRef<HTMLDivElement>(null);
   const [receipt, setReceipt] = useState<SaleReceiptData | null>(null);
+
+  useEffect(() => {
+    if (isMobileTicketOpen) setIsMobileTicketPresent(true);
+  }, [isMobileTicketOpen]);
+
+  useLayoutEffect(() => {
+    if (!isMobileTicketPresent) return;
+
+    const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const duration = prefersReducedMotion ? 0 : 0.32;
+    const ctx = gsap.context(() => {
+      if (isMobileTicketOpen) {
+        gsap.set(mobileBackdropRef.current, { autoAlpha: 0 });
+        gsap.set(mobileDrawerRef.current, { yPercent: 100 });
+        gsap
+          .timeline()
+          .to(mobileBackdropRef.current, {
+            autoAlpha: 1,
+            duration: duration * 0.8,
+            ease: 'power1.out',
+          })
+          .to(
+            mobileDrawerRef.current,
+            {
+              yPercent: 0,
+              duration,
+              ease: 'power3.out',
+            },
+            prefersReducedMotion ? 0 : '<0.04'
+          );
+      } else {
+        gsap
+          .timeline({
+            onComplete: () => setIsMobileTicketPresent(false),
+          })
+          .to(mobileDrawerRef.current, {
+            yPercent: 100,
+            duration: duration * 0.85,
+            ease: 'power2.in',
+          })
+          .to(
+            mobileBackdropRef.current,
+            {
+              autoAlpha: 0,
+              duration: duration * 0.75,
+              ease: 'power1.in',
+            },
+            '<'
+          );
+      }
+    });
+
+    return () => ctx.revert();
+  }, [isMobileTicketOpen, isMobileTicketPresent]);
   const {
     isLoadingCatalog,
     isSearching,
@@ -159,13 +217,17 @@ export default function Sales() {
         </div>
       )}
 
-      {isMobileTicketOpen && (
+      {isMobileTicketPresent && (
         <>
           <div
+            ref={mobileBackdropRef}
             onClick={() => setIsMobileTicketOpen(false)}
-            className="lg:hidden fixed inset-0 z-130 bg-black/40 backdrop-blur-[2px] transition-opacity duration-300"
+            className="lg:hidden fixed inset-0 z-130 bg-black/40 backdrop-blur-[2px]"
           />
-          <div className="lg:hidden fixed inset-x-0 bottom-0 z-140 max-h-[85dvh] overflow-y-auto rounded-t-3xl border-t border-primary/10 bg-background shadow-2xl animate-in slide-in-from-bottom duration-300">
+          <div
+            ref={mobileDrawerRef}
+            className="lg:hidden fixed inset-x-0 bottom-0 z-140 max-h-[85dvh] overflow-y-auto rounded-t-3xl border-t border-primary/10 bg-background shadow-2xl"
+          >
             <Ticket
               items={cartItems}
               totalItems={cartTotalItems}

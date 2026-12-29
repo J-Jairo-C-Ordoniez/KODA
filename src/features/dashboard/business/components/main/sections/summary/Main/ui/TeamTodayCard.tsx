@@ -18,7 +18,7 @@ export default function TeamTodayCard({ members }: TeamTodayCardProps) {
   return (
     <article className="flex flex-col justify-between gap-6 rounded-3xl border border-primary/[0.06] bg-background p-6 shadow-[0_14px_38px_rgba(9,9,11,0.06)] transition-shadow duration-200 hover:shadow-[0_18px_46px_rgba(9,9,11,0.09)]">
       <div>
-        <header className="mb-8 flex items-start gap-3">
+        <header className="mb-6 flex items-start gap-3 @md:mb-8">
           <UsersThreeIcon
             size={28}
             weight="regular"
@@ -65,7 +65,7 @@ export default function TeamTodayCard({ members }: TeamTodayCardProps) {
                   key={member.userId}
                   className="flex flex-col gap-3 py-4 first:pt-0 last:pb-0 @md:flex-row @md:items-center @md:justify-between"
                 >
-                  <div className="flex min-w-0 items-center gap-3.5">
+                  <div className="flex min-w-0 items-center gap-3 @md:gap-3.5">
                     {isUnassigned ? (
                       <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-primary/7 text-primary/60">
                         <UserCircleIcon size={24} weight="regular" aria-hidden="true" />
@@ -80,8 +80,8 @@ export default function TeamTodayCard({ members }: TeamTodayCardProps) {
                       />
                     )}
 
-                    <div className="min-w-0">
-                      <div className="flex flex-wrap items-center gap-2">
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center justify-between gap-2 @md:justify-start">
                         <p className="truncate text-sm font-semibold text-primary sm:text-base">
                           {member.name}
                         </p>
@@ -95,21 +95,26 @@ export default function TeamTodayCard({ members }: TeamTodayCardProps) {
                           {roleLabel}
                         </span>
                       </div>
-                      <p className="mt-0.5 text-sm leading-relaxed text-foreground/60">
+                      <p className="mt-0.5 hidden truncate text-sm leading-relaxed text-foreground/60 @md:block">
                         {activitySummary}
                       </p>
                     </div>
                   </div>
 
-                  <div className="shrink-0 pl-[54px] @md:pl-0 @md:text-right">
-                    <p className="text-lg font-semibold leading-none tracking-tight text-primary tabular-nums sm:text-xl">
-                      {formatCurrency(isUnassigned ? member.paymentsTotal : member.salesTotal)}
+                  <div className="flex items-end justify-between gap-3 @md:block @md:shrink-0 @md:text-right">
+                    <p className="min-w-0 text-xs leading-relaxed text-foreground/60 @md:hidden">
+                      {activitySummary}
                     </p>
-                    {member.debtTotal > 0 && (
-                      <p className="mt-1.5 text-xs font-medium text-amber-600 tabular-nums sm:text-sm">
-                        Fiado: {formatCurrency(member.debtTotal)}
+                    <div className="shrink-0 text-right">
+                      <p className="text-lg font-semibold leading-none tracking-tight text-primary tabular-nums sm:text-xl">
+                        {formatCurrency(isUnassigned ? member.paymentsTotal : member.salesTotal)}
                       </p>
-                    )}
+                      {member.debtTotal > 0 && (
+                        <p className="mt-1.5 text-xs font-medium text-amber-600 tabular-nums sm:text-sm">
+                          Fiado: {formatCurrency(member.debtTotal)}
+                        </p>
+                      )}
+                    </div>
                   </div>
                 </li>
               );

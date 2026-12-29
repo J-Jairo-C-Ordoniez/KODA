@@ -1,105 +1,235 @@
 'use client';
 
-import { MagnifyingGlassIcon, SpinnerGapIcon, XIcon } from '@phosphor-icons/react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import {
+  CaretLeftIcon,
+  CaretRightIcon,
+  MagnifyingGlassIcon,
+  SpinnerGapIcon,
+  XIcon,
+} from '@phosphor-icons/react';
 import POSVariantCard from '@/features/dashboard/business/components/main/sections/sales/POS/ui/POSVariantCard';
 import type { Category } from '@/features/dashboard/business/api/products.api';
 import type { POSVariant } from '@/features/dashboard/business/hooks/useSalesPOS';
 
 interface POSCatalogProps {
-    categories?: Category[];
-    variants?: POSVariant[];
-    searchQuery?: string;
-    onSearchChange: (query: string) => void;
-    selectedCategory?: string | null;
-    onCategorySelect?: (categoryId: string | null) => void;
-    onAddToCart: (variantId: string) => void;
-    isSearching?: boolean;
+  categories?: Category[];
+  variants?: POSVariant[];
+  searchQuery?: string;
+  onSearchChange: (query: string) => void;
+  selectedCategory?: string | null;
+  onCategorySelect?: (categoryId: string | null) => void;
+  onAddToCart: (variantId: string) => void;
+  isSearching?: boolean;
 }
 
 export default function POSCatalog({
-    categories = [],
-    variants = [],
-    searchQuery = '',
-    onSearchChange,
-    selectedCategory = null,
-    onCategorySelect,
-    onAddToCart,
-    isSearching = false
+  categories = [],
+  variants = [],
+  searchQuery = '',
+  onSearchChange,
+  selectedCategory = null,
+  onCategorySelect,
+  onAddToCart,
+  isSearching = false,
 }: POSCatalogProps) {
-    return (
-        <article className="space-y-5">
-            <div className="relative w-full">
-                <span className="absolute inset-y-0 left-0 flex items-center pl-4 pointer-events-none text-primary/40">
-                    {isSearching
-                        ? <SpinnerGapIcon size={18} className="animate-spin" />
-                        : <MagnifyingGlassIcon size={18} />
-                    }
-                </span>
-                <input
-                    type="text"
-                    value={searchQuery}
-                    onChange={e => onSearchChange(e.target.value)}
-                    placeholder="Buscar por producto, variante o SKU..."
-                    className="w-full rounded-2xl border border-primary/10 bg-background py-3.5 pl-10 pr-10 text-sm font-medium leading-relaxed text-primary outline-none transition-all placeholder:text-foreground/35 focus:border-primary/30 focus:ring-4 focus:ring-primary/5 sm:text-base"
-                />
-                {searchQuery && (
-                    <button
-                        onClick={() => onSearchChange('')}
-                        className="absolute inset-y-0 right-0 flex items-center pr-4 text-primary/40 transition-colors hover:text-primary cursor-pointer"
-                        title="Limpiar búsqueda"
-                    >
-                        <XIcon size={18} />
-                    </button>
-                )}
-            </div>
+  const inputRef = useRef<HTMLInputElement>(null);
+  const trackRef = useRef<HTMLDivElement>(null);
+  const [canScrollPrev, setCanScrollPrev] = useState(false);
+  const [canScrollNext, setCanScrollNext] = useState(false);
 
-            <div className="custom-scrollbar -mx-1 flex items-center gap-2 overflow-x-auto px-1 pb-3">
-                <button
-                    onClick={() => onCategorySelect?.(null)}
-                    className={`rounded-full px-4 py-2 text-sm font-medium leading-relaxed transition-all cursor-pointer whitespace-nowrap ${selectedCategory === null
-                        ? 'bg-primary text-background shadow-xs'
-                        : 'bg-foreground-muted/40 hover:bg-foreground-muted/60 text-primary/70'
-                        }`}
-                >
-                    {searchQuery ? 'Resultados' : 'Top Ventas'}
-                </button>
-                {categories.map(cat => (
-                    <button
-                        key={cat.categoryId}
-                        onClick={() => onCategorySelect?.(cat.categoryId)}
-                        className={`rounded-full px-4 py-2 text-sm font-medium leading-relaxed transition-all cursor-pointer whitespace-nowrap ${selectedCategory === cat.categoryId
-                            ? 'bg-primary text-background shadow-xs'
-                            : 'bg-foreground-muted/40 hover:bg-foreground-muted/60 text-primary/70'
-                            }`}
-                    >
-                        {cat.name}
-                    </button>
-                ))}
-            </div>
+  const updateScrollState = useCallback(() => {
+    const track = trackRef.current;
+    if (!track) return;
 
-            {variants.length === 0 ? (
-                <div className="flex flex-col items-center justify-center text-center py-16 p-8">
-                    <h4 className="text-lg font-medium text-primary tracking-tight">
-                        {searchQuery ? 'Sin resultados' : 'Catálogo vacío'}
-                    </h4>
-                    <p className="text-sm text-primary/60 leading-relaxed max-w-md my-2">
-                        {searchQuery
-                            ? `No hay variantes que coincidan con "${searchQuery}". Intenta con otro término o SKU.`
-                            : 'Agrega productos desde la sección de Catálogo para verlos aquí.'}
-                    </p>
-                </div>
-            ) : (
-                <div className="grid grid-cols-1 gap-6 @lg:grid-cols-2">
-                    {variants.map((variant, index) => (
-                        <POSVariantCard
-                            key={variant.variantId}
-                            variant={variant}
-                            eager={index < 2}
-                            onAddToCart={onAddToCart}
-                        />
-                    ))}
-                </div>
+    const { scrollLeft, scrollWidth, clientWidth } = track;
+    const overflowing = scrollWidth - clientWidth > 4;
+
+    setCanScrollPrev(overflowing && scrollLeft > 4);
+    setCanScrollNext(overflowing && scrollLeft + clientWidth < scrollWidth - 4);
+  }, []);
+
+  useEffect(() => {
+    const track = trackRef.current;
+    if (!track) return;
+
+    const frameId = window.requestAnimationFrame(updateScrollState);
+
+    if (typeof ResizeObserver === 'undefined') {
+      window.addEventListener('resize', updateScrollState);
+      return () => {
+        window.cancelAnimationFrame(frameId);
+        window.removeEventListener('resize', updateScrollState);
+      };
+    }
+
+    const observer = new ResizeObserver(updateScrollState);
+    observer.observe(track);
+    return () => {
+      window.cancelAnimationFrame(frameId);
+      observer.disconnect();
+    };
+  }, [categories.length, updateScrollState]);
+
+  useEffect(() => {
+    const track = trackRef.current;
+    if (!track) return;
+
+    const activeEl = track.querySelector<HTMLElement>('[aria-pressed="true"]');
+    if (activeEl) {
+      activeEl.scrollIntoView({ behavior: 'smooth', inline: 'nearest', block: 'nearest' });
+    }
+  }, [selectedCategory]);
+
+  const scrollByDirection = (direction: -1 | 1) => {
+    const track = trackRef.current;
+    if (!track) return;
+
+    const step = Math.max(track.clientWidth * 0.65, 180);
+    track.scrollBy({ left: direction * step, behavior: 'smooth' });
+  };
+
+  return (
+    <article className="min-w-0 space-y-6">
+      {/* Buscador estilo Store (StoreSearchCurtain) */}
+      <div className="border-b border-primary/10 pb-3 transition-colors focus-within:border-primary/30">
+        <form
+          role="search"
+          onSubmit={(e) => e.preventDefault()}
+          className="relative flex items-center"
+        >
+          {isSearching ? (
+            <SpinnerGapIcon
+              size={22}
+              aria-hidden="true"
+              className="pointer-events-none shrink-0 animate-spin text-foreground/60"
+            />
+          ) : (
+            <MagnifyingGlassIcon
+              size={22}
+              weight="regular"
+              aria-hidden="true"
+              className="pointer-events-none shrink-0 text-foreground/60"
+            />
+          )}
+
+          <input
+            ref={inputRef}
+            type="search"
+            value={searchQuery}
+            onChange={(e) => onSearchChange(e.target.value)}
+            placeholder="Buscar prendas"
+            aria-label="Buscar prendas"
+            className="w-full bg-transparent py-1.5 pl-3.5 pr-10 text-xl font-medium leading-tight tracking-tight text-primary placeholder:text-foreground/50 focus:outline-none sm:text-2xl [&::-webkit-search-cancel-button]:hidden"
+          />
+
+          {searchQuery && (
+            <button
+              type="button"
+              onClick={() => {
+                onSearchChange('');
+                inputRef.current?.focus();
+              }}
+              aria-label="Limpiar búsqueda"
+              title="Limpiar búsqueda"
+              className="absolute right-0 inline-flex size-8 items-center justify-center rounded-full text-foreground/60 transition-colors hover:bg-primary/6 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent cursor-pointer"
+            >
+              <XIcon size={18} weight="regular" aria-hidden="true" />
+            </button>
+          )}
+        </form>
+      </div>
+
+      {/* Barra de categorías exacta de Store (CategoryFilterBar) */}
+      {categories.length > 0 && (
+        <nav aria-label="Filtrar por categoría" className="flex w-full justify-start">
+          <div className="inline-flex max-w-full items-center rounded-full bg-primary/7 p-1">
+            {canScrollPrev && (
+              <button
+                type="button"
+                onClick={() => scrollByDirection(-1)}
+                aria-label="Desplazar categorías a la izquierda"
+                className="grid size-8 shrink-0 place-items-center rounded-full text-foreground/75 transition-colors hover:bg-primary/8 hover:text-foreground focus-visible:outline-2 focus-visible:outline-accent sm:size-10 cursor-pointer"
+              >
+                <CaretLeftIcon size={16} weight="bold" aria-hidden="true" />
+              </button>
             )}
-        </article>
-    );
+
+            <div
+              ref={trackRef}
+              onScroll={updateScrollState}
+              className="flex min-w-0 items-center gap-1 overflow-x-auto scroll-smooth [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+            >
+              <button
+                type="button"
+                aria-pressed={selectedCategory === null}
+                onClick={() => onCategorySelect?.(null)}
+                className={`shrink-0 whitespace-nowrap rounded-full px-3.5 py-1.5 text-sm font-normal leading-relaxed outline-offset-2 transition-colors focus-visible:outline-2 focus-visible:outline-accent sm:px-5 sm:py-2 sm:text-base cursor-pointer ${
+                  selectedCategory === null
+                    ? 'bg-primary text-background shadow-sm'
+                    : 'text-foreground/75 hover:bg-primary/8 hover:text-foreground'
+                }`}
+              >
+                {searchQuery.trim() ? 'Resultados' : 'Todas'}
+              </button>
+
+              {categories.map((cat) => {
+                const isSelected = selectedCategory === cat.categoryId;
+                return (
+                  <button
+                    key={cat.categoryId}
+                    type="button"
+                    aria-pressed={isSelected}
+                    onClick={() => onCategorySelect?.(isSelected ? null : cat.categoryId)}
+                    className={`shrink-0 whitespace-nowrap rounded-full px-3.5 py-1.5 text-sm font-normal leading-relaxed outline-offset-2 transition-colors focus-visible:outline-2 focus-visible:outline-accent sm:px-5 sm:py-2 sm:text-base cursor-pointer ${
+                      isSelected
+                        ? 'bg-primary text-background shadow-sm'
+                        : 'text-foreground/75 hover:bg-primary/8 hover:text-foreground'
+                    }`}
+                  >
+                    {cat.name}
+                  </button>
+                );
+              })}
+            </div>
+
+            {canScrollNext && (
+              <button
+                type="button"
+                onClick={() => scrollByDirection(1)}
+                aria-label="Desplazar categorías a la derecha"
+                className="grid size-8 shrink-0 place-items-center rounded-full text-foreground/75 transition-colors hover:bg-primary/8 hover:text-foreground focus-visible:outline-2 focus-visible:outline-accent sm:size-10 cursor-pointer"
+              >
+                <CaretRightIcon size={16} weight="bold" aria-hidden="true" />
+              </button>
+            )}
+          </div>
+        </nav>
+      )}
+
+      {variants.length === 0 ? (
+        <div className="mx-auto flex min-h-[44svh] w-full max-w-2xl flex-col items-center justify-center px-6 py-16 text-center">
+          <h4 className="text-2xl font-medium leading-tight tracking-tight text-primary sm:text-3xl">
+            {searchQuery.trim() ? 'Sin resultados.' : 'Catálogo vacío.'}
+          </h4>
+          <p className="mt-3 max-w-md text-base font-normal leading-relaxed text-pretty text-foreground/70 sm:text-lg">
+            {searchQuery.trim()
+              ? `No hay variantes que coincidan con “${searchQuery.trim()}”. Intenta con otro nombre, color, talla o SKU.`
+              : 'Agrega productos desde la sección de Productos para verlos aquí.'}
+          </p>
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 gap-4 @2xl:grid-cols-2">
+          {variants.map((variant, index) => (
+            <POSVariantCard
+              key={variant.variantId}
+              variant={variant}
+              eager={index < 2}
+              onAddToCart={onAddToCart}
+            />
+          ))}
+        </div>
+      )}
+    </article>
+  );
 }

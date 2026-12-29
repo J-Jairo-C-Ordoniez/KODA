@@ -2,8 +2,17 @@ import { z } from "zod";
 
 export const PAYMENT_METHODS = ["cash", "transfer"] as const;
 
+const COLOMBIA_PHONE_REGEX = /^(?:\+?57)?3\d{9}$/;
+
 export function normalizeCustomerPhone(value: string): string {
   return value.replace(/[\s()-]/g, "").replace(/^\+?57(?=3\d{9}$)/, "");
+}
+
+export function formatColombianPhoneInput(value: string): string {
+  const digits = value.replace(/\D/g, "").replace(/^57(?=3)/, "").slice(0, 10);
+  if (digits.length <= 3) return digits;
+  if (digits.length <= 6) return `${digits.slice(0, 3)} ${digits.slice(3)}`;
+  return `${digits.slice(0, 3)} ${digits.slice(3, 6)} ${digits.slice(6)}`;
 }
 
 export function buildWhatsAppPhoneDigits(value: string): string {
@@ -23,9 +32,11 @@ export const createCustomerSchema = z.object({
   phone: z
     .string()
     .trim()
-    .min(7, "Ingresa un teléfono válido.")
-    .max(20, "El teléfono no puede superar los 20 caracteres.")
-    .regex(/^[0-9+\s()-]+$/, "El teléfono contiene caracteres no válidos."),
+    .min(1, "Ingresa el número de teléfono.")
+    .refine(
+      (val) => COLOMBIA_PHONE_REGEX.test(normalizeCustomerPhone(val)),
+      "Ingresa un número celular válido de Colombia (ej: 300 123 4567)."
+    ),
 });
 
 export const updateCustomerSchema = createCustomerSchema.partial();

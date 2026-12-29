@@ -9,7 +9,6 @@ import {
   PlusIcon,
   SpinnerGapIcon,
   WarningCircleIcon,
-  XIcon,
 } from '@phosphor-icons/react';
 import type { Variant } from '@/features/dashboard/business/api/products.api';
 import { formatCurrency } from '@/lib/formatters';
@@ -256,61 +255,95 @@ export default function VariantCard({
         </div>
       </div>
 
-      {/* 3. Precio (KPI principal) + 4. Control de stock en línea sin saltos de layout */}
+      {/* 3. Precio (KPI principal) + 4. Control de stock */}
       <footer
         onClick={event => event.stopPropagation()}
-        className="mt-5 flex items-center justify-between gap-3 border-t border-primary/8 pt-4"
+        className="mt-5 border-t border-primary/8 pt-4"
       >
-        <div className="min-w-0">
-          <span className="sr-only">Precio</span>
-          <p
-            className={cn(
-              'text-2xl font-semibold leading-none tracking-tight tabular-nums sm:text-[1.75rem]',
-              isHiddenCard ? 'text-primary/60' : 'text-primary'
-            )}
-          >
-            {formatCurrency(Number(variant.price))}
-          </p>
-        </div>
-
         <form
           onSubmit={handleStockSubmit}
-          className="flex shrink-0 items-center gap-1.5"
+          className="flex flex-col gap-3"
         >
-          <label
-            htmlFor={`stock-${variant.variantId}`}
-            className="sr-only"
-          >
-            Stock de {variant.name}
-          </label>
+          <div className="flex items-center justify-between gap-3">
+            <div className="min-w-0">
+              <span className="sr-only">Precio</span>
+              <p
+                className={cn(
+                  'truncate text-2xl font-semibold leading-none tracking-tight tabular-nums sm:text-[1.75rem]',
+                  isHiddenCard ? 'text-primary/60' : 'text-primary'
+                )}
+              >
+                {formatCurrency(Number(variant.price))}
+              </p>
+            </div>
+
+            <label
+              htmlFor={`stock-${variant.variantId}`}
+              className="sr-only"
+            >
+              Stock de {variant.name}
+            </label>
+
+            <div
+              className={cn(
+                'inline-flex shrink-0 items-center gap-0.5 rounded-full p-1 transition-colors',
+                stepperSurfaceClass
+              )}
+            >
+              <button
+                type="button"
+                onClick={() => stepStock(-1)}
+                disabled={isUpdating || (hasValidDraft ? parsedStock <= 0 : currentStock <= 0)}
+                aria-label={`Disminuir stock de ${variant.name}`}
+                className="flex size-9 shrink-0 items-center justify-center rounded-full text-primary/75 transition-colors hover:bg-background hover:text-primary active:scale-95 disabled:cursor-not-allowed disabled:opacity-35 cursor-pointer sm:size-8"
+              >
+                <MinusIcon size={15} weight="bold" aria-hidden="true" />
+              </button>
+
+              <input
+                id={`stock-${variant.variantId}`}
+                type="text"
+                inputMode="numeric"
+                pattern="[0-9]*"
+                value={stockInput}
+                onChange={event => handleInputChange(event.target.value)}
+                onKeyDown={handleInputKeyDown}
+                aria-label={`Cantidad en stock de ${variant.name}`}
+                disabled={isUpdating}
+                className={cn(
+                  'h-9 w-10 rounded-full bg-transparent text-center text-sm font-semibold tabular-nums outline-none transition-colors focus:bg-background sm:h-8',
+                  stockAccentClass
+                )}
+              />
+
+              <button
+                type="button"
+                onClick={() => stepStock(1)}
+                disabled={isUpdating}
+                aria-label={`Aumentar stock de ${variant.name}`}
+                className="flex size-9 shrink-0 items-center justify-center rounded-full text-primary/75 transition-colors hover:bg-background hover:text-primary active:scale-95 disabled:cursor-not-allowed disabled:opacity-35 cursor-pointer sm:size-8"
+              >
+                <PlusIcon size={15} weight="bold" aria-hidden="true" />
+              </button>
+            </div>
+          </div>
 
           {showSaved && !isStockModified && (
-            <span
-              className="flex size-8 items-center justify-center rounded-full bg-emerald-500/12 text-emerald-600 animate-in fade-in duration-150"
+            <div
+              className="flex items-center justify-end gap-1.5 text-xs font-medium text-emerald-600 animate-in fade-in duration-150"
               aria-label="Stock guardado"
-              title="Stock guardado"
             >
-              <CheckIcon size={16} weight="bold" aria-hidden="true" />
-            </span>
+              <CheckIcon size={14} weight="bold" aria-hidden="true" />
+              <span>Stock guardado</span>
+            </div>
           )}
 
           {(isStockModified || isUpdating) && (
-            <div className="flex items-center gap-1 animate-in fade-in duration-150">
-              <button
-                type="button"
-                onClick={handleCancelStock}
-                disabled={isUpdating}
-                className="flex size-9 shrink-0 items-center justify-center rounded-full text-foreground/55 transition-colors hover:bg-primary/8 hover:text-primary disabled:opacity-40 cursor-pointer sm:size-8"
-                aria-label={`Cancelar cambio de stock de ${variant.name}`}
-                title={`Cancelar (actual: ${currentStock})`}
-              >
-                <XIcon size={15} weight="regular" aria-hidden="true" />
-              </button>
-
+            <div className="flex items-center justify-end animate-in fade-in slide-in-from-top-1 duration-150">
               <button
                 type="submit"
                 disabled={isUpdating || !hasValidDraft}
-                className="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary text-background transition-colors hover:bg-editorial-blue active:scale-95 disabled:opacity-50 cursor-pointer sm:size-8"
+                className="flex size-8 shrink-0 items-center justify-center rounded-full bg-primary text-background transition-colors hover:bg-editorial-blue active:scale-95 disabled:opacity-50 cursor-pointer"
                 aria-label={`Guardar stock de ${variant.name} (${currentStock} a ${hasValidDraft ? parsedStock : currentStock})`}
                 title={`Guardar (${currentStock} → ${hasValidDraft ? parsedStock : currentStock})`}
               >
@@ -322,49 +355,6 @@ export default function VariantCard({
               </button>
             </div>
           )}
-
-          <div
-            className={cn(
-              'inline-flex shrink-0 items-center gap-0.5 rounded-full p-1 transition-colors',
-              stepperSurfaceClass
-            )}
-          >
-            <button
-              type="button"
-              onClick={() => stepStock(-1)}
-              disabled={isUpdating || (hasValidDraft ? parsedStock <= 0 : currentStock <= 0)}
-              aria-label={`Disminuir stock de ${variant.name}`}
-              className="flex size-9 shrink-0 items-center justify-center rounded-full text-primary/75 transition-colors hover:bg-background hover:text-primary active:scale-95 disabled:cursor-not-allowed disabled:opacity-35 cursor-pointer sm:size-8"
-            >
-              <MinusIcon size={15} weight="bold" aria-hidden="true" />
-            </button>
-
-            <input
-              id={`stock-${variant.variantId}`}
-              type="text"
-              inputMode="numeric"
-              pattern="[0-9]*"
-              value={stockInput}
-              onChange={event => handleInputChange(event.target.value)}
-              onKeyDown={handleInputKeyDown}
-              aria-label={`Cantidad en stock de ${variant.name}`}
-              disabled={isUpdating}
-              className={cn(
-                'h-9 w-10 rounded-full bg-transparent text-center text-sm font-semibold tabular-nums outline-none transition-colors focus:bg-background sm:h-8',
-                stockAccentClass
-              )}
-            />
-
-            <button
-              type="button"
-              onClick={() => stepStock(1)}
-              disabled={isUpdating}
-              aria-label={`Aumentar stock de ${variant.name}`}
-              className="flex size-9 shrink-0 items-center justify-center rounded-full text-primary/75 transition-colors hover:bg-background hover:text-primary active:scale-95 disabled:cursor-not-allowed disabled:opacity-35 cursor-pointer sm:size-8"
-            >
-              <PlusIcon size={15} weight="bold" aria-hidden="true" />
-            </button>
-          </div>
         </form>
       </footer>
     </article>

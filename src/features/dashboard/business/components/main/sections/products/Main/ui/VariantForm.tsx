@@ -97,6 +97,15 @@ export default function VariantForm({
   const [initialStock, setInitialStock] = useState(0);
 
   useEffect(() => {
+    const scrollContainer = document.getElementById('dashboard-scroll-container');
+    if (scrollContainer) {
+      scrollContainer.scrollTo({ top: 0, behavior: 'instant' });
+    } else {
+      window.scrollTo({ top: 0, behavior: 'instant' });
+    }
+  }, [editingVariant]);
+
+  useEffect(() => {
     if (editingVariant) {
       const totalStock =
         Array.isArray(editingVariant.inventories) && editingVariant.inventories.length > 0
@@ -446,7 +455,7 @@ export default function VariantForm({
         {/* Columna derecha: Campos con estilos de Auth y ritmo visual de Store */}
         <section
           aria-label="Detalles de la variante"
-          className="flex flex-col gap-7"
+          className="flex min-w-0 flex-col gap-7"
         >
           {error && (
             <div
@@ -459,7 +468,7 @@ export default function VariantForm({
           )}
 
           {/* Identificación */}
-          <fieldset className="space-y-5" disabled={isSaving}>
+          <fieldset className="min-w-0 space-y-5" disabled={isSaving}>
             <legend className="sr-only">Identificación de la variante</legend>
 
             <div className="space-y-2">
@@ -543,7 +552,7 @@ export default function VariantForm({
 
           {/* Color y talla */}
           <fieldset
-            className="grid grid-cols-1 gap-4 border-t border-primary/10 pt-6 sm:grid-cols-2"
+            className="grid min-w-0 grid-cols-1 gap-4 border-t border-primary/10 pt-6 sm:grid-cols-2"
             disabled={isSaving}
           >
             <legend className="sr-only">Atributos</legend>
@@ -594,7 +603,7 @@ export default function VariantForm({
 
           {/* Precio, costo y stock con formato de miles en vivo */}
           <fieldset
-            className="space-y-5 border-t border-primary/10 pt-6"
+            className="min-w-0 space-y-5 border-t border-primary/10 pt-6"
             disabled={isSaving}
           >
             <legend className="sr-only">Precio, costo y stock</legend>
@@ -663,21 +672,21 @@ export default function VariantForm({
               </div>
             </div>
 
-            <div className="space-y-2.5">
-              <div className="flex items-center justify-between gap-2">
+            <div className="min-w-0 space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <label htmlFor="variant-stock" className={fieldLabelClass}>
                   Stock disponible
                 </label>
 
                 {isOutOfStock && (
-                  <span className="inline-flex items-center gap-1.5 rounded-full bg-red-500/12 px-2.5 py-0.5 text-xs font-semibold text-red-600 sm:text-sm">
+                  <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-red-500/12 px-2.5 py-0.5 text-xs font-semibold text-red-600 sm:text-sm">
                     <WarningCircleIcon size={16} weight="fill" aria-hidden="true" className="shrink-0" />
                     Agotado
                   </span>
                 )}
 
                 {isLowStock && (
-                  <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-500/12 px-2.5 py-0.5 text-xs font-semibold text-amber-700 sm:text-sm">
+                  <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-amber-500/12 px-2.5 py-0.5 text-xs font-semibold text-amber-700 sm:text-sm">
                     <WarningCircleIcon size={16} weight="fill" aria-hidden="true" className="shrink-0" />
                     Stock bajo
                   </span>
@@ -686,7 +695,7 @@ export default function VariantForm({
 
               <div
                 className={cn(
-                  'inline-flex w-full items-center justify-between gap-2 rounded-full p-1.5 transition-colors',
+                  'inline-flex max-w-full items-center gap-1 rounded-full p-1.5 transition-colors',
                   isOutOfStock
                     ? 'bg-red-500/12'
                     : isLowStock
@@ -714,7 +723,7 @@ export default function VariantForm({
                   onChange={(e) => handleStockChange(e.target.value)}
                   placeholder="0"
                   className={cn(
-                    'h-10 min-w-0 flex-1 rounded-full bg-transparent text-center text-lg font-semibold tabular-nums outline-none transition-colors focus:bg-background',
+                    'h-10 w-16 rounded-full bg-transparent text-center text-lg font-semibold tabular-nums outline-none transition-colors focus:bg-background',
                     isOutOfStock
                       ? 'text-red-600'
                       : isLowStock
@@ -739,32 +748,55 @@ export default function VariantForm({
             </div>
 
             {stockChanged && (
-              <div className="space-y-3 rounded-2xl border border-primary/10 bg-primary/[0.025] p-4">
-                <p className="text-sm text-foreground/70">
-                  Stock: <span className="font-semibold text-primary tabular-nums">{initialStock}</span> →{' '}
-                  <span className="font-semibold text-primary tabular-nums">{parsedCurrentStock}</span>. Motivo del ajuste:
-                </p>
-                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                  <select
-                    name="stockReason"
-                    value={formData.stockReason}
-                    onChange={handleChange}
-                    className="w-full rounded-2xl border border-primary/15 bg-background px-4 py-3 text-sm font-medium text-primary outline-none transition-colors focus:border-[#4c83df] focus:ring-2 focus:ring-[#4c83df]/20 cursor-pointer"
-                  >
-                    <option value="restock">Reposición / Compra</option>
-                    <option value="adjustment">Ajuste de conteo</option>
-                    <option value="return">Devolución de cliente</option>
-                  </select>
+              <div className="w-full min-w-0 space-y-4 rounded-3xl border border-primary/[0.06] bg-background p-5 shadow-[0_14px_38px_rgba(9,9,11,0.06)] animate-in fade-in slide-in-from-top-1 duration-200">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <p className="text-base font-semibold leading-snug tracking-[-0.02em] text-primary">
+                    Motivo del ajuste
+                  </p>
+                  <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-primary/[0.06] px-3 py-1 text-xs font-semibold text-primary tabular-nums">
+                    {initialStock} → {parsedCurrentStock}
+                  </span>
+                </div>
 
-                  <input
-                    type="text"
-                    name="stockNote"
-                    value={formData.stockNote}
-                    onChange={handleChange}
-                    maxLength={255}
-                    placeholder="Nota opcional"
-                    className="w-full rounded-2xl border border-primary/15 bg-background px-4 py-3 text-sm font-normal text-primary placeholder:text-foreground/40 outline-none transition-colors focus:border-[#4c83df] focus:ring-2 focus:ring-[#4c83df]/20"
-                  />
+                <div className="grid min-w-0 grid-cols-1 gap-3">
+                  <div className="min-w-0 space-y-1.5">
+                    <label
+                      htmlFor="variant-stock-reason"
+                      className="block text-xs font-medium text-foreground/60"
+                    >
+                      Tipo de movimiento
+                    </label>
+                    <select
+                      id="variant-stock-reason"
+                      name="stockReason"
+                      value={formData.stockReason}
+                      onChange={handleChange}
+                      className="w-full min-w-0 rounded-2xl border border-primary/15 bg-background px-4 py-3.5 text-sm font-medium text-primary outline-none transition-colors duration-200 focus:border-[#4c83df] focus:ring-2 focus:ring-[#4c83df]/20 sm:text-base cursor-pointer"
+                    >
+                      <option value="restock">Reposición / Compra</option>
+                      <option value="adjustment">Ajuste de conteo</option>
+                      <option value="return">Devolución de cliente</option>
+                    </select>
+                  </div>
+
+                  <div className="min-w-0 space-y-1.5">
+                    <label
+                      htmlFor="variant-stock-note"
+                      className="block text-xs font-medium text-foreground/60"
+                    >
+                      Nota opcional
+                    </label>
+                    <input
+                      id="variant-stock-note"
+                      type="text"
+                      name="stockNote"
+                      value={formData.stockNote}
+                      onChange={handleChange}
+                      maxLength={255}
+                      placeholder="Ej: Llegó pedido del proveedor"
+                      className="w-full min-w-0 rounded-2xl border border-primary/15 bg-background px-4 py-3.5 text-sm font-normal text-primary placeholder:text-foreground/40 outline-none transition-colors duration-200 focus:border-[#4c83df] focus:ring-2 focus:ring-[#4c83df]/20 sm:text-base"
+                    />
+                  </div>
                 </div>
               </div>
             )}

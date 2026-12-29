@@ -1,19 +1,20 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
-  SidebarSimpleIcon,
+  BookOpenIcon,
+  MinusCircleIcon,
+  PlusCircleIcon,
+  ShoppingBagIcon,
   SpinnerGapIcon,
   WalletIcon,
-  ShoppingBagIcon,
-  PlusCircleIcon,
-  MinusCircleIcon,
-  BookOpenIcon,
+  XIcon,
 } from '@phosphor-icons/react';
 import { Customer, CustomerHistoryData } from '@/features/dashboard/business/api/customers.api';
 import { formatCurrency } from '@/lib/formatters';
 import Button from '@/shared/components/Button';
+import UserAvatar from '@/shared/components/UserAvatar';
 
 interface CustomerHistoryDrawerProps {
   isOpen: boolean;
@@ -62,6 +63,15 @@ export default function CustomerHistoryDrawer({
   }, [isOpen]);
 
   useEffect(() => {
+    if (!isOpen) return;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') onClose();
+    };
+    document.addEventListener('keydown', handleKeyDown);
+    return () => document.removeEventListener('keydown', handleKeyDown);
+  }, [isOpen, onClose]);
+
+  useEffect(() => {
     if (isOpen && customer) {
       setIsLoading(true);
       onFetchHistory(customer.customerId).then((data) => {
@@ -75,90 +85,96 @@ export default function CustomerHistoryDrawer({
 
   return createPortal(
     <>
-      {/* Backdrop */}
       <div
         onClick={onClose}
-        className={`fixed inset-0 z-9999 bg-black/10 backdrop-blur-[1px] transition-opacity duration-300 ${
+        aria-hidden="true"
+        className={`fixed inset-0 z-140 bg-[#1e1b17]/30 backdrop-blur-sm transition-opacity duration-300 ${
           isVisible ? 'opacity-100' : 'pointer-events-none opacity-0'
         }`}
       />
 
-      {/* Drawer */}
       <aside
         role="dialog"
         aria-modal="true"
-        aria-label="Cuaderno Digital"
-        className={`fixed inset-y-0 right-0 z-10000 flex h-full w-full max-w-lg flex-col border-l border-primary/10 bg-background shadow-2xl transition-transform duration-300 ease-out ${
+        aria-label="Cuaderno digital"
+        className={`fixed inset-y-0 right-0 z-150 flex h-full w-full max-w-lg flex-col border-l border-primary/10 bg-[#f8f7f3] text-primary shadow-2xl transition-transform duration-300 ease-out ${
           isVisible ? 'translate-x-0' : 'translate-x-full'
         }`}
       >
-        {/* Header */}
-        <header className="flex items-center justify-between border-b border-primary/10 px-5 py-4">
-          <div>
-            <h3 className="text-lg font-medium tracking-tight text-primary">
-              Cuaderno Digital
-            </h3>
-            <p className="mt-1 text-sm text-primary/60">
-              {displayedCustomer.name} · {displayedCustomer.phone}
-            </p>
+        <header className="flex items-start justify-between gap-4 border-b border-primary/10 px-6 pb-5 pt-6">
+          <div className="flex min-w-0 items-center gap-3.5">
+            <UserAvatar
+              name={displayedCustomer.name}
+              size={44}
+              shape="circle"
+              interactive={false}
+            />
+            <div className="min-w-0">
+              <h3 className="truncate text-xl font-semibold leading-tight tracking-[-0.025em] text-primary">
+                {displayedCustomer.name}
+              </h3>
+              <p className="mt-0.5 text-sm font-medium text-foreground/60 tabular-nums">
+                Cuaderno digital · {displayedCustomer.phone}
+              </p>
+            </div>
           </div>
 
           <button
+            type="button"
             onClick={onClose}
-            className="cursor-pointer rounded-xl border border-transparent p-2 text-primary transition-all duration-200 hover:border-primary/10 hover:bg-primary/5 hover:shadow-sm active:scale-95"
             aria-label="Cerrar cuaderno"
+            className="inline-flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-full text-primary/75 transition-colors hover:bg-primary/5 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
           >
-            <SidebarSimpleIcon size={24} weight="regular" />
+            <XIcon size={20} weight="regular" aria-hidden="true" />
           </button>
         </header>
 
-        {/* Current Debt Bar & Quick Action */}
-        <div className="flex items-center justify-between border-b border-primary/10 bg-background-card px-5 py-4">
-          <div>
-            <span className="mb-1 block text-xs font-bold uppercase tracking-widest text-primary/65">
-              Deuda Actual
+        <div className="flex items-center justify-between gap-4 border-b border-primary/10 px-6 py-5">
+          <div className="min-w-0">
+            <span className="block text-xs font-medium text-foreground/55 sm:text-sm">
+              Saldo pendiente
             </span>
-            <p className={`text-xl font-bold tracking-tight ${
-              displayedCustomer.totalDebt > 0 ? 'text-amber-600' : 'text-emerald-600'
-            }`}>
+            <p
+              className={`mt-1.5 text-3xl font-semibold leading-none tracking-tight tabular-nums ${
+                displayedCustomer.totalDebt > 0 ? 'text-amber-600' : 'text-emerald-600'
+              }`}
+            >
               {formatCurrency(displayedCustomer.totalDebt)}
             </p>
           </div>
 
           {displayedCustomer.totalDebt > 0 && (
             <Button
-              variant="primary"
-              size="sm"
+              type="button"
+              variant="dark"
+              shape="pill"
+              size="md"
               onClick={() => {
                 onClose();
                 onOpenPayment(displayedCustomer);
               }}
-              className="flex items-center gap-1.5"
+              className="shrink-0 gap-2"
             >
-              <WalletIcon size={16} weight="bold" />
-              <span>Registrar Abono</span>
+              <WalletIcon size={17} weight="regular" aria-hidden="true" />
+              <span>Abonar</span>
             </Button>
           )}
         </div>
 
-        {/* Kardex Timeline Content */}
-        <div className="custom-scrollbar flex-1 space-y-6 overflow-y-auto p-6">
+        <div className="custom-scrollbar flex-1 space-y-5 overflow-y-auto px-6 py-5">
           {isLoading ? (
-            <div className="flex flex-col items-center justify-center gap-3 py-20 text-primary/40">
-              <SpinnerGapIcon size={28} className="animate-spin text-primary" />
-              <p className="text-xs font-bold uppercase tracking-widest text-primary/60">
-                Cargando movimientos...
-              </p>
+            <div className="flex flex-col items-center justify-center gap-3 py-20 text-foreground/55">
+              <SpinnerGapIcon size={28} className="animate-spin text-primary" aria-hidden="true" />
+              <p className="text-sm font-medium">Cargando movimientos...</p>
             </div>
           ) : historyError ? (
-            <div className="rounded-2xl border border-red-500/25 bg-red-500/10 p-5 text-center space-y-2">
-              <p className="text-sm font-semibold text-red-600">
-                {historyError}
-              </p>
+            <div className="space-y-3 rounded-3xl border border-red-500/25 bg-red-500/10 p-6 text-center">
+              <p className="text-sm font-medium text-red-600">{historyError}</p>
               <Button
                 type="button"
-                variant="secondary"
-                size="sm"
+                variant="outline"
+                shape="pill"
+                size="md"
                 onClick={() => {
                   if (!displayedCustomer) return;
                   setIsLoading(true);
@@ -172,19 +188,17 @@ export default function CustomerHistoryDrawer({
               </Button>
             </div>
           ) : !historyData || historyData.timeline.length === 0 ? (
-            <div className="flex flex-col items-center justify-center rounded-2xl border border-primary/10 bg-background-card p-6 py-16 text-center shadow-xs">
-              <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-primary/5 text-primary/50">
-                <BookOpenIcon size={24} weight="regular" />
-              </div>
-              <h4 className="text-base font-medium tracking-tight text-primary">
+            <div className="flex flex-col items-center justify-center rounded-3xl border border-primary/[0.06] bg-background p-8 py-16 text-center shadow-[0_14px_38px_rgba(9,9,11,0.06)]">
+              <BookOpenIcon size={32} weight="regular" aria-hidden="true" className="text-primary/40" />
+              <h4 className="mt-3 text-base font-semibold tracking-[-0.02em] text-primary">
                 Sin movimientos registrados
               </h4>
-              <p className="mt-1 max-w-xs text-sm text-primary/60">
-                Este cliente no posee compras ni abonos registrados en el sistema.
+              <p className="mt-1 max-w-xs text-sm text-foreground/60">
+                Este cliente aún no tiene compras ni abonos registrados.
               </p>
             </div>
           ) : (
-            <div className="relative space-y-6 pl-6 before:absolute before:bottom-2 before:left-2.5 before:top-2 before:w-0.5 before:bg-primary/10">
+            <div className="relative space-y-4 pl-6 before:absolute before:bottom-3 before:left-2.5 before:top-3 before:w-px before:bg-primary/12">
               {historyData.timeline.map((event) => {
                 const isAbono = event.type === 'abono';
                 const isDebtCharge = event.type === 'charge' && event.paymentMethod === 'debt';
@@ -197,88 +211,97 @@ export default function CustomerHistoryDrawer({
                 });
 
                 return (
-                  <div key={event.id} className="group relative">
-                    {/* Node Dot */}
+                  <div key={event.id} className="relative">
                     <div
-                      className={`absolute -left-6 top-1 flex h-5 w-5 items-center justify-center rounded-full border-2 border-background shadow-xs ${
+                      className={`absolute -left-6 top-4 flex size-5 items-center justify-center rounded-full border-2 border-[#f8f7f3] ${
                         isAbono
-                          ? 'bg-emerald-500 text-white'
+                          ? 'bg-emerald-600 text-white'
                           : isDebtCharge
-                          ? 'bg-amber-500 text-white'
-                          : 'bg-primary/40 text-white'
+                            ? 'bg-amber-500 text-white'
+                            : 'bg-primary/50 text-white'
                       }`}
                     >
                       {isAbono ? (
-                        <MinusCircleIcon size={12} weight="bold" />
+                        <MinusCircleIcon size={12} weight="bold" aria-hidden="true" />
                       ) : (
-                        <PlusCircleIcon size={12} weight="bold" />
+                        <PlusCircleIcon size={12} weight="bold" aria-hidden="true" />
                       )}
                     </div>
 
-                    {/* Content Card */}
-                    <div className="space-y-2 rounded-2xl border border-primary/10 bg-background-card p-4 shadow-xs transition-all duration-200 hover:border-primary/20">
+                    <article className="space-y-3 rounded-3xl border border-primary/[0.06] bg-background p-5 shadow-[0_10px_28px_rgba(9,9,11,0.05)]">
                       <div className="flex items-start justify-between gap-3">
-                        <div>
+                        <div className="min-w-0">
                           <span
-                            className={`rounded-md border px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider ${
+                            className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-medium ${
                               isAbono
-                                ? 'border-emerald-200 bg-emerald-50 text-emerald-700'
+                                ? 'bg-emerald-500/12 text-emerald-700'
                                 : isDebtCharge
-                                ? 'border-amber-200 bg-amber-50 text-amber-700'
-                                : 'border-primary/8 bg-foreground-muted/40 text-primary/60'
+                                  ? 'bg-amber-500/12 text-amber-700'
+                                  : 'bg-primary/7 text-foreground/65'
                             }`}
                           >
-                            {isAbono ? 'Abono Recibido' : isDebtCharge ? 'Compra a Crédito (Fiado)' : 'Compra al Contado'}
+                            {isAbono
+                              ? 'Abono recibido'
+                              : isDebtCharge
+                                ? 'Compra a crédito'
+                                : 'Compra al contado'}
                           </span>
-                          <p className="mt-1 text-xs font-medium text-primary/50">
+                          <p className="mt-1.5 text-xs font-medium text-foreground/55">
                             {dateFormatted}
                           </p>
                           {isAbono && (
-                            <p className="mt-0.5 text-xs font-medium text-primary/60">
+                            <p className="mt-0.5 text-xs text-foreground/60">
                               Recibido por:{' '}
-                              <span className="font-semibold text-primary/80">
-                                {event.receivedBy || 'Sin responsable registrado'}
+                              <span className="font-semibold text-primary">
+                                {event.receivedBy || 'Sin responsable'}
                               </span>
                             </p>
                           )}
                         </div>
 
-                        <div className="text-right">
+                        <div className="shrink-0 text-right">
                           <p
-                            className={`text-base font-bold tracking-tight ${
-                              isAbono ? 'text-emerald-600' : isDebtCharge ? 'text-amber-800' : 'text-primary'
+                            className={`text-base font-semibold tracking-tight tabular-nums ${
+                              isAbono
+                                ? 'text-emerald-600'
+                                : isDebtCharge
+                                  ? 'text-amber-700'
+                                  : 'text-primary'
                             }`}
                           >
-                            {isAbono ? '-' : '+'}{formatCurrency(event.amount)}
+                            {isAbono ? '-' : '+'}
+                            {formatCurrency(event.amount)}
                           </p>
-                          <p className="text-[10px] font-bold uppercase text-primary/40">
+                          <p className="mt-0.5 text-xs font-medium text-foreground/50 tabular-nums">
                             Saldo: {formatCurrency(event.balanceAfter)}
                           </p>
                         </div>
                       </div>
 
-                      {/* Items breakdown if purchase */}
                       {event.items && event.items.length > 0 && (
-                        <div className="space-y-1 border-t border-primary/10 pt-2">
-                          <p className="flex items-center gap-1 text-[10px] font-bold uppercase tracking-widest text-primary/45">
-                            <ShoppingBagIcon size={12} weight="bold" /> Artículos:
+                        <div className="space-y-1.5 border-t border-primary/8 pt-3">
+                          <p className="flex items-center gap-1.5 text-xs font-medium text-foreground/50">
+                            <ShoppingBagIcon size={13} weight="regular" aria-hidden="true" />
+                            Artículos
                           </p>
-                          <ul className="space-y-1 text-xs text-primary/75">
+                          <ul className="space-y-1 text-xs text-foreground/75 sm:text-sm">
                             {event.items.map((it, idx) => {
                               const hasDiscount = Boolean(it.discountAmount && it.discountAmount > 0);
                               return (
                                 <li key={idx} className="flex items-start justify-between gap-2">
                                   <div className="min-w-0">
-                                    <span>{it.quantity}x {it.name}</span>
+                                    <span>
+                                      {it.quantity}× {it.name}
+                                    </span>
                                     {hasDiscount && (
-                                      <span className="ml-1.5 text-[11px] font-medium text-emerald-600">
+                                      <span className="ml-1.5 text-xs font-medium text-emerald-600 tabular-nums">
                                         (-{formatCurrency((it.discountAmount ?? 0) * it.quantity)})
                                       </span>
                                     )}
                                   </div>
-                                  <div className="shrink-0 text-right font-mono font-medium">
+                                  <div className="shrink-0 text-right font-medium text-primary tabular-nums">
                                     {hasDiscount && it.originalPrice !== undefined && (
-                                      <span className="mr-1.5 text-[11px] text-primary/40 line-through">
+                                      <span className="mr-1.5 text-xs text-foreground/40 line-through">
                                         {formatCurrency(it.originalPrice * it.quantity)}
                                       </span>
                                     )}
@@ -291,13 +314,12 @@ export default function CustomerHistoryDrawer({
                         </div>
                       )}
 
-                      {/* Note */}
                       {event.note && (
-                        <p className="border-t border-primary/10 pt-1 text-xs italic text-primary/60">
-                          "{event.note}"
+                        <p className="border-t border-primary/8 pt-2.5 text-xs italic text-foreground/60 sm:text-sm">
+                          &ldquo;{event.note}&rdquo;
                         </p>
                       )}
-                    </div>
+                    </article>
                   </div>
                 );
               })}
@@ -305,27 +327,22 @@ export default function CustomerHistoryDrawer({
           )}
         </div>
 
-        {/* Footer */}
-        <footer className="flex items-center justify-end gap-3 border-t border-primary/10 bg-background-card p-4 sm:p-5">
-          <Button
-            type="button"
-            variant="secondary"
-            size="sm"
-            onClick={onClose}
-          >
+        <footer className="flex items-center justify-end gap-3 border-t border-primary/10 px-6 py-5">
+          <Button type="button" variant="outline" shape="pill" size="md" onClick={onClose}>
             Cerrar
           </Button>
           {displayedCustomer.totalDebt > 0 && (
             <Button
               type="button"
-              variant="primary"
-              size="sm"
+              variant="dark"
+              shape="pill"
+              size="md"
               onClick={() => {
                 onClose();
                 onOpenPayment(displayedCustomer);
               }}
             >
-              Registrar Abono
+              Registrar abono
             </Button>
           )}
         </footer>

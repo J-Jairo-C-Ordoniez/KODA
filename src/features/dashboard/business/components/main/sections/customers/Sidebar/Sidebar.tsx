@@ -2,10 +2,15 @@
 
 import { useEffect, useRef } from 'react';
 import { gsap } from 'gsap';
-import { CheckCircleIcon, PlusIcon, WalletIcon } from '@phosphor-icons/react';
+import {
+  CheckCircleIcon,
+  PlusIcon,
+  UsersThreeIcon,
+  WalletIcon,
+} from '@phosphor-icons/react';
 import { CustomerFilterType } from '@/features/dashboard/business/hooks/useCustomers';
 import { formatCurrency } from '@/lib/formatters';
-import Button from '@/shared/components/Button';
+import { cn } from '@/shared/utils/cn';
 
 interface SidebarProps {
   onCloseMobile?: () => void;
@@ -17,16 +22,24 @@ interface SidebarProps {
   totalDebtSum: number;
 }
 
-export default function Sidebar({ onCloseMobile, filterType, onFilterChange, onNewCustomer, totalWithDebt, totalPaid, totalDebtSum }: SidebarProps) {
+export default function Sidebar({
+  onCloseMobile,
+  filterType,
+  onFilterChange,
+  onNewCustomer,
+  totalWithDebt,
+  totalPaid,
+  totalDebtSum,
+}: SidebarProps) {
   const containerRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const ctx = gsap.context(() => {
       gsap.from('.gsap-menu-item', {
-        x: -10,
+        x: -8,
         opacity: 0,
-        stagger: 0.05,
-        duration: 0.4,
+        stagger: 0.04,
+        duration: 0.35,
         ease: 'power2.out',
       });
     }, containerRef);
@@ -44,83 +57,131 @@ export default function Sidebar({ onCloseMobile, filterType, onFilterChange, onN
     triggerMobileClose();
   };
 
+  const filterItems: Array<{
+    id: CustomerFilterType;
+    label: string;
+    icon: React.ElementType;
+    count: number;
+    isAlert?: boolean;
+  }> = [
+    {
+      id: 'all',
+      label: 'Todos',
+      icon: UsersThreeIcon,
+      count: totalWithDebt + totalPaid,
+    },
+    {
+      id: 'with-debt',
+      label: 'Con deuda',
+      icon: WalletIcon,
+      count: totalWithDebt,
+      isAlert: totalWithDebt > 0,
+    },
+    {
+      id: 'paid',
+      label: 'Al día',
+      icon: CheckCircleIcon,
+      count: totalPaid,
+    },
+  ];
+
   return (
     <aside
       ref={containerRef}
-      className="flex h-full w-full flex-col overflow-y-auto bg-background px-2 py-4 md:px-4 xl:px-10"
+      className="flex h-full w-full flex-col overflow-y-auto bg-background px-4 py-6 sm:px-5"
     >
-      <header className="mb-6 flex flex-col items-start gap-3 px-5">
-        <h2 className="text-xl font-bold leading-tight tracking-tight text-primary">Clientes</h2>
-        {filterType !== 'all' && (
-          <Button variant="secondary" size="sm" onClick={() => handleSelectFilter('all')}>
-            Ver todos
-          </Button>
-        )}
-      </header>
+      <h2 className="mb-6 flex min-h-11 items-center px-3 text-xl font-semibold leading-[1.08] tracking-[-0.03em] text-primary sm:text-2xl">
+        Clientes
+      </h2>
 
-      <nav className="flex flex-col gap-7">
-        <section className="flex flex-col gap-1 pt-4">
-          <h3 className="mb-2 px-5 text-sm font-medium uppercase leading-tight tracking-tight text-primary/40">
+      <nav className="flex w-full flex-col gap-6" aria-label="Navegación de Clientes">
+        <div className="flex flex-col gap-2">
+          <h3 className="px-3 text-xs font-medium uppercase tracking-wider text-foreground/45 sm:text-sm">
             Acciones
           </h3>
           <button
+            type="button"
             onClick={() => {
               onNewCustomer();
               triggerMobileClose();
             }}
-            className="gsap-menu-item flex items-center gap-5 rounded-full px-5 py-3.5 text-left text-xl font-medium leading-tight tracking-tight text-primary/80 transition-colors duration-200 hover:bg-primary/5 hover:text-primary cursor-pointer"
+            className="gsap-menu-item flex w-full cursor-pointer items-center gap-3 rounded-full px-4 py-2.5 text-left text-base font-normal leading-relaxed text-foreground/75 outline-offset-2 transition-colors duration-200 hover:bg-primary/8 hover:text-foreground focus-visible:outline-2 focus-visible:outline-accent sm:px-5 sm:text-lg"
           >
-            <PlusIcon size={28} weight="regular" />
-            Nuevo cliente
+            <PlusIcon size={22} weight="regular" className="shrink-0" aria-hidden="true" />
+            <span className="truncate">Nuevo cliente</span>
           </button>
-        </section>
+        </div>
 
-        <section className="flex flex-col gap-1 pt-4">
-          <h3 className="mb-2 px-5 text-sm font-medium uppercase leading-tight tracking-tight text-primary/40">
+        <div className="flex flex-col gap-2">
+          <h3 className="px-3 text-xs font-medium uppercase tracking-wider text-foreground/45 sm:text-sm">
             Filtros
           </h3>
 
-          <button
-            onClick={() => handleSelectFilter('with-debt')}
-            className={`gsap-menu-item flex items-center justify-between rounded-full px-5 py-3.5 text-xl font-medium leading-tight tracking-tight transition-colors duration-200 cursor-pointer ${filterType === 'with-debt'
-              ? 'bg-primary/10 text-primary'
-              : 'text-primary/65 hover:bg-primary/5 hover:text-primary'
-              }`}
-          >
-            <div className="flex items-center gap-5">
-              <WalletIcon size={28} weight={filterType === 'with-debt' ? 'fill' : 'regular'} />
-              <span>Con Deuda</span>
-            </div>
-            <span className="text-sm font-medium text-primary/50">{totalWithDebt}</span>
-          </button>
+          <ul className="flex flex-col gap-1.5">
+            {filterItems.map((item) => {
+              const isActive = filterType === item.id;
+              const hasNumericAlert = item.isAlert && item.count > 0;
 
-          <button
-            onClick={() => handleSelectFilter('paid')}
-            className={`gsap-menu-item flex items-center justify-between rounded-full px-5 py-3.5 text-xl font-medium leading-tight tracking-tight transition-colors duration-200 cursor-pointer ${filterType === 'paid'
-              ? 'bg-primary/10 text-primary'
-              : 'text-primary/65 hover:bg-primary/5 hover:text-primary'
-              }`}
-          >
-            <div className="flex items-center gap-5">
-              <CheckCircleIcon size={28} weight={filterType === 'paid' ? 'fill' : 'regular'} />
-              <span>Al Día</span>
-            </div>
-            <span className="text-sm font-medium text-primary/50">
-              {totalPaid}
-            </span>
-          </button>
+              return (
+                <li key={item.id} className="gsap-menu-item">
+                  <button
+                    type="button"
+                    aria-pressed={isActive}
+                    onClick={() => handleSelectFilter(item.id)}
+                    className={cn(
+                      'group flex w-full cursor-pointer items-center justify-between gap-3 rounded-full px-4 py-2.5 text-left text-base font-normal leading-relaxed outline-offset-2 transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-accent sm:px-5 sm:text-lg',
+                      isActive
+                        ? 'bg-primary text-background shadow-sm'
+                        : 'text-foreground/75 hover:bg-primary/8 hover:text-foreground'
+                    )}
+                  >
+                    <span className="flex min-w-0 items-center gap-3">
+                      <item.icon
+                        size={22}
+                        weight="regular"
+                        className="shrink-0"
+                        aria-hidden="true"
+                      />
+                      <span className="truncate">{item.label}</span>
+                    </span>
 
-        </section>
+                    <span
+                      className={cn(
+                        'shrink-0 rounded-full px-2.5 py-0.5 text-sm font-medium tabular-nums',
+                        isActive
+                          ? 'bg-background/20 text-background'
+                          : hasNumericAlert
+                            ? 'bg-amber-500/12 text-amber-700'
+                            : 'text-foreground/60'
+                      )}
+                    >
+                      {item.count}
+                    </span>
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
       </nav>
 
-      <div className="mt-auto flex items-center justify-between gap-4 rounded-2xl border border-primary/10 bg-background/80 p-4">
-        <div>
-          <p className="text-sm font-medium leading-relaxed text-foreground/60">Deuda total por cobrar</p>
-          <p className="text-2xl font-bold leading-tight tracking-tight text-primary">
+      <div className="mt-auto pt-6">
+        <div className="rounded-3xl border border-primary/[0.06] bg-background p-5 shadow-[0_14px_38px_rgba(9,9,11,0.06)]">
+          <div className="flex items-start justify-between gap-2">
+            <p className="text-xs font-medium text-foreground/55 sm:text-sm">
+              Por cobrar
+            </p>
+            <WalletIcon
+              size={20}
+              weight="regular"
+              aria-hidden="true"
+              className="shrink-0 text-amber-600"
+            />
+          </div>
+          <p className="mt-2 text-2xl font-semibold leading-none tracking-tight text-primary tabular-nums">
             {formatCurrency(totalDebtSum)}
           </p>
         </div>
-        <WalletIcon size={26} weight="regular" className="shrink-0 text-primary/40" />
       </div>
     </aside>
   );

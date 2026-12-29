@@ -1,17 +1,20 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { MagnifyingGlassIcon, SpinnerGapIcon, XIcon } from '@phosphor-icons/react';
+import {
+  MagnifyingGlassIcon,
+  SpinnerGapIcon,
+  XIcon,
+} from '@phosphor-icons/react';
 import { Customer, CustomerHistoryData } from '@/features/dashboard/business/api/customers.api';
 import type { ToastType } from '@/shared/hooks/useToast';
 import { CustomerFilterType } from '@/features/dashboard/business/hooks/useCustomers';
 
 import CustomerCard from '@/features/dashboard/business/components/main/sections/customers/Main/ui/CustomerCard';
+import CustomerCardSkeleton from '@/features/dashboard/business/components/main/sections/customers/Main/ui/CustomerCardSkeleton';
 import CustomerForm from '@/features/dashboard/business/components/main/sections/customers/Main/ui/CustomerForm';
 import PaymentModal from '@/features/dashboard/business/components/main/sections/customers/Main/ui/PaymentModal';
 import CustomerHistoryDrawer from '@/features/dashboard/business/components/main/sections/customers/Main/ui/CustomerHistoryDrawer';
-import Loader from '@/shared/components/Loader';
-import ErrorBanner from '@/shared/components/Error';
 import Button from '@/shared/components/Button';
 
 type ToastHandler = (type: ToastType, message: string, description?: string) => void;
@@ -72,6 +75,7 @@ export default function CustomersMain({
   const [selectedPaymentCustomer, setSelectedPaymentCustomer] = useState<Customer | null>(null);
   const [selectedHistoryCustomer, setSelectedHistoryCustomer] = useState<Customer | null>(null);
   const loadMoreRef = useRef<HTMLDivElement | null>(null);
+  const searchInputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
     if (activeView !== 'grid' || !hasMore || !onLoadMore) return;
@@ -138,16 +142,8 @@ export default function CustomersMain({
     }
   };
 
-  if (isLoading && customers.length === 0 && !error) {
-    return (
-      <div className="flex h-full w-full items-center justify-center bg-background py-20">
-        <Loader />
-      </div>
-    );
-  }
-
   return (
-    <main className="w-full space-y-8">
+    <main className="w-full space-y-6">
       {(activeView === 'create-customer' || activeView === 'edit-customer') && (
         <CustomerForm
           editingCustomer={editingCustomer}
@@ -162,69 +158,121 @@ export default function CustomersMain({
 
       {activeView === 'grid' && (
         <section className="space-y-6 animate-in fade-in duration-500">
-          <header className="border-b border-primary/10 pb-6">
-            <div className="relative w-full max-w-xl">
-              <span className="absolute inset-y-0 left-0 flex items-center pl-4 pointer-events-none text-primary/40">
-                <MagnifyingGlassIcon size={18} />
-              </span>
+          {/* Buscador estilo Store */}
+          <div className="border-b border-primary/10 pb-3 transition-colors focus-within:border-primary/30">
+            <form
+              role="search"
+              onSubmit={(e) => e.preventDefault()}
+              className="relative flex items-center"
+            >
+              <MagnifyingGlassIcon
+                size={22}
+                weight="regular"
+                aria-hidden="true"
+                className="pointer-events-none shrink-0 text-foreground/60"
+              />
               <input
-                type="text"
+                ref={searchInputRef}
+                type="search"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Buscar por nombre o teléfono..."
-                className="w-full rounded-2xl border border-primary/10 bg-background py-3.5 pl-10 pr-10 text-sm font-medium leading-relaxed text-primary outline-none transition-all placeholder:text-foreground/35 hover:border-primary/20 focus:border-primary/30 focus:ring-4 focus:ring-primary/5 sm:text-base"
+                placeholder="Buscar clientes"
+                aria-label="Buscar clientes"
+                className="w-full bg-transparent py-1.5 pl-3.5 pr-10 text-xl font-medium leading-tight tracking-tight text-primary placeholder:text-foreground/50 focus:outline-none sm:text-2xl [&::-webkit-search-cancel-button]:hidden"
               />
               {searchQuery && (
                 <button
-                  onClick={() => setSearchQuery('')}
-                  className="absolute inset-y-0 right-0 flex items-center pr-4 text-primary/40 transition-colors hover:text-primary cursor-pointer"
+                  type="button"
+                  onClick={() => {
+                    setSearchQuery('');
+                    searchInputRef.current?.focus();
+                  }}
+                  aria-label="Limpiar búsqueda"
                   title="Limpiar búsqueda"
+                  className="absolute right-0 inline-flex size-8 cursor-pointer items-center justify-center rounded-full text-foreground/60 transition-colors hover:bg-primary/6 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
                 >
-                  <XIcon size={18} />
+                  <XIcon size={18} weight="regular" aria-hidden="true" />
                 </button>
               )}
-            </div>
-          </header>
+            </form>
+          </div>
 
           {error && (
-            <div className="space-y-3">
-              <ErrorBanner message={error} />
+            <article
+              aria-label="Error al cargar clientes"
+              className="mx-auto flex min-h-[48svh] w-full max-w-3xl flex-col items-center justify-center px-6 py-20 text-center sm:px-8"
+            >
+              <header className="space-y-4 sm:space-y-5">
+                <h2 className="text-[clamp(2rem,4.5vw,3.25rem)] font-medium leading-[1.04] tracking-tight text-primary">
+                  No pudimos cargar los clientes.
+                </h2>
+                <p className="mx-auto max-w-lg text-lg font-normal leading-relaxed text-pretty text-foreground/75 sm:text-xl">
+                  {error}
+                </p>
+              </header>
+
               {onRetry && (
-                <Button variant="secondary" size="sm" onClick={onRetry}>
-                  Reintentar
-                </Button>
+                <div className="mt-8 sm:mt-10">
+                  <Button variant="dark" shape="pill" size="lg" onClick={onRetry}>
+                    Reintentar
+                  </Button>
+                </div>
               )}
-            </div>
+            </article>
           )}
 
-          {!error && filteredCustomers.length === 0 ? (
-            <div className="flex min-h-75 w-full flex-col items-center justify-center rounded-3xl border border-primary/10 bg-background/80 px-6 py-20 text-center shadow-sm">
-              <h3 className="text-xl font-bold tracking-tight text-primary">
-                {searchQuery
-                  ? 'No se encontraron clientes'
-                  : filterType === 'with-debt'
-                    ? 'No hay clientes con deuda pendiente'
-                    : 'Lista de clientes vacía'}
-              </h3>
-              <p className="my-2 max-w-md text-sm leading-relaxed text-foreground/65 sm:text-base">
-                {searchQuery
-                  ? `Ningún cliente coincide con "${searchQuery}".`
-                  : filterType === 'with-debt'
-                    ? '¡Excelente! Todos tus clientes están al día.'
-                    : 'Registra clientes frecuentes para controlar deudas y fidelización.'}
-              </p>
-              {!searchQuery && (
-                <Button
-                  variant='primary'
-                  onClick={() => setActiveView('create-customer')}
-                >
-                  Registrar primer cliente
-                </Button>
-              )}
+          {!error && isLoading && customers.length === 0 ? (
+            <div
+              role="status"
+              aria-busy="true"
+              aria-label="Cargando clientes"
+              className={`grid grid-cols-1 gap-4 @2xl:grid-cols-2 ${isSidebarOpen ? '' : '@4xl:grid-cols-3'}`}
+            >
+              {Array.from({ length: 6 }).map((_, index) => (
+                <CustomerCardSkeleton key={index} />
+              ))}
             </div>
+          ) : !error && filteredCustomers.length === 0 ? (
+            <article
+              aria-label="Lista de clientes vacía"
+              className="mx-auto flex min-h-[48svh] w-full max-w-3xl flex-col items-center justify-center px-6 py-20 text-center sm:px-8"
+            >
+              <header className="space-y-4 sm:space-y-5">
+                <h2 className="text-[clamp(2rem,4.5vw,3.25rem)] font-medium leading-[1.04] tracking-tight text-primary">
+                  {searchQuery
+                    ? 'Sin resultados.'
+                    : filterType === 'with-debt'
+                      ? 'Todo al día.'
+                      : 'Lista de clientes vacía.'}
+                </h2>
+                <p className="mx-auto max-w-lg text-lg font-normal leading-relaxed text-pretty text-foreground/75 sm:text-xl">
+                  {searchQuery
+                    ? `Ningún cliente coincide con “${searchQuery.trim()}”.`
+                    : filterType === 'with-debt'
+                      ? 'No tienes clientes con saldo pendiente en este momento.'
+                      : 'Registra clientes frecuentes para llevar el control de sus compras y fiados.'}
+                </p>
+              </header>
+
+              {!searchQuery && (
+                <div className="mt-8 sm:mt-10">
+                  <Button
+                    type="button"
+                    variant="dark"
+                    shape="pill"
+                    size="lg"
+                    onClick={() => setActiveView('create-customer')}
+                  >
+                    Registrar primer cliente
+                  </Button>
+                </div>
+              )}
+            </article>
           ) : !error ? (
             <>
-              <div className={`grid grid-cols-1 gap-6 @lg:grid-cols-2 ${isSidebarOpen ? '' : '@4xl:grid-cols-3'}`}>
+              <div
+                className={`grid grid-cols-1 gap-4 @2xl:grid-cols-2 ${isSidebarOpen ? '' : '@4xl:grid-cols-3'}`}
+              >
                 {filteredCustomers.map((customer) => (
                   <CustomerCard
                     key={customer.customerId}
@@ -248,7 +296,7 @@ export default function CustomersMain({
                 >
                   {isLoadingMore && (
                     <>
-                      <SpinnerGapIcon size={18} className="animate-spin" />
+                      <SpinnerGapIcon size={18} className="animate-spin" aria-hidden="true" />
                       <span>Cargando más clientes...</span>
                     </>
                   )}
@@ -257,8 +305,7 @@ export default function CustomersMain({
             </>
           ) : null}
         </section>
-      )
-      }
+      )}
 
       <PaymentModal
         isOpen={!!selectedPaymentCustomer}

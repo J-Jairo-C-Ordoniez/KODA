@@ -154,7 +154,7 @@ export default function AccountDialog({
   if (!isPresent) return null;
 
   return (
-    <div className="fixed inset-0 z-150">
+    <div className="fixed inset-0 z-150 flex items-center justify-center lg:p-6 xl:p-8">
       <div
         ref={backdropRef}
         className="absolute inset-0 bg-[#1e1b17]/30 backdrop-blur-sm"
@@ -167,7 +167,7 @@ export default function AccountDialog({
         role="dialog"
         aria-modal="true"
         aria-label={title}
-        className="absolute inset-0 flex h-[100dvh] w-full flex-col overflow-hidden bg-[#f8f7f3] text-primary shadow-2xl lg:inset-[max(1.5rem,calc((100dvh-46rem)/2))] lg:m-auto lg:h-[min(43rem,calc(100dvh-3rem))] lg:max-w-6xl lg:rounded-[2rem] lg:border lg:border-primary/10"
+        className="relative flex h-[100dvh] w-full flex-col overflow-hidden bg-[#f8f7f3] text-primary shadow-2xl lg:h-[min(50rem,calc(100dvh-3rem))] lg:w-full lg:max-w-[min(78rem,calc(100vw-3rem))] lg:rounded-[2rem] lg:border lg:border-primary/10 xl:h-[min(54rem,calc(100dvh-4rem))] xl:max-w-[min(82rem,calc(100vw-4rem))]"
       >
         <header className="absolute inset-x-0 top-0 z-50 flex items-center justify-between px-5 py-4 sm:px-7 lg:justify-end lg:gap-2">
           <button
@@ -265,7 +265,7 @@ export default function AccountDialog({
             tabIndex={0}
             className="custom-scrollbar min-h-0 flex-1 overflow-y-auto px-5 pb-7 pt-20 outline-none sm:px-8 sm:pb-9 sm:pt-20 lg:px-12 lg:py-9"
           >
-            <div className="mx-auto w-full max-w-3xl">{children}</div>
+            <div className="mx-auto w-full max-w-4xl">{children}</div>
           </main>
         </div>
       </section>

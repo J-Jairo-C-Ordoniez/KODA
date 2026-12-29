@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { CaretRightIcon, SpinnerGapIcon, TrashIcon } from '@phosphor-icons/react';
+import { CaretRightIcon, SpinnerGapIcon } from '@phosphor-icons/react';
 import { useProductsStore } from '@/store/useProductsStore';
 import useProducts from '@/features/dashboard/business/hooks/useProducts';
 import type { Product, Variant } from '@/features/dashboard/business/api/products.api';
@@ -12,7 +12,6 @@ import VariantForm from '@/features/dashboard/business/components/main/sections/
 import ProductForm from '@/features/dashboard/business/components/main/sections/products/Main/ui/ProductForm';
 import CategoryForm from '@/features/dashboard/business/components/main/sections/products/Main/ui/CategoryForm';
 import Loader from '@/shared/components/Loader';
-import Error from '@/shared/components/Error';
 import Button from '@/shared/components/Button';
 
 type ToastHandler = (type: ToastType, message: string, description?: string) => void;
@@ -49,6 +48,7 @@ export default function ProductsMain({ showToast, isSidebarOpen }: ProductsMainP
         saveProduct,
         deleteProduct,
         saveCategory,
+        deleteCategory,
     } = useProducts();
 
     const [selectedVariant, setSelectedVariant] = useState<VariantWithProductName | null>(null);
@@ -117,18 +117,29 @@ export default function ProductsMain({ showToast, isSidebarOpen }: ProductsMainP
         return res;
     };
 
-    const handleDeleteSelectedProduct = async () => {
-        if (!selectedProduct) return;
-        if (!window.confirm(`¿Estás seguro de que deseas eliminar "${selectedProduct.name}"?`)) {
-            return;
+    const handleDeleteCategory = async (categoryId: string) => {
+        const res = await deleteCategory(categoryId);
+        if (res.success) {
+            showToast('success', 'Categoría eliminada', 'Se removió del catálogo.');
+            setActiveView('grid');
+        } else {
+            showToast('error', 'No se pudo eliminar la categoría', res.error);
         }
-        const res = await deleteProduct(selectedProduct.productId);
+        return res;
+    };
+
+    const handleDeleteProduct = async (productId: string) => {
+        const res = await deleteProduct(productId);
         if (res.success) {
             showToast('success', 'Producto eliminado', 'El producto se removió del catálogo.');
-            setSelectedProduct(null);
+            if (selectedProductId === productId) {
+                setSelectedProduct(null);
+            }
+            setActiveView('grid');
         } else {
             showToast('error', 'No se pudo eliminar el producto', res.error);
         }
+        return res;
     };
 
     const handleSaveVariant = async (formData: any) => {
@@ -186,6 +197,7 @@ export default function ProductsMain({ showToast, isSidebarOpen }: ProductsMainP
                     editingCategory={editingItem}
                     onCancel={() => setActiveView('grid')}
                     onSave={handleSaveCategory}
+                    onDelete={handleDeleteCategory}
                     isSaving={isSaving}
                 />
             )}
@@ -196,79 +208,80 @@ export default function ProductsMain({ showToast, isSidebarOpen }: ProductsMainP
                     editingProduct={editingItem}
                     onCancel={() => setActiveView('grid')}
                     onSave={handleSaveProduct}
+                    onDelete={handleDeleteProduct}
                     isSaving={isSaving}
                 />
             )}
 
-            {(activeView === 'create-variant' || activeView === 'edit-variant') && (
-                <VariantForm
-                    editingVariant={selectedVariant}
-                    productId={selectedVariant?.productId || selectedProductId || ''}
-                    productName={selectedVariant?.productName || selectedProduct?.name}
-                    onCancel={() => {
-                        setSelectedVariant(null);
-                        setActiveView('grid');
-                    }}
-                    onSave={handleSaveVariant}
-                    onDelete={handleDeleteVariant}
-                    isSaving={isSaving}
-                />
-            )}
+            {(activeView === 'create-variant' || activeView === 'edit-variant') && (() => {
+                const targetProductId = selectedVariant?.productId || selectedProductId || '';
+                const targetProduct =
+                    products.find(product => product.productId === targetProductId) ?? selectedProduct;
+                const targetCategoryId =
+                    selectedVariant?.product?.categoryId || targetProduct?.categoryId;
+                const targetCategoryName =
+                    categories.find(category => category.categoryId === targetCategoryId)?.name
+                    || selectedCategory?.name;
+
+                return (
+                    <VariantForm
+                        editingVariant={selectedVariant}
+                        productId={targetProductId}
+                        productName={selectedVariant?.productName || targetProduct?.name}
+                        categoryName={targetCategoryName}
+                        onCancel={() => {
+                            setSelectedVariant(null);
+                            setActiveView('grid');
+                        }}
+                        onSave={handleSaveVariant}
+                        onDelete={handleDeleteVariant}
+                        isSaving={isSaving}
+                    />
+                );
+            })()}
 
             {activeView === 'grid' && (
-                <section className="space-y-6 animate-in fade-in duration-500">
-                    <header className="flex flex-col gap-4 border-b border-primary/10 pb-6 @2xl:flex-row @2xl:items-center @2xl:justify-between">
+                <section className="space-y-5 animate-in fade-in duration-500">
+                    <header className="flex flex-col gap-4 pt-2 pb-3 sm:pt-4 sm:pb-5 @2xl:flex-row @2xl:items-end @2xl:justify-between">
                         <nav
-                            className="flex flex-wrap items-center gap-3 text-base font-normal leading-relaxed text-foreground/75 sm:text-lg md:text-xl"
-                            aria-label="Ubicación del Productos"
+                            className="flex flex-wrap items-center gap-2 text-lg font-semibold leading-[1.15] tracking-[-0.025em] sm:text-xl md:text-2xl"
+                            aria-label="Ubicación de Productos"
                         >
-                            <span>Productos</span>
+                            <span className={selectedProduct ? 'text-primary/50' : 'text-primary'}>
+                                Productos
+                            </span>
                             <CaretRightIcon
-                                size={20}
-                                weight="bold"
-                                className="text-foreground/30"
+                                size={18}
+                                weight="regular"
+                                aria-hidden="true"
+                                className="shrink-0 text-foreground/30"
                             />
                             {selectedCategory && (
                                 <>
-                                    <span>{selectedCategory.name}</span>
+                                    <span className="text-primary/50">{selectedCategory.name}</span>
                                     <CaretRightIcon
-                                        size={20}
-                                        weight="bold"
-                                        className="text-foreground/30"
+                                        size={18}
+                                        weight="regular"
+                                        aria-hidden="true"
+                                        className="shrink-0 text-foreground/30"
                                     />
                                 </>
                             )}
-                            <span>
+                            <span className="text-primary">
                                 {selectedProduct ? selectedProduct.name : 'Todos los productos'}
                             </span>
                             {selectedProduct && !selectedProduct.isPublic && (
-                                <span className="rounded-full bg-primary/5 px-2.5 py-0.5 text-xs font-semibold text-primary/65">
-                                    Oculto en tienda pública
+                                <span className="ml-1 rounded-full bg-primary/7 px-2.5 py-0.5 text-xs font-medium tracking-normal text-primary/65">
+                                    Oculto en tienda
                                 </span>
                             )}
                         </nav>
 
                         {selectedProductId && (
-                            <div className="flex flex-wrap items-center gap-2">
+                            <div className="flex items-center shrink-0">
                                 <Button
-                                    variant='secondary'
-                                    onClick={() => setActiveView('create-product', selectedProduct)}
-                                >
-                                    Editar producto
-                                </Button>
-                                <button
-                                    type="button"
-                                    onClick={handleDeleteSelectedProduct}
-                                    disabled={isSaving}
-                                    title="Eliminar producto"
-                                    aria-label="Eliminar producto"
-                                    className="inline-flex items-center justify-center gap-1.5 rounded-full border border-red-500/25 bg-background px-4 py-2.5 text-sm font-semibold text-red-600 transition-colors hover:bg-red-50 disabled:opacity-50 cursor-pointer"
-                                >
-                                    <TrashIcon size={16} weight="bold" />
-                                    <span>Eliminar</span>
-                                </button>
-                                <Button
-                                    variant='primary'
+                                    variant="dark"
+                                    shape="pill"
                                     onClick={() => openVariantForm()}
                                 >
                                     Nueva variante
@@ -278,40 +291,73 @@ export default function ProductsMain({ showToast, isSidebarOpen }: ProductsMainP
                     </header>
 
                     {error && (
-                        <div className="space-y-3">
-                            <Error message={error} />
-                            <Button
-                                variant="secondary"
-                                size="sm"
-                                onClick={() => void loadVariants(selectedProductId)}
-                            >
-                                Reintentar
-                            </Button>
-                        </div>
+                        <article
+                            aria-label="Error al cargar variantes"
+                            className="mx-auto flex min-h-[56svh] w-full max-w-3xl flex-col items-center justify-center px-6 py-20 text-center sm:px-8"
+                        >
+                            <header className="space-y-4 sm:space-y-5">
+                                <h2 className="text-[clamp(2rem,4.5vw,3.25rem)] font-medium leading-[1.04] tracking-tight text-primary">
+                                    No pudimos cargar las variantes.
+                                </h2>
+                                <p className="mx-auto max-w-lg text-lg font-normal leading-relaxed text-pretty text-foreground/75 sm:text-xl">
+                                    {error}
+                                </p>
+                            </header>
+
+                            <div className="mt-8 sm:mt-10">
+                                <Button
+                                    variant="dark"
+                                    shape="pill"
+                                    size="lg"
+                                    onClick={() => void loadVariants(selectedProductId)}
+                                >
+                                    Reintentar
+                                </Button>
+                            </div>
+                        </article>
                     )}
 
                     {!error && displayedVariants.length === 0 ? (
-                        <div className="flex min-h-80 w-full flex-col items-center justify-center rounded-2xl border border-primary/10 bg-background-card px-6 py-20 text-center shadow-sm">
-                            <h3 className="text-xl font-bold text-primary tracking-tight">
-                                {selectedProduct ? 'Sin variantes registradas' : 'Tu catálogo está listo para organizarse'}
-                            </h3>
-                            <p className="my-2 max-w-md text-sm leading-relaxed text-primary/60">
-                                {selectedProduct
-                                    ? 'Crea una variante con precio, color, talla y stock inicial para empezar a vender este producto.'
-                                    : 'Selecciona un producto del menú lateral para ver sus variantes, o crea un producto nuevo para empezar a cargar inventario.'}
-                            </p>
-                            {selectedProduct && (
-                                <Button
-                                    variant='primary'
-                                    onClick={() => openVariantForm()}
-                                >
-                                    Crear primera variante
-                                </Button>
-                            )}
-                        </div>
-                    ) : (
+                        <article
+                            aria-label={selectedProduct ? 'Sin variantes registradas' : 'Catálogo vacío'}
+                            className="mx-auto flex min-h-[56svh] w-full max-w-3xl flex-col items-center justify-center px-6 py-20 text-center sm:px-8"
+                        >
+                            <header className="space-y-4 sm:space-y-5">
+                                <h2 className="text-[clamp(2rem,4.5vw,3.25rem)] font-medium leading-[1.04] tracking-tight text-primary">
+                                    {selectedProduct ? 'Sin variantes aún.' : 'Tu catálogo está listo.'}
+                                </h2>
+                                <p className="mx-auto max-w-lg text-lg font-normal leading-relaxed text-pretty text-foreground/75 sm:text-xl">
+                                    {selectedProduct
+                                        ? 'Agrega una variante con talla, color, precio y stock para empezar a vender este producto.'
+                                        : 'Selecciona un producto del menú lateral para ver sus variantes o crea un producto nuevo.'}
+                                </p>
+                            </header>
+
+                            <div className="mt-8 sm:mt-10">
+                                {selectedProduct ? (
+                                    <Button
+                                        variant="dark"
+                                        shape="pill"
+                                        size="lg"
+                                        onClick={() => openVariantForm()}
+                                    >
+                                        Crear primera variante
+                                    </Button>
+                                ) : (
+                                    <Button
+                                        variant="dark"
+                                        shape="pill"
+                                        size="lg"
+                                        onClick={() => setActiveView('create-product')}
+                                    >
+                                        Nuevo producto
+                                    </Button>
+                                )}
+                            </div>
+                        </article>
+                    ) : !error ? (
                         <>
-                            <div className={`grid grid-cols-1 gap-6 @lg:grid-cols-2 ${isSidebarOpen ? '' : '@4xl:grid-cols-3'}`}>
+                            <div className={`grid grid-cols-1 gap-4 @lg:grid-cols-2 ${isSidebarOpen ? '' : '@4xl:grid-cols-3'}`}>
                                 {displayedVariants.map((variant, index) => (
                                     <VariantCard
                                         key={variant.variantId}
@@ -339,7 +385,7 @@ export default function ProductsMain({ showToast, isSidebarOpen }: ProductsMainP
                                 </div>
                             )}
                         </>
-                    )}
+                    ) : null}
                 </section>
             )}
         </main>

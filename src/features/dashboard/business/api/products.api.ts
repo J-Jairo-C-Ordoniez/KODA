@@ -362,6 +362,27 @@ export async function deleteVariantApi(tenantId: string, variantId: string): Pro
   );
 }
 
+export async function uploadVariantImageApi(
+  tenantId: string,
+  file: File
+): Promise<{ url: string }> {
+  const formData = new FormData();
+  formData.append('image', file);
+
+  return requestCatalogJson<{ url: string }>(
+    `${BASE(tenantId)}/variants/upload`,
+    {
+      method: 'POST',
+      body: formData,
+    },
+    {
+      network: 'No pudimos conectarnos para subir la imagen. Intenta de nuevo.',
+      parse: 'No pudimos procesar la respuesta al subir la imagen.',
+      fallback: 'No se pudo subir la imagen.',
+    }
+  );
+}
+
 export async function updateVariantStockApi(
   tenantId: string,
   variantId: string,

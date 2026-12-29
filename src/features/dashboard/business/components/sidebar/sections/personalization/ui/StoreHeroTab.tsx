@@ -4,14 +4,13 @@ import { useEffect, useState, useRef } from "react";
 import Image from "next/image";
 import { useSession } from "next-auth/react";
 import {
-  ArrowDownIcon,
-  ArrowUpIcon,
+  CaretLeftIcon,
+  CaretRightIcon,
   EyeIcon,
   EyeSlashIcon,
   ImageIcon,
   PlusIcon,
   SpinnerGapIcon,
-  TextTIcon,
   TrashIcon,
 } from "@phosphor-icons/react";
 import Button from "@/shared/components/Button";
@@ -34,6 +33,8 @@ export default function StoreHeroTab() {
   const [slides, setSlides] = useState<HeroSlideData[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isBusy, setIsBusy] = useState(false);
+  const [busySlideId, setBusySlideId] = useState<string | null>(null);
+  const [busyLabel, setBusyLabel] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<{ type: "success" | "error"; text: string } | null>(
     null
   );
@@ -134,6 +135,8 @@ export default function StoreHeroTab() {
   const handleToggleActive = async (slide: HeroSlideData) => {
     if (!tenantId) return;
     setIsBusy(true);
+    setBusySlideId(slide.slideId);
+    setBusyLabel(slide.isActive ? "Ocultando..." : "Mostrando...");
     setFeedback(null);
     try {
       const updated = await updateHeroSlideApi(tenantId, slide.slideId, {
@@ -147,12 +150,16 @@ export default function StoreHeroTab() {
       });
     } finally {
       setIsBusy(false);
+      setBusySlideId(null);
+      setBusyLabel(null);
     }
   };
 
   const handleDelete = async (slideId: string) => {
     if (!tenantId) return;
     setIsBusy(true);
+    setBusySlideId(slideId);
+    setBusyLabel("Eliminando...");
     setFeedback(null);
     try {
       await deleteHeroSlideApi(tenantId, slideId);
@@ -164,6 +171,8 @@ export default function StoreHeroTab() {
       });
     } finally {
       setIsBusy(false);
+      setBusySlideId(null);
+      setBusyLabel(null);
     }
   };
 
@@ -171,11 +180,14 @@ export default function StoreHeroTab() {
     if (!tenantId) return;
     const targetIndex = index + direction;
     if (targetIndex < 0 || targetIndex >= slides.length) return;
+    const movedSlideId = slides[index].slideId;
     const reordered = [...slides];
     const [moved] = reordered.splice(index, 1);
     reordered.splice(targetIndex, 0, moved);
     setSlides(reordered);
     setIsBusy(true);
+    setBusySlideId(movedSlideId);
+    setBusyLabel("Reordenando...");
     setFeedback(null);
     try {
       const persistedSlides = await reorderHeroSlidesApi(
@@ -191,6 +203,8 @@ export default function StoreHeroTab() {
       });
     } finally {
       setIsBusy(false);
+      setBusySlideId(null);
+      setBusyLabel(null);
     }
   };
 
@@ -245,7 +259,7 @@ export default function StoreHeroTab() {
                 role="tab"
                 aria-selected={isSelected}
                 onClick={() => setNewContentType(option.id as "image" | "text")}
-                className={`cursor-pointer rounded-full px-3 py-2 text-base font-normal leading-relaxed outline-offset-2 transition-colors focus-visible:outline-2 focus-visible:outline-accent sm:px-5 sm:text-lg ${
+                className={`cursor-pointer rounded-full px-3.5 py-1.5 text-sm font-medium leading-snug outline-offset-2 transition-colors focus-visible:outline-2 focus-visible:outline-accent sm:px-4 sm:py-1.5 sm:text-base ${
                   isSelected
                     ? "bg-primary text-background shadow-sm"
                     : "text-primary/65 hover:text-primary"
@@ -299,8 +313,17 @@ export default function StoreHeroTab() {
               onClick={() => imageInputRef.current?.click()}
               className="mt-5"
             >
-              <ImageIcon size={16} weight="bold" />
-              Seleccionar imagen
+              {isBusy && !busySlideId ? (
+                <>
+                  <SpinnerGapIcon size={16} className="animate-spin" />
+                  Subiendo...
+                </>
+              ) : (
+                <>
+                  <ImageIcon size={16} weight="bold" />
+                  Seleccionar imagen
+                </>
+              )}
             </Button>
             <label className="mt-5 w-full max-w-md text-left text-sm font-medium text-primary">
               Etiqueta opcional
@@ -317,7 +340,10 @@ export default function StoreHeroTab() {
         ) : (
           <form onSubmit={handleAddTextSlide} className="space-y-5">
             <div className="space-y-2">
-              <label htmlFor="hero-text-title" className="block text-base font-medium text-primary">
+              <label
+                htmlFor="hero-text-title"
+                className="block text-base font-medium leading-snug text-primary sm:text-lg"
+              >
                 Mensaje de portada
               </label>
               <input
@@ -327,12 +353,18 @@ export default function StoreHeroTab() {
                 onChange={(e) => setNewTitle(e.target.value)}
                 maxLength={120}
                 placeholder="Ej.: Nueva colección"
-                className="w-full rounded-2xl border border-primary/15 bg-background px-4 py-4 text-base font-normal text-primary placeholder:text-foreground/40 outline-none transition-colors focus:border-[#4c83df] focus:ring-2 focus:ring-[#4c83df]/20"
+                className="w-full rounded-2xl border border-primary/15 bg-background px-4 py-3.5 text-base font-normal text-primary placeholder:text-foreground/40 outline-none transition-colors duration-200 focus:border-[#4c83df] focus:ring-2 focus:ring-[#4c83df]/20 sm:text-lg"
               />
             </div>
             <fieldset className="space-y-2">
-              <legend className="text-base font-medium text-primary">Fondo</legend>
-              <div className="inline-flex max-w-full items-center gap-1 overflow-x-auto rounded-full bg-primary/7 p-1" role="radiogroup" aria-label="Fondo del texto">
+              <legend className="text-base font-medium leading-snug text-primary sm:text-lg">
+                Fondo
+              </legend>
+              <div
+                className="inline-flex max-w-full items-center gap-1 overflow-x-auto rounded-full bg-primary/7 p-1"
+                role="radiogroup"
+                aria-label="Fondo del texto"
+              >
                 {(["solid", "gradient"] as const).map((variant) => (
                   <button
                     key={variant}
@@ -340,9 +372,9 @@ export default function StoreHeroTab() {
                     role="radio"
                     aria-checked={newVariant === variant}
                     onClick={() => setNewVariant(variant)}
-                    className={`cursor-pointer rounded-full px-3 py-2 text-base font-normal leading-relaxed outline-offset-2 transition-colors focus-visible:outline-2 focus-visible:outline-accent sm:px-5 sm:text-lg ${
+                    className={`cursor-pointer rounded-full px-3.5 py-1.5 text-sm font-medium leading-snug outline-offset-2 transition-colors focus-visible:outline-2 focus-visible:outline-accent sm:px-4 sm:py-1.5 sm:text-base ${
                       newVariant === variant
-                        ? "bg-primary text-background"
+                        ? "bg-primary text-background shadow-sm"
                         : "text-primary/65 hover:text-primary"
                     }`}
                   >
@@ -352,95 +384,172 @@ export default function StoreHeroTab() {
               </div>
             </fieldset>
             <div className="flex justify-end">
-              <Button type="submit" variant="dark" size="md" shape="pill" disabled={isBusy || !newTitle.trim()}>
-                <PlusIcon size={16} weight="bold" />
-                Agregar texto
+              <Button
+                type="submit"
+                variant="dark"
+                size="md"
+                shape="pill"
+                disabled={isBusy || !newTitle.trim()}
+              >
+                {isBusy && !busySlideId ? (
+                  <>
+                    <SpinnerGapIcon size={16} className="animate-spin" />
+                    Agregando...
+                  </>
+                ) : (
+                  <>
+                    <PlusIcon size={16} weight="bold" />
+                    Agregar texto
+                  </>
+                )}
               </Button>
             </div>
           </form>
         )}
       </section>
 
-      {/* Lista de slides */}
+      {/* Lista de slides como cards de vista previa */}
       {slides.length === 0 ? (
         <div className="rounded-3xl border border-dashed border-primary/15 py-12 text-center text-sm font-medium text-foreground/50">
           Todavía no tienes slides en tu portada. Agrega un texto o sube una imagen arriba.
         </div>
       ) : (
-        <ul className="space-y-2.5">
-          {slides.map((slide, index) => (
-            <li
-              key={slide.slideId}
-              className="flex items-center gap-3 rounded-2xl border border-primary/10 bg-background p-3"
-            >
-              <div className="relative h-14 w-20 shrink-0 rounded-xl border border-primary/10 bg-primary/[0.04] overflow-hidden flex items-center justify-center">
-                {slide.kind === "image" && slide.imageUrl ? (
-                  <Image
-                    src={slide.imageUrl}
-                    alt={slide.imageAlt || slide.label || "Slide"}
-                    fill
-                    sizes="80px"
-                    className="object-cover"
-                  />
-                ) : (
-                  <TextTIcon size={22} className="text-primary/40" />
+        <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          {slides.map((slide, index) => {
+            const isSlideBusy = busySlideId === slide.slideId;
+            const isImageSlide = slide.kind === "image" && Boolean(slide.imageUrl);
+            const isGradientText = slide.kind === "text" && slide.variant === "gradient";
+
+            return (
+              <li
+                key={slide.slideId}
+                className={`group relative flex aspect-[4/3] flex-col justify-between overflow-hidden rounded-3xl p-5 shadow-[0_14px_38px_rgba(9,9,11,0.08)] transition-all duration-200 ${
+                  isImageSlide
+                    ? "bg-[#111113] text-white"
+                    : isGradientText
+                      ? "bg-gradient-to-br from-[#0f172a] via-[#1d4ed8] to-[#38bdf8] text-white"
+                      : "bg-primary text-background"
+                } ${!slide.isActive ? "opacity-60 grayscale-[35%]" : ""}`}
+              >
+                {/* Imagen de fondo si es slide de imagen */}
+                {isImageSlide && slide.imageUrl && (
+                  <>
+                    <Image
+                      src={slide.imageUrl}
+                      alt={slide.imageAlt || slide.label || "Slide de portada"}
+                      fill
+                      sizes="(max-width: 640px) 100vw, 480px"
+                      className="object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+                    />
+                    <div
+                      aria-hidden="true"
+                      className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/75 via-black/20 to-black/45"
+                    />
+                  </>
                 )}
-              </div>
 
-              <div className="flex-1 min-w-0">
-                <p className="text-sm font-semibold text-primary truncate">
-                  {slide.kind === "text"
-                    ? slide.title || "Slide de texto"
-                    : slide.label || "Banner de imagen"}
-                </p>
-                <p className="text-xs font-medium text-foreground/50">
-                  {slide.kind === "image"
-                    ? "Imagen"
-                    : `Texto · ${slide.variant === "gradient" ? "Degradado" : "Sólido"}`}
-                  {!slide.isActive && " · Oculto"}
-                </p>
-              </div>
+                {/* Fila superior: estado / etiqueta + acciones (ocultar / eliminar) */}
+                <div className="relative z-10 flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    {!slide.isActive && (
+                      <span className="mb-1.5 inline-flex items-center gap-1 rounded-full bg-white/15 px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wider text-white backdrop-blur-md">
+                        <EyeSlashIcon size={12} weight="bold" aria-hidden="true" />
+                        Oculto
+                      </span>
+                    )}
+                    <p className="truncate text-[11px] font-semibold uppercase tracking-[0.08em] text-white/75">
+                      {slide.kind === "image"
+                        ? "Imagen"
+                        : slide.variant === "gradient"
+                          ? "Texto · Degradado"
+                          : "Texto · Sólido"}
+                    </p>
+                  </div>
 
-              <div className="flex items-center gap-1 shrink-0">
-                <button
-                  type="button"
-                  disabled={isBusy || index === 0}
-                  onClick={() => handleMove(index, -1)}
-                  title="Subir"
-                  className="p-2 rounded-xl text-primary/60 hover:bg-primary/5 hover:text-primary disabled:opacity-30 cursor-pointer"
-                >
-                  <ArrowUpIcon size={16} weight="bold" />
-                </button>
-                <button
-                  type="button"
-                  disabled={isBusy || index === slides.length - 1}
-                  onClick={() => handleMove(index, 1)}
-                  title="Bajar"
-                  className="p-2 rounded-xl text-primary/60 hover:bg-primary/5 hover:text-primary disabled:opacity-30 cursor-pointer"
-                >
-                  <ArrowDownIcon size={16} weight="bold" />
-                </button>
-                <button
-                  type="button"
-                  disabled={isBusy}
-                  onClick={() => handleToggleActive(slide)}
-                  title={slide.isActive ? "Ocultar" : "Mostrar"}
-                  className="p-2 rounded-xl text-primary/60 hover:bg-primary/5 hover:text-primary cursor-pointer"
-                >
-                  {slide.isActive ? <EyeIcon size={16} weight="bold" /> : <EyeSlashIcon size={16} weight="bold" />}
-                </button>
-                <button
-                  type="button"
-                  disabled={isBusy}
-                  onClick={() => handleDelete(slide.slideId)}
-                  title="Eliminar"
-                  className="p-2 rounded-xl text-red-500/80 hover:bg-red-50 hover:text-red-600 cursor-pointer"
-                >
-                  <TrashIcon size={16} weight="bold" />
-                </button>
-              </div>
-            </li>
-          ))}
+                  <div className="flex shrink-0 items-center gap-1.5">
+                    <button
+                      type="button"
+                      disabled={isBusy}
+                      onClick={() => handleToggleActive(slide)}
+                      title={slide.isActive ? "Ocultar" : "Mostrar"}
+                      aria-label={slide.isActive ? "Ocultar slide" : "Mostrar slide"}
+                      className="inline-flex size-8 items-center justify-center rounded-full bg-white/18 text-white backdrop-blur-md transition-colors hover:bg-white/30 disabled:opacity-40 cursor-pointer"
+                    >
+                      {slide.isActive ? (
+                        <EyeIcon size={16} weight="regular" aria-hidden="true" />
+                      ) : (
+                        <EyeSlashIcon size={16} weight="regular" aria-hidden="true" />
+                      )}
+                    </button>
+
+                    <button
+                      type="button"
+                      disabled={isBusy}
+                      onClick={() => handleDelete(slide.slideId)}
+                      title="Eliminar"
+                      aria-label="Eliminar slide"
+                      className="inline-flex size-8 items-center justify-center rounded-full bg-white/18 text-white backdrop-blur-md transition-colors hover:bg-red-500/85 disabled:opacity-40 cursor-pointer"
+                    >
+                      <TrashIcon size={16} weight="regular" aria-hidden="true" />
+                    </button>
+                  </div>
+                </div>
+
+                {/* Fila inferior: vista previa del título + botones circulares < > para reordenar */}
+                <div className="relative z-10 flex items-end justify-between gap-3">
+                  <div className="min-w-0">
+                    {slide.kind === "text" ? (
+                      <p className="line-clamp-3 text-xl font-semibold leading-[1.08] tracking-[-0.03em] text-white sm:text-2xl">
+                        {slide.title || "Slide de texto"}
+                      </p>
+                    ) : (
+                      <p className="line-clamp-2 text-lg font-semibold leading-tight tracking-[-0.02em] text-white sm:text-xl">
+                        {slide.label || "Banner de imagen"}
+                      </p>
+                    )}
+                  </div>
+
+                  <div className="flex shrink-0 items-center gap-1.5">
+                    <button
+                      type="button"
+                      disabled={isBusy || index === 0}
+                      onClick={() => handleMove(index, -1)}
+                      title="Mover antes"
+                      aria-label="Mover slide antes"
+                      className="inline-flex size-9 items-center justify-center rounded-full bg-white/20 text-white backdrop-blur-md transition-colors hover:bg-white/32 disabled:cursor-not-allowed disabled:opacity-30 cursor-pointer"
+                    >
+                      <CaretLeftIcon size={17} weight="bold" aria-hidden="true" />
+                    </button>
+
+                    <button
+                      type="button"
+                      disabled={isBusy || index === slides.length - 1}
+                      onClick={() => handleMove(index, 1)}
+                      title="Mover después"
+                      aria-label="Mover slide después"
+                      className="inline-flex size-9 items-center justify-center rounded-full bg-white/20 text-white backdrop-blur-md transition-colors hover:bg-white/32 disabled:cursor-not-allowed disabled:opacity-30 cursor-pointer"
+                    >
+                      <CaretRightIcon size={17} weight="bold" aria-hidden="true" />
+                    </button>
+                  </div>
+                </div>
+
+                {/* Loader visible cuando se está actualizando este slide */}
+                {isSlideBusy && (
+                  <div
+                    role="status"
+                    aria-live="polite"
+                    className="absolute inset-0 z-20 flex flex-col items-center justify-center gap-2 bg-black/55 backdrop-blur-xs text-white"
+                  >
+                    <SpinnerGapIcon size={26} className="animate-spin" aria-hidden="true" />
+                    <span className="text-xs font-medium tracking-wide">
+                      {busyLabel || "Actualizando..."}
+                    </span>
+                  </div>
+                )}
+              </li>
+            );
+          })}
         </ul>
       )}
     </div>

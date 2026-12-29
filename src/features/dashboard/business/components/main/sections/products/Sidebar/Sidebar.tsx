@@ -16,7 +16,7 @@ interface SidebarProps {
     onCloseMobile?: () => void;
 }
 
-export default function Sidebar({ showToast, onCloseMobile }: SidebarProps) {
+export default function Sidebar({ onCloseMobile }: SidebarProps) {
     const containerRef = useRef<HTMLDivElement>(null);
     const {
         categories,
@@ -29,10 +29,6 @@ export default function Sidebar({ showToast, onCloseMobile }: SidebarProps) {
         loadCategoryProducts,
         setSelectedProduct,
         setActiveView,
-        saveCategory,
-        deleteCategory,
-        saveProduct,
-        deleteProduct,
     } = useProductSidebarCatalog();
 
     useEffect(() => {
@@ -64,79 +60,12 @@ export default function Sidebar({ showToast, onCloseMobile }: SidebarProps) {
         triggerMobileClose();
     };
 
-    const handleUpdateCategoryInline = async (categoryId: string, data: { name: string }) => {
-        const cat = categories.find(c => c.categoryId === categoryId);
-        if (!cat) return { success: false, error: 'Categoría no encontrada' };
-        const res = await saveCategory(
-            {
-                name: data.name,
-                description: cat.description ?? undefined,
-                icon: cat.icon ?? undefined,
-            },
-            cat
-        );
-        if (res.success) {
-            showToast?.('success', 'Categoría actualizada', 'El nombre se guardó correctamente.');
-        } else {
-            showToast?.('error', 'No se pudo actualizar', res.error);
-        }
-        return res;
-    };
-
-    const handleDeleteCategory = async (categoryId: string) => {
-        const cat = categories.find(c => c.categoryId === categoryId);
-        const label = cat?.name ? `"${cat.name}"` : 'esta categoría';
-        if (!window.confirm(`¿Estás seguro de que deseas eliminar ${label}?`)) {
-            return { success: false };
-        }
-        const res = await deleteCategory(categoryId);
-        if (res.success) {
-            showToast?.('success', 'Categoría eliminada', 'Se removió del catálogo.');
-        } else {
-            showToast?.('error', 'No se pudo eliminar la categoría', res.error);
-        }
-        return res;
-    };
-
-    const handleUpdateProductInline = async (
-        productId: string,
-        data: { name: string; categoryId: string; gender: string },
-    ) => {
-        const prod = products.find(p => p.productId === productId);
-        if (!prod) return { success: false, error: 'Producto no encontrado' };
-        const res = await saveProduct({ ...prod, name: data.name }, prod);
-        if (res.success) {
-            showToast?.('success', 'Producto actualizado', 'El nombre se guardó correctamente.');
-        } else {
-            showToast?.('error', 'No se pudo actualizar', res.error);
-        }
-        return res;
-    };
-
-    const handleDeleteProduct = async (productId: string) => {
-        const prod = products.find(p => p.productId === productId);
-        const label = prod?.name ? `"${prod.name}"` : 'este producto';
-        if (!window.confirm(`¿Estás seguro de que deseas eliminar ${label}?`)) {
-            return { success: false };
-        }
-        const res = await deleteProduct(productId);
-        if (res.success) {
-            showToast?.('success', 'Producto eliminado', 'Se removió del catálogo.');
-        } else {
-            showToast?.('error', 'No se pudo eliminar el producto', res.error);
-        }
-        return res;
-    };
-
     return (
         <aside
             ref={containerRef}
-            className="w-full h-full bg-background py-4 px-2 md:px-4 xl:px-10 flex flex-col overflow-y-auto"
+            className="flex h-full w-full flex-col overflow-y-auto bg-background px-4 py-6 sm:px-5"
         >
-            <SidebarHeader
-                selectedProductId={selectedProductId}
-                onSelectAll={() => handleSelectProduct(null)}
-            />
+            <SidebarHeader />
 
             <CategoryTree
                 categories={categories}
@@ -146,10 +75,6 @@ export default function Sidebar({ showToast, onCloseMobile }: SidebarProps) {
                 selectedProductId={selectedProductId}
                 onExpandCategory={loadCategoryProducts}
                 onSelectProduct={handleSelectProduct}
-                onUpdateCategory={handleUpdateCategoryInline}
-                onDeleteCategory={handleDeleteCategory}
-                onUpdateProduct={handleUpdateProductInline}
-                onDeleteProduct={handleDeleteProduct}
                 onSetView={handleSetView}
             />
         </aside>

@@ -28,7 +28,6 @@ const stockField = z.coerce
   .min(0, "El stock no puede ser negativo.")
   .max(1_000_000, "El stock excede el máximo permitido.");
 
-// ─── Categorías ──────────────────────────────────────────────────────────────
 export const createCategorySchema = z.object({
   name: z
     .string()
@@ -52,7 +51,6 @@ export const updateCategorySchema = createCategorySchema.partial();
 export type CreateCategoryValues = z.infer<typeof createCategorySchema>;
 export type UpdateCategoryValues = z.infer<typeof updateCategorySchema>;
 
-// ─── Productos ───────────────────────────────────────────────────────────────
 export const createProductSchema = z.object({
   name: z
     .string()
@@ -80,7 +78,6 @@ export const updateProductSchema = createProductSchema.partial();
 export type CreateProductValues = z.infer<typeof createProductSchema>;
 export type UpdateProductValues = z.infer<typeof updateProductSchema>;
 
-// ─── Variantes ───────────────────────────────────────────────────────────────
 export const createVariantSchema = z.object({
   productId: z
     .string()
@@ -154,7 +151,6 @@ export const updateVariantSchema = z.object({
 export type CreateVariantValues = z.infer<typeof createVariantSchema>;
 export type UpdateVariantValues = z.infer<typeof updateVariantSchema>;
 
-// ─── Helper compartido (mismo formato que auth) ──────────────────────────────
 export function extractZodFieldErrors(error: z.ZodError): Record<string, string[]> {
   const details: Record<string, string[]> = {};
   for (const issue of error.issues) {

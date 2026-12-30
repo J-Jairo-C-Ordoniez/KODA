@@ -279,10 +279,10 @@ export default function PaymentModal({
                 </div>
               </div>
 
-              <div className="space-y-2.5">
-                <label className="block text-base font-semibold leading-snug tracking-[-0.02em] text-primary">
+              <div className="space-y-2.5" role="group" aria-labelledby="payment-method-label">
+                <span id="payment-method-label" className="block text-base font-semibold leading-snug tracking-[-0.02em] text-primary">
                   Método de ingreso
-                </label>
+                </span>
                 <div className="grid grid-cols-2 gap-3">
                   <button
                     type="button"

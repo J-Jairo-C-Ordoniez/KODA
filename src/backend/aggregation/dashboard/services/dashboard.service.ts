@@ -1,7 +1,7 @@
 import salesService from '@/backend/core/sales/services/sales.service';
 import customerService from '@/backend/core/customers/services/customer.service';
 import inventoryService, { type InventoryPeriod } from '@/backend/core/inventory/services/inventory.service';
-import { FinancePeriod, getBogotaPeriodBounds } from '@/backend/utils/dateRange';
+import { FinancePeriod, SalesHistoryPeriod, getBogotaPeriodBounds } from '@/backend/utils/dateRange';
 
 const dashboardService = {
   async getSidebarStats(tenantId: string) {
@@ -78,6 +78,24 @@ const dashboardService = {
 
   async getInventoryStats(tenantId: string, period: InventoryPeriod = 'last_30_days') {
     return inventoryService.getInventoryDashboardStats(tenantId, period);
+  },
+
+  async getSalesHistoryStats(
+    tenantId: string,
+    period: SalesHistoryPeriod = 'today',
+    page = 1,
+    limit = 20
+  ) {
+    return salesService.getSalesHistoryByPeriod(tenantId, period, { page, limit });
+  },
+
+  async getPaymentsHistoryStats(
+    tenantId: string,
+    period: SalesHistoryPeriod = 'today',
+    page = 1,
+    limit = 20
+  ) {
+    return customerService.getPaymentsHistoryByPeriod(tenantId, period, { page, limit });
   },
 
   async getUrgentAlerts(tenantId: string) {

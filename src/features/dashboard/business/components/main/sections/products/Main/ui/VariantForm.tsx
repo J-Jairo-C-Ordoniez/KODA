@@ -292,7 +292,6 @@ export default function VariantForm({
       aria-label={editingVariant ? 'Editar variante' : 'Crear variante'}
       className="w-full pb-16 animate-in fade-in duration-500"
     >
-      {/* Header estilo detalle de Store con botón circular Atrás */}
       <header className="mb-8 flex flex-wrap items-center justify-between gap-4 border-b border-primary/10 pb-5">
         <div className="flex min-w-0 items-center gap-3.5">
           <button
@@ -333,14 +332,12 @@ export default function VariantForm({
         Una variante define una versión específica del producto según su talla, color, precio y stock.
       </p>
 
-      {/* Layout 2 columnas estilo Store: Galería fija izquierda + Formulario derecha */}
       <form
         onSubmit={handleSubmit}
         noValidate
         aria-label="Formulario de variante"
         className="grid w-full grid-cols-1 items-start gap-10 lg:grid-cols-[minmax(0,1fr)_24rem] lg:gap-12 xl:grid-cols-[minmax(0,1fr)_27rem] xl:gap-16"
       >
-        {/* Columna izquierda: Imagen / Dropzone directo (sin pre-form de Cloudinary) */}
         <section
           aria-label="Imagen de la variante"
           className="lg:sticky lg:top-8"
@@ -452,7 +449,6 @@ export default function VariantForm({
           )}
         </section>
 
-        {/* Columna derecha: Campos con estilos de Auth y ritmo visual de Store */}
         <section
           aria-label="Detalles de la variante"
           className="flex min-w-0 flex-col gap-7"
@@ -467,7 +463,6 @@ export default function VariantForm({
             </div>
           )}
 
-          {/* Identificación */}
           <fieldset className="min-w-0 space-y-5" disabled={isSaving}>
             <legend className="sr-only">Identificación de la variante</legend>
 
@@ -550,7 +545,6 @@ export default function VariantForm({
             </button>
           </fieldset>
 
-          {/* Color y talla */}
           <fieldset
             className="grid min-w-0 grid-cols-1 gap-4 border-t border-primary/10 pt-6 sm:grid-cols-2"
             disabled={isSaving}
@@ -601,7 +595,6 @@ export default function VariantForm({
             </div>
           </fieldset>
 
-          {/* Precio, costo y stock con formato de miles en vivo */}
           <fieldset
             className="min-w-0 space-y-5 border-t border-primary/10 pt-6"
             disabled={isSaving}
@@ -802,7 +795,6 @@ export default function VariantForm({
             )}
           </fieldset>
 
-          {/* Acciones con botones de Auth (sin Cancelar) */}
           <div className="space-y-3 border-t border-primary/10 pt-6">
             <Button
               type="submit"

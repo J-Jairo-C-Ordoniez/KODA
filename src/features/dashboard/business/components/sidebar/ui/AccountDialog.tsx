@@ -37,7 +37,6 @@ const FOCUSABLE_SELECTOR = [
   "[tabindex]:not([tabindex='-1'])",
 ].join(",");
 
-/** A shared, accessible shell for all account settings panels. */
 export default function AccountDialog({
   activeTab,
   children,

@@ -1,7 +1,5 @@
 import { ensureOnline } from '@/shared/utils/network';
 
-// ─── Error Handling ───────────────────────────────────────────────────────────
-
 export type ApiResponse<T> =
   | { success: true; data: T }
   | {
@@ -36,8 +34,6 @@ export class TeamApiError extends Error {
     this.requestId = options?.requestId;
   }
 }
-
-// ─── Types ────────────────────────────────────────────────────────────────────
 
 export interface EmployeeSale {
   saleId: string;
@@ -87,8 +83,6 @@ export interface UpdateEmployeeDto {
   password?: string;
 }
 
-// ─── Base URL & Helper ────────────────────────────────────────────────────────
-
 const BASE = (tenantId: string) => `/api/${encodeURIComponent(tenantId)}/employees`;
 
 async function requestTeamJson<T>(
@@ -135,8 +129,6 @@ async function requestTeamJson<T>(
 
   return payload.data;
 }
-
-// ─── API Functions ────────────────────────────────────────────────────────────
 
 export async function fetchEmployeesApi(tenantId: string): Promise<Employee[]> {
   const data = await requestTeamJson<Employee[]>(

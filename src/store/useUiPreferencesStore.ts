@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
 
-export type AccentPresetId = 'amber' | 'emerald' | 'slate' | 'terracotta' | 'graphite';
+export type AccentPresetId = 'blue' | 'crimson' | 'violet' | 'green' | 'cobalt';
 export type FontScaleId = 'compact' | 'normal' | 'large';
 export type SidebarMode = 'auto' | 'compact' | 'expanded';
 
@@ -11,11 +11,11 @@ export const ACCENT_PRESETS: Array<{
   color: string;
   hover: string;
 }> = [
-  { id: 'amber', label: 'Ámbar', color: '#C9963A', hover: '#B8862F' },
-  { id: 'emerald', label: 'Esmeralda', color: '#4A7C6F', hover: '#3D685D' },
-  { id: 'slate', label: 'Azul pizarra', color: '#3B5B7C', hover: '#304A65' },
-  { id: 'terracotta', label: 'Terracota', color: '#8B3A3A', hover: '#742F2F' },
-  { id: 'graphite', label: 'Grafito', color: '#27272A', hover: '#18181B' },
+  { id: 'blue', label: 'Azul', color: '#0071E3', hover: '#005BB5' },
+  { id: 'crimson', label: 'Carmesí', color: '#E11D48', hover: '#BE123C' },
+  { id: 'violet', label: 'Violeta', color: '#9333EA', hover: '#7E22CE' },
+  { id: 'green', label: 'Verde', color: '#008A1E', hover: '#007018' },
+  { id: 'cobalt', label: 'Cobalto', color: '#3B62B8', hover: '#2F509A' },
 ];
 
 export const FONT_SCALES: Array<{
@@ -53,7 +53,7 @@ interface UiPreferencesState {
 export const useUiPreferencesStore = create<UiPreferencesState>()(
   persist(
     (set, get) => ({
-      accent: 'amber',
+      accent: 'blue',
       fontScale: 'normal',
       sidebarMode: 'auto',
 
@@ -72,8 +72,8 @@ export const useUiPreferencesStore = create<UiPreferencesState>()(
       },
 
       resetDefaults: () => {
-        applyVisualPreferences('amber', 'normal');
-        set({ accent: 'amber', fontScale: 'normal', sidebarMode: 'auto' });
+        applyVisualPreferences('blue', 'normal');
+        set({ accent: 'blue', fontScale: 'normal', sidebarMode: 'auto' });
       },
     }),
     {

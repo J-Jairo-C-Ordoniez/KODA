@@ -19,7 +19,6 @@ export default function Products() {
         activeView === 'edit-variant';
     const { toasts, showToast, removeToast } = useToast();
 
-    // Soporte para gesto táctil (swipe desde la derecha para abrir/cerrar)
     const touchStartX = useRef<number | null>(null);
     const touchStartY = useRef<number | null>(null);
 
@@ -57,7 +56,6 @@ export default function Products() {
                 removeToast={removeToast}
             />
 
-            {/* Contenido Principal (Central) */}
             <div className="flex-1 min-w-0 px-4 sm:px-6 lg:px-8 2xl:px-[8vw] py-8 pt-20 md:pt-8 custom-scrollbar relative">
                 <div className="@container w-full">
                     <ProductsMain showToast={showToast} isSidebarOpen={isSidebarOpen && !isFullWidthView} />
@@ -66,7 +64,6 @@ export default function Products() {
 
             {!isFullWidthView && (
                 <>
-                    {/* Botón de toggle (Derecha) */}
                     <button
                         type="button"
                         onClick={() => setIsSidebarOpen(!isSidebarOpen)}
@@ -83,7 +80,6 @@ export default function Products() {
                         />
                     </button>
 
-                    {/* Overlay para móvil */}
                     {isSidebarOpen && (
                         <div
                             className="md:hidden fixed inset-0 z-40 bg-black/10 backdrop-blur-[1px] transition-opacity"
@@ -91,7 +87,6 @@ export default function Products() {
                         />
                     )}
 
-                    {/* Sidebar Secundario (Derecha) */}
                     <div
                         className={`shrink-0 transition-all duration-300 border-l border-primary/10 bg-background 
                             fixed inset-y-0 right-0 z-50 w-65

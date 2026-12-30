@@ -117,7 +117,6 @@ export default function ProductForm({
       aria-label={editingProduct ? 'Editar producto' : 'Nuevo producto'}
       className="w-full pb-16 animate-in fade-in duration-500"
     >
-      {/* Header unificado con botón circular Atrás */}
       <header className="mb-8 flex flex-wrap items-center justify-between gap-4 border-b border-primary/10 pb-5">
         <div className="flex min-w-0 items-center gap-3.5">
           <button
@@ -163,7 +162,6 @@ export default function ProductForm({
         <fieldset className="space-y-10" disabled={isSaving}>
           <legend className="sr-only">Datos del producto</legend>
 
-          {/* Nombre */}
           <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,0.75fr)_minmax(0,1.25fr)] lg:items-start lg:gap-14">
             <div className="space-y-1.5">
               <label htmlFor="product-name" className={fieldLabelClass}>
@@ -192,7 +190,6 @@ export default function ProductForm({
             </div>
           </div>
 
-          {/* Categoría y género */}
           <div className="grid grid-cols-1 gap-5 border-t border-primary/10 pt-10 lg:grid-cols-[minmax(0,0.75fr)_minmax(0,1.25fr)] lg:items-start lg:gap-14">
             <div className="space-y-1.5">
               <label htmlFor="product-category" className={fieldLabelClass}>
@@ -264,7 +261,6 @@ export default function ProductForm({
             </div>
           </div>
 
-          {/* Descripción */}
           <div className="grid grid-cols-1 gap-5 border-t border-primary/10 pt-10 lg:grid-cols-[minmax(0,0.75fr)_minmax(0,1.25fr)] lg:items-start lg:gap-14">
             <div className="space-y-1.5">
               <label htmlFor="product-description" className={fieldLabelClass}>
@@ -294,7 +290,6 @@ export default function ProductForm({
             </div>
           </div>
 
-          {/* Visibilidad */}
           <div className="grid grid-cols-1 gap-5 border-t border-primary/10 pt-10 lg:grid-cols-[minmax(0,0.75fr)_minmax(0,1.25fr)] lg:items-start lg:gap-14">
             <div className="space-y-1.5">
               <span className={fieldLabelClass}>Visibilidad</span>
@@ -349,7 +344,6 @@ export default function ProductForm({
           </div>
         </fieldset>
 
-        {/* Acción principal estilo Auth (sin botón Cancelar) */}
         <div className="flex flex-col-reverse gap-3 border-t border-primary/10 pt-8 sm:flex-row sm:items-center sm:justify-between">
           <div>
             {editingProduct && onDelete && (

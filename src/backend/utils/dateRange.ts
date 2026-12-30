@@ -2,6 +2,7 @@ export const BUSINESS_TIMEZONE = 'America/Bogota';
 const BOGOTA_OFFSET_MS = 5 * 60 * 60 * 1000;
 
 export type FinancePeriod = 'current_month' | 'last_30_days' | 'previous_month';
+export type SalesHistoryPeriod = 'today' | 'last_7_days' | 'current_month';
 
 export interface DateBounds {
   start: Date;
@@ -93,6 +94,37 @@ export function getBogotaPeriodBounds(
         start: bogotaMidnightUtc(year, month, 1),
         end: bogotaEndOfDayUtc(year, month, day),
         label: 'Este mes',
+      };
+  }
+}
+
+export function getBogotaSalesHistoryBounds(
+  period: SalesHistoryPeriod = 'today',
+  reference: Date = new Date()
+): DateBounds {
+  const { year, month, day } = getBogotaDateParts(reference);
+
+  switch (period) {
+    case 'last_7_days':
+      return {
+        start: bogotaMidnightUtc(year, month, day - 6),
+        end: bogotaEndOfDayUtc(year, month, day),
+        label: 'Última semana',
+      };
+
+    case 'current_month':
+      return {
+        start: bogotaMidnightUtc(year, month, 1),
+        end: bogotaEndOfDayUtc(year, month, day),
+        label: 'Este mes',
+      };
+
+    case 'today':
+    default:
+      return {
+        start: bogotaMidnightUtc(year, month, day),
+        end: bogotaEndOfDayUtc(year, month, day),
+        label: 'Hoy',
       };
   }
 }

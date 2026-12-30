@@ -197,7 +197,6 @@ export default function useSalesPOS() {
     clearCart,
   } = useCartStore();
 
-  // ----- Load categories once -----
   useEffect(() => {
     if (!tenantId || didLoadCategoriesRef.current) return;
     didLoadCategoriesRef.current = true;
@@ -208,7 +207,6 @@ export default function useSalesPOS() {
       });
   }, [tenantId]);
 
-  // ----- Fetch variants (top 12, category filter, or server search) -----
   useEffect(() => {
     if (!tenantId) return;
     const query = searchQuery.trim();
@@ -258,7 +256,6 @@ export default function useSalesPOS() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tenantId, searchQuery, selectedCategoryFilter]);
 
-  // ----- Load customers on demand (for fiado) -----
   const loadCustomers = useCallback(async () => {
     if (!tenantId) return;
     dispatch({ type: 'SET_LOADING_CUSTOMERS', value: true });
@@ -276,7 +273,6 @@ export default function useSalesPOS() {
     }
   }, [tenantId]);
 
-  // ----- Cart hydration from knownVariants cache (prevents items disappearing on search clear) -----
   const hydratedCartItems = useMemo<HydratedCartItem[]>(() => {
     return cartReferences
       .map((ref) => {
@@ -326,7 +322,6 @@ export default function useSalesPOS() {
     [hydratedCartItems]
   );
 
-  // ----- Quick create customer inside POS CheckoutModal (RF6.1) -----
   const createCustomerQuick = useCallback(
     async (data: { name: string; phone: string }) => {
       if (!tenantId) {
@@ -360,7 +355,6 @@ export default function useSalesPOS() {
     [tenantId, state.customers]
   );
 
-  // ----- Cart actions with stock cap (S-12) -----
   const addToCart = useCallback(
     (variantId: string, qty = 1) => {
       const variant = state.knownVariants[variantId];
@@ -394,7 +388,6 @@ export default function useSalesPOS() {
     [state.knownVariants, updateQuantity]
   );
 
-  // ----- Checkout (strict payload: backend computes prices, costs, discounts & totals) -----
   const processCheckout = async (data: {
     paymentMethod: 'cash' | 'transfer' | 'debt';
     customerId?: string | null;
@@ -452,7 +445,6 @@ export default function useSalesPOS() {
   };
 
   return {
-    // Catalog
     isLoadingCatalog: state.isLoadingCatalog,
     isSearching: state.isSearching,
     catalogError: state.catalogError,
@@ -463,7 +455,6 @@ export default function useSalesPOS() {
     selectedCategoryFilter,
     setSelectedCategoryFilter,
 
-    // Cart
     cartItems: hydratedCartItems,
     cartTotalItems,
     cartSubtotal,
@@ -475,14 +466,12 @@ export default function useSalesPOS() {
     updateCartDiscount: updateDiscount,
     clearCart,
 
-    // Customers
     customers: state.customers,
     isLoadingCustomers: state.isLoadingCustomers,
     customersError: state.customersError,
     loadCustomers,
     createCustomerQuick,
 
-    // Checkout
     isProcessingSale: state.isProcessingSale,
     processCheckout,
   };

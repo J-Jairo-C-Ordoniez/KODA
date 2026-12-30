@@ -18,7 +18,7 @@ import CustomerHistoryDrawer from '@/features/dashboard/business/components/main
 import Button from '@/shared/components/Button';
 
 type ToastHandler = (type: ToastType, message: string, description?: string) => void;
-type ActiveView = 'grid' | 'create-customer' | 'edit-customer';
+type ActiveView = 'grid' | 'create-customer' | 'edit-customer' | 'history';
 
 interface CustomersMainProps {
   showToast: ToastHandler;
@@ -44,6 +44,7 @@ interface CustomersMainProps {
   deleteCustomer: (customerId: string) => Promise<any>;
   getCustomerHistory: (customerId: string) => Promise<CustomerHistoryData | null>;
   isSidebarOpen: boolean;
+  onFullWidthChange?: (isFullWidth: boolean) => void;
   businessName?: string;
 }
 
@@ -68,6 +69,7 @@ export default function CustomersMain({
   deleteCustomer,
   getCustomerHistory,
   isSidebarOpen,
+  onFullWidthChange,
   businessName,
 }: CustomersMainProps) {
   const [activeView, setActiveView] = useState<ActiveView>('grid');
@@ -94,6 +96,10 @@ export default function CustomersMain({
     observer.observe(target);
     return () => observer.disconnect();
   }, [activeView, hasMore, onLoadMore, filteredCustomers.length]);
+
+  useEffect(() => {
+    onFullWidthChange?.(activeView !== 'grid');
+  }, [activeView, onFullWidthChange]);
 
   useEffect(() => {
     if (onNewCustomerRef) {
@@ -153,6 +159,23 @@ export default function CustomersMain({
           }}
           onSave={handleSaveCustomer}
           isSaving={isSaving}
+        />
+      )}
+
+      {activeView === 'history' && selectedHistoryCustomer && (
+        <CustomerHistoryDrawer
+          isOpen
+          customer={
+            customers.find((c) => c.customerId === selectedHistoryCustomer.customerId) ??
+            selectedHistoryCustomer
+          }
+          historyError={historyError}
+          onClose={() => {
+            setSelectedHistoryCustomer(null);
+            setActiveView('grid');
+          }}
+          onFetchHistory={getCustomerHistory}
+          onOpenPayment={(cust) => setSelectedPaymentCustomer(cust)}
         />
       )}
 
@@ -279,7 +302,10 @@ export default function CustomersMain({
                     customer={customer}
                     businessName={businessName}
                     onOpenPayment={(cust) => setSelectedPaymentCustomer(cust)}
-                    onOpenHistory={(cust) => setSelectedHistoryCustomer(cust)}
+                    onOpenHistory={(cust) => {
+                      setSelectedHistoryCustomer(cust);
+                      setActiveView('history');
+                    }}
                     onEdit={(cust) => {
                       setEditingCustomer(cust);
                       setActiveView('edit-customer');
@@ -314,15 +340,6 @@ export default function CustomersMain({
         onClose={() => setSelectedPaymentCustomer(null)}
         onConfirmPayment={handleConfirmPayment}
         isSaving={isSaving}
-      />
-
-      <CustomerHistoryDrawer
-        isOpen={!!selectedHistoryCustomer}
-        customer={selectedHistoryCustomer}
-        historyError={historyError}
-        onClose={() => setSelectedHistoryCustomer(null)}
-        onFetchHistory={getCustomerHistory}
-        onOpenPayment={(cust) => setSelectedPaymentCustomer(cust)}
       />
     </main>
   );

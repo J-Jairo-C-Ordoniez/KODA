@@ -14,6 +14,7 @@ interface CustomersProps {
 
 export default function Customers({ businessName }: CustomersProps) {
   const [isSidebarOpen, setIsSidebarOpen] = useState(true);
+  const [isFullWidthView, setIsFullWidthView] = useState(false);
   const { toasts, showToast, removeToast } = useToast();
   const newCustomerRef = useRef<(() => void) | null>(null);
 
@@ -55,11 +56,13 @@ export default function Customers({ businessName }: CustomersProps) {
   const touchStartY = useRef<number | null>(null);
 
   const handleTouchStart = (e: React.TouchEvent) => {
+    if (isFullWidthView) return;
     touchStartX.current = e.touches[0].clientX;
     touchStartY.current = e.touches[0].clientY;
   };
 
   const handleTouchEnd = (e: React.TouchEvent) => {
+    if (isFullWidthView) return;
     if (touchStartX.current === null || touchStartY.current === null) return;
     const diffX = touchStartX.current - e.changedTouches[0].clientX;
     const diffY = Math.abs(touchStartY.current - e.changedTouches[0].clientY);
@@ -109,56 +112,61 @@ export default function Customers({ businessName }: CustomersProps) {
             registerPayment={registerPayment}
             deleteCustomer={deleteCustomer}
             getCustomerHistory={getCustomerHistory}
-            isSidebarOpen={isSidebarOpen}
+            isSidebarOpen={isSidebarOpen && !isFullWidthView}
+            onFullWidthChange={setIsFullWidthView}
             businessName={businessName}
           />
         </div>
       </div>
 
-      {/* Sidebar toggle button (Right) */}
-      <button
-        type="button"
-        onClick={() => setIsSidebarOpen(!isSidebarOpen)}
-        aria-expanded={isSidebarOpen}
-        className="fixed right-4 top-6 z-110 inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-full bg-background/90 text-primary/75 backdrop-blur-sm transition-colors duration-200 hover:bg-primary/5 hover:text-primary active:bg-primary/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent md:bg-transparent md:backdrop-blur-none lg:right-6"
-        title={isSidebarOpen ? 'Ocultar menú lateral' : 'Mostrar menú lateral'}
-        aria-label="Alternar menú lateral"
-      >
-        <SidebarIcon
-          size={22}
-          weight="regular"
-          className={`transition-transform duration-200 ${isSidebarOpen ? 'rotate-180' : ''}`}
-          aria-hidden="true"
-        />
-      </button>
+      {!isFullWidthView && (
+        <>
+          {/* Sidebar toggle button (Right) */}
+          <button
+            type="button"
+            onClick={() => setIsSidebarOpen(!isSidebarOpen)}
+            aria-expanded={isSidebarOpen}
+            className="fixed right-4 top-6 z-110 inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-full bg-background/90 text-primary/75 backdrop-blur-sm transition-colors duration-200 hover:bg-primary/5 hover:text-primary active:bg-primary/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent md:bg-transparent md:backdrop-blur-none lg:right-6"
+            title={isSidebarOpen ? 'Ocultar menú lateral' : 'Mostrar menú lateral'}
+            aria-label="Alternar menú lateral"
+          >
+            <SidebarIcon
+              size={22}
+              weight="regular"
+              className={`transition-transform duration-200 ${isSidebarOpen ? 'rotate-180' : ''}`}
+              aria-hidden="true"
+            />
+          </button>
 
-      {/* Mobile overlay */}
-      {isSidebarOpen && (
-        <div
-          className="fixed inset-0 z-40 bg-black/10 backdrop-blur-[1px] transition-opacity md:hidden"
-          onClick={() => setIsSidebarOpen(false)}
-        />
+          {/* Mobile overlay */}
+          {isSidebarOpen && (
+            <div
+              className="fixed inset-0 z-40 bg-black/10 backdrop-blur-[1px] transition-opacity md:hidden"
+              onClick={() => setIsSidebarOpen(false)}
+            />
+          )}
+
+          {/* Sidebar panel (Right) */}
+          <div
+            className={`shrink-0 border-l border-primary/10 bg-background transition-all duration-300
+              fixed inset-y-0 right-0 z-50 w-65
+              ${isSidebarOpen ? 'translate-x-0' : 'translate-x-full'}
+              md:sticky md:top-0 md:h-screen md:translate-x-0
+              ${isSidebarOpen ? 'md:w-80 md:opacity-100' : 'md:w-0 md:overflow-hidden md:border-l-0 md:opacity-0'}
+            `}
+          >
+            <Sidebar
+              onCloseMobile={() => setIsSidebarOpen(false)}
+              filterType={filterType}
+              onFilterChange={setFilterType}
+              onNewCustomer={handleNewCustomer}
+              totalWithDebt={totalWithDebt}
+              totalPaid={totalPaid}
+              totalDebtSum={totalDebtSum}
+            />
+          </div>
+        </>
       )}
-
-      {/* Sidebar panel (Right) */}
-      <div
-        className={`shrink-0 border-l border-primary/10 bg-background transition-all duration-300
-          fixed inset-y-0 right-0 z-50 w-65
-          ${isSidebarOpen ? 'translate-x-0' : 'translate-x-full'}
-          md:sticky md:top-0 md:h-screen md:translate-x-0
-          ${isSidebarOpen ? 'md:w-80 md:opacity-100' : 'md:w-0 md:overflow-hidden md:border-l-0 md:opacity-0'}
-        `}
-      >
-        <Sidebar
-          onCloseMobile={() => setIsSidebarOpen(false)}
-          filterType={filterType}
-          onFilterChange={setFilterType}
-          onNewCustomer={handleNewCustomer}
-          totalWithDebt={totalWithDebt}
-          totalPaid={totalPaid}
-          totalDebtSum={totalDebtSum}
-        />
-      </div>
     </div>
   );
 }

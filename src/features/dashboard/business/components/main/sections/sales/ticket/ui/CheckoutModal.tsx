@@ -59,7 +59,6 @@ export default function CheckoutModal({
   const [notes, setNotes] = useState('');
   const [error, setError] = useState<string | null>(null);
 
-  // Quick customer creation (RF6.1)
   const [isCreatingCustomer, setIsCreatingCustomer] = useState(false);
   const [newCustomerName, setNewCustomerName] = useState('');
   const [newCustomerPhone, setNewCustomerPhone] = useState('');
@@ -209,10 +208,10 @@ export default function CheckoutModal({
             </div>
           )}
 
-          <div className="space-y-2.5">
-            <label className="block text-base font-semibold leading-snug tracking-[-0.02em] text-primary">
+          <div className="space-y-2.5" role="group" aria-labelledby="checkout-payment-method-label">
+            <span id="checkout-payment-method-label" className="block text-base font-semibold leading-snug tracking-[-0.02em] text-primary">
               Método de pago
-            </label>
+            </span>
             <div className="grid grid-cols-3 gap-2.5 sm:gap-3">
               <button
                 type="button"
@@ -273,7 +272,7 @@ export default function CheckoutModal({
           {paymentMethod === 'debt' && (
             <div className="space-y-3">
               <div className="flex items-center justify-between gap-2">
-                <label className="block text-base font-semibold leading-snug tracking-[-0.02em] text-primary">
+                <label htmlFor="checkout-customer" className="block text-base font-semibold leading-snug tracking-[-0.02em] text-primary">
                   Cliente
                 </label>
                 {onCreateCustomer && (
@@ -365,6 +364,7 @@ export default function CheckoutModal({
                 </div>
               ) : (
                 <select
+                  id="checkout-customer"
                   value={selectedCustomerId}
                   onChange={(e) => setSelectedCustomerId(e.target.value)}
                   className={`${inputClass} cursor-pointer`}

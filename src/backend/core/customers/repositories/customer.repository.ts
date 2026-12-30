@@ -7,7 +7,11 @@ import {
 import { PaginationOptions } from '@/backend/core/sales/repositories/sales.repository';
 import { CreateCustomerDTO, UpdateCustomerDTO, CustomerPaymentDTO } from '../types';
 import { PaymentMethod } from '@prisma/client';
-import { getBogotaDayBounds } from '@/backend/utils/dateRange';
+import {
+  SalesHistoryPeriod,
+  getBogotaDayBounds,
+  getBogotaSalesHistoryBounds,
+} from '@/backend/utils/dateRange';
 import { OVERDUE_DEBT_DAYS } from '@/backend/core/inventory/constants';
 
 const customerRepository = {
@@ -648,6 +652,75 @@ const customerRepository = {
       totalPayments: Number(row?.totalPayments ?? 0),
       cashRevenue: Number(row?.cashRevenue ?? 0),
       transferRevenue: Number(row?.transferRevenue ?? 0),
+    };
+  },
+
+  async getPaymentsHistoryByPeriod(
+    tenantId: string,
+    period: SalesHistoryPeriod = 'today',
+    { page = 1, limit = 20 }: PaginationOptions = {}
+  ) {
+    const bounds = getBogotaSalesHistoryBounds(period);
+    const skip = (page - 1) * limit;
+
+    const where = {
+      tenantId,
+      createdAt: {
+        gte: bounds.start,
+        lte: bounds.end,
+      },
+    };
+
+    const [summary, items, total] = await Promise.all([
+      customerRepository.getPaymentsInPeriod(tenantId, bounds.start, bounds.end),
+      prisma.payment.findMany({
+        where,
+        orderBy: { createdAt: 'desc' },
+        skip,
+        take: limit,
+        select: {
+          paymentId: true,
+          amount: true,
+          paymentMethod: true,
+          note: true,
+          createdAt: true,
+          customer: {
+            select: { name: true, phone: true },
+          },
+          user: {
+            select: { name: true },
+          },
+        },
+      }),
+      prisma.payment.count({ where }),
+    ]);
+
+    const averagePayment =
+      summary.totalPayments > 0
+        ? Math.round((summary.totalRevenue / summary.totalPayments + Number.EPSILON) * 100) / 100
+        : 0;
+
+    return {
+      period,
+      periodLabel: bounds.label,
+      summary: {
+        ...summary,
+        averagePayment,
+      },
+      items: items.map((payment) => ({
+        paymentId: payment.paymentId,
+        amount: Number(payment.amount),
+        paymentMethod: payment.paymentMethod,
+        note: payment.note ?? undefined,
+        createdAt: payment.createdAt.toISOString(),
+        customerName: payment.customer?.name ?? 'Cliente',
+        customerPhone: payment.customer?.phone ?? undefined,
+        receivedBy: payment.user?.name ?? undefined,
+      })),
+      page,
+      limit,
+      total,
+      hasMore: skip + items.length < total,
     };
   },
 

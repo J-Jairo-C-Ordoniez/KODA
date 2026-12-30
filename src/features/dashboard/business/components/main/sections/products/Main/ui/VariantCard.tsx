@@ -171,7 +171,6 @@ export default function VariantCard({
         cardSurfaceClass
       )}
     >
-      {/* 1. Estado de disponibilidad e imagen (escaneo visual rápido) */}
       <div>
         <header className="mb-3 flex flex-wrap items-center justify-between gap-2">
           <div className="flex min-w-0 flex-wrap items-center gap-2">
@@ -227,7 +226,6 @@ export default function VariantCard({
           )}
         </div>
 
-        {/* 2. Identificación (producto + variante) con peso visual claro estilo Store */}
         <div className="mt-5">
           <h3
             className={cn(
@@ -255,7 +253,6 @@ export default function VariantCard({
         </div>
       </div>
 
-      {/* 3. Precio (KPI principal) + 4. Control de stock */}
       <footer
         onClick={event => event.stopPropagation()}
         className="mt-5 border-t border-primary/8 pt-4"

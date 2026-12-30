@@ -45,7 +45,6 @@ export default function ProfitMarginCard({
       className="flex flex-col gap-7 rounded-3xl border border-primary/[0.06] bg-background p-6 shadow-[0_14px_38px_rgba(9,9,11,0.06)] transition-shadow duration-200 hover:shadow-[0_18px_46px_rgba(9,9,11,0.09)]"
       aria-labelledby="margin-title"
     >
-      {/* Header */}
       <header className="flex items-start gap-3">
         <ChartPieSliceIcon
           size={28}
@@ -67,7 +66,6 @@ export default function ProfitMarginCard({
         </div>
       </header>
 
-      {/* Main breakdown: Cost vs Profit */}
       <div className="space-y-4">
         <div className="relative flex h-2.5 w-full overflow-hidden rounded-full bg-primary/7">
           <div
@@ -115,7 +113,6 @@ export default function ProfitMarginCard({
         </div>
       </div>
 
-      {/* Clean inline notice when costs are missing */}
       {isPartial && (
         <div className="flex items-start gap-2.5 border-t border-primary/8 pt-5">
           <WarningCircleIcon
@@ -135,7 +132,6 @@ export default function ProfitMarginCard({
         </div>
       )}
 
-      {/* Clean payment breakdown */}
       <div className="space-y-4 border-t border-primary/8 pt-5">
         <p className="text-xs font-medium uppercase tracking-wider text-foreground/45">
           Cómo te pagaron
@@ -165,7 +161,6 @@ export default function ProfitMarginCard({
         </div>
       </div>
 
-      {/* Footer total & optional discounts */}
       <footer className="space-y-2 border-t border-primary/8 pt-4">
         {totalDiscounts > 0 && (
           <div className="flex items-center justify-between gap-3 text-sm">

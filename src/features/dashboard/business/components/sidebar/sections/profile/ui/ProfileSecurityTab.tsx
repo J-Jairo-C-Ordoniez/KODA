@@ -89,7 +89,6 @@ export default function ProfileSecurityTab() {
         </div>
       )}
 
-      {/* Cambio de contraseña */}
       <form
         onSubmit={handleChangePassword}
         className="rounded-3xl border border-primary/10 bg-background p-5 sm:p-6 space-y-4"
@@ -163,7 +162,6 @@ export default function ProfileSecurityTab() {
         </div>
       </form>
 
-      {/* Sesiones activas */}
       <section className="rounded-3xl border border-red-500/20 bg-red-500/[0.03] p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="space-y-1">
           <h4 className="text-base font-bold text-primary">Cerrar sesión en todos los dispositivos</h4>

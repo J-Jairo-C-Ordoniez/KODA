@@ -4,16 +4,23 @@ import {
   fetchGeneralStatsApi,
   fetchFinanceStatsApi,
   fetchInventoryStatsApi,
+  fetchSalesSummaryStatsApi,
+  fetchPaymentsSummaryStatsApi,
   type FinancePeriod,
   type InventoryPeriod,
+  type SalesHistoryPeriod,
 } from '@/features/dashboard/business/api/dashboard.api';
 
-type SummaryTab = 'view-general' | 'finances' | 'inventory' | string;
+type SummaryTab = 'view-general' | 'finances' | 'inventory' | 'sales' | 'payments' | string;
 
 export interface TabQueryOptions {
   trendDays?: 7 | 30;
   period?: FinancePeriod;
   inventoryPeriod?: InventoryPeriod;
+  salesPeriod?: SalesHistoryPeriod;
+  salesPage?: number;
+  paymentsPeriod?: SalesHistoryPeriod;
+  paymentsPage?: number;
 }
 
 type State<T> = {
@@ -41,6 +48,12 @@ function getCacheKey(tenantId: string, activeTab: SummaryTab, options?: TabQuery
   }
   if (activeTab === 'inventory') {
     return `${tenantId}:inventory:${options?.inventoryPeriod ?? 'last_30_days'}`;
+  }
+  if (activeTab === 'sales') {
+    return `${tenantId}:sales:${options?.salesPeriod ?? 'today'}:${options?.salesPage ?? 1}`;
+  }
+  if (activeTab === 'payments') {
+    return `${tenantId}:payments:${options?.paymentsPeriod ?? 'today'}:${options?.paymentsPage ?? 1}`;
   }
   return `${tenantId}:${activeTab}`;
 }
@@ -84,6 +97,10 @@ export default function useTabStats<T>(activeTab: SummaryTab, options?: TabQuery
   const trendDays = options?.trendDays ?? 30;
   const period = options?.period ?? 'current_month';
   const inventoryPeriod = options?.inventoryPeriod ?? 'last_30_days';
+  const salesPeriod = options?.salesPeriod ?? 'today';
+  const salesPage = options?.salesPage ?? 1;
+  const paymentsPeriod = options?.paymentsPeriod ?? 'today';
+  const paymentsPage = options?.paymentsPage ?? 1;
   const abortRef = useRef<AbortController | null>(null);
 
   const [state, dispatch] = useReducer(reducer<T>, {
@@ -98,7 +115,15 @@ export default function useTabStats<T>(activeTab: SummaryTab, options?: TabQuery
     async (force = false) => {
       if (!activeTab || !tenantId) return;
 
-      const cacheKey = getCacheKey(tenantId, activeTab, { trendDays, period, inventoryPeriod });
+      const cacheKey = getCacheKey(tenantId, activeTab, {
+        trendDays,
+        period,
+        inventoryPeriod,
+        salesPeriod,
+        salesPage,
+        paymentsPeriod,
+        paymentsPage,
+      });
       const cached = tabCache.get(cacheKey);
       const isFresh = cached && Date.now() - cached.timestamp < CACHE_TTL_MS;
 
@@ -134,6 +159,26 @@ export default function useTabStats<T>(activeTab: SummaryTab, options?: TabQuery
           case 'inventory':
             data = (await fetchInventoryStatsApi(tenantId, inventoryPeriod, controller.signal)) as T;
             break;
+
+          case 'sales':
+            data = (await fetchSalesSummaryStatsApi(
+              tenantId,
+              salesPeriod,
+              salesPage,
+              20,
+              controller.signal
+            )) as T;
+            break;
+
+          case 'payments':
+            data = (await fetchPaymentsSummaryStatsApi(
+              tenantId,
+              paymentsPeriod,
+              paymentsPage,
+              20,
+              controller.signal
+            )) as T;
+            break;
         }
 
         if (!controller.signal.aborted && data !== null) {
@@ -157,7 +202,7 @@ export default function useTabStats<T>(activeTab: SummaryTab, options?: TabQuery
         });
       }
     },
-    [activeTab, tenantId, trendDays, period, inventoryPeriod]
+    [activeTab, tenantId, trendDays, period, inventoryPeriod, salesPeriod, salesPage, paymentsPeriod, paymentsPage]
   );
 
   useEffect(() => {

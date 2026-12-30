@@ -58,7 +58,6 @@ export default function CategoryTree({
 
   return (
     <nav className="flex w-full flex-col gap-6" aria-label="Navegación de Productos">
-      {/* Vista general */}
       <div className="flex flex-col gap-1.5">
         <button
           type="button"
@@ -81,7 +80,6 @@ export default function CategoryTree({
         </button>
       </div>
 
-      {/* Acciones */}
       <section className="flex flex-col gap-2">
         <h3 className={sectionTitleClass}>Acciones</h3>
         <div className="flex flex-col gap-1.5">
@@ -114,7 +112,6 @@ export default function CategoryTree({
         </div>
       </section>
 
-      {/* Estructura */}
       <section className="flex flex-col gap-2">
         <h3 className={sectionTitleClass}>Estructura</h3>
 

@@ -62,7 +62,6 @@ export default function SubscriptionPlanTab({
         description="Impulsa tu negocio."
       />
 
-      {/* Current subscription card */}
       {subscription ? (
         <section className="rounded-3xl border border-primary/10 bg-background p-6 space-y-5">
           <div className="flex flex-wrap items-start justify-between gap-4">
@@ -151,7 +150,6 @@ export default function SubscriptionPlanTab({
         </div>
       )}
 
-      {/* Available plans comparison */}
       {plans.length > 0 && (
         <section className="space-y-3 pt-2 border-t border-primary/10">
           <div>

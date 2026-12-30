@@ -113,7 +113,6 @@ export default function useProducts() {
       const categories = await fetchCategoriesApi(tenantId);
       setCategories(categories);
     } catch {
-      // Silenced to preserve UI after mutation
     }
   }, [tenantId, setCategories]);
 

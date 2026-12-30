@@ -55,12 +55,10 @@ export default function ProductsMain({ showToast, isSidebarOpen }: ProductsMainP
     const [selectedVariant, setSelectedVariant] = useState<VariantWithProductName | null>(null);
     const loadMoreRef = useRef<HTMLDivElement | null>(null);
 
-    // Lazy load initial 12 variants or the selected product's variants
     useEffect(() => {
         void loadVariants(selectedProductId);
     }, [selectedProductId, loadVariants]);
 
-    // Infinite scroll (Instagram style)
     useEffect(() => {
         if (activeView !== 'grid' || !variantsHasMore) return;
         const target = loadMoreRef.current;

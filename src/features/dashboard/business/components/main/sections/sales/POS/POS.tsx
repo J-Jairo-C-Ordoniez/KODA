@@ -91,7 +91,6 @@ export default function POSCatalog({
 
   return (
     <article className="min-w-0 space-y-6">
-      {/* Buscador estilo Store (StoreSearchCurtain) */}
       <div className="border-b border-primary/10 pb-3 transition-colors focus-within:border-primary/30">
         <form
           role="search"
@@ -140,7 +139,6 @@ export default function POSCatalog({
         </form>
       </div>
 
-      {/* Barra de categorías exacta de Store (CategoryFilterBar) */}
       {categories.length > 0 && (
         <nav aria-label="Filtrar por categoría" className="flex w-full justify-start">
           <div className="inline-flex max-w-full items-center rounded-full bg-primary/7 p-1">

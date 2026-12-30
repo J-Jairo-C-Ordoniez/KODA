@@ -16,7 +16,6 @@ export default function Team() {
   const [pendingNewEmployee, setPendingNewEmployee] = useState(false);
   const { toasts, showToast, removeToast } = useToast();
 
-  // Soporte para gesto táctil (swipe desde la derecha para abrir/cerrar)
   const touchStartX = useRef<number | null>(null);
   const touchStartY = useRef<number | null>(null);
 
@@ -69,7 +68,6 @@ export default function Team() {
     >
       <Toaster toasts={toasts} removeToast={removeToast} />
 
-      {/* Main content (Center) */}
       <div className="custom-scrollbar relative min-w-0 flex-1 px-4 py-8 pt-20 sm:px-6 md:pt-8 lg:px-8 2xl:px-[8vw]">
         <div className="@container w-full">
           <TeamMain
@@ -93,7 +91,6 @@ export default function Team() {
 
       {!isFullWidthView && (
         <>
-          {/* Sidebar toggle button (Right) */}
           <button
             type="button"
             onClick={() => setIsSidebarOpen(!isSidebarOpen)}
@@ -110,7 +107,6 @@ export default function Team() {
             />
           </button>
 
-          {/* Mobile overlay */}
           {isSidebarOpen && (
             <div
               className="fixed inset-0 z-40 bg-black/10 backdrop-blur-[1px] transition-opacity md:hidden"
@@ -118,7 +114,6 @@ export default function Team() {
             />
           )}
 
-          {/* Sidebar panel (Right) */}
           <div
             className={`shrink-0 border-l border-primary/10 bg-background transition-all duration-300
               fixed inset-y-0 right-0 z-50 w-65

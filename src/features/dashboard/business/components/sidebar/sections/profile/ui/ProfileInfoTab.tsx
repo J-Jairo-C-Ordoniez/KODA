@@ -172,7 +172,6 @@ export default function ProfileInfoTab() {
         </div>
       )}
 
-      {/* Foto de perfil */}
       <div className="rounded-3xl border border-primary/10 bg-background p-5 flex flex-col sm:flex-row sm:items-center gap-4">
         <div className="shrink-0">
           <UserAvatar
@@ -230,7 +229,6 @@ export default function ProfileInfoTab() {
         </div>
       </div>
 
-      {/* Campos */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div className="space-y-1.5">
           <label className="block text-sm font-medium text-foreground/75">

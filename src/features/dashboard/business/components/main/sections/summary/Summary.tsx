@@ -1,7 +1,14 @@
 'use client';
 
 import { useState, useRef } from "react";
-import { SquaresFourIcon, WalletIcon, TShirtIcon, SidebarIcon } from "@phosphor-icons/react";
+import {
+  SquaresFourIcon,
+  WalletIcon,
+  TShirtIcon,
+  ReceiptIcon,
+  HandCoinsIcon,
+  SidebarIcon,
+} from "@phosphor-icons/react";
 
 import Sidebar from "@/features/dashboard/business/components/main/sections/summary/Sidebar/Sidebar";
 import SummaryMain from "@/features/dashboard/business/components/main/sections/summary/Main/Main";
@@ -12,7 +19,6 @@ export default function SummaryPage() {
   const [isSidebarOpen, setIsSidebarOpen] = useState(true);
   const { data } = useSidebarStats();
 
-  // Soporte para gesto táctil (swipe desde la derecha para abrir/cerrar)
   const touchStartX = useRef<number | null>(null);
   const touchStartY = useRef<number | null>(null);
 
@@ -26,7 +32,6 @@ export default function SummaryPage() {
     const diffX = touchStartX.current - e.changedTouches[0].clientX;
     const diffY = Math.abs(touchStartY.current - e.changedTouches[0].clientY);
 
-    // Arrastre predominantemente horizontal de al menos 50px
     if (diffY < 60) {
       if (diffX > 50 && !isSidebarOpen) {
         setIsSidebarOpen(true);
@@ -83,6 +88,33 @@ export default function SummaryPage() {
           },
         },
       ],
+    },
+    {
+      id: "movements",
+      title: "Movimientos",
+      items: [
+        {
+          id: "sales",
+          label: "Ventas",
+          icon: ReceiptIcon,
+          count: data?.salesToday?.totalOrders ?? 0,
+          isActive: activeTab === "sales",
+          onClick: () => {
+            setActiveTab("sales");
+            if (window.innerWidth < 768) setIsSidebarOpen(false);
+          },
+        },
+        {
+          id: "payments",
+          label: "Abonos",
+          icon: HandCoinsIcon,
+          isActive: activeTab === "payments",
+          onClick: () => {
+            setActiveTab("payments");
+            if (window.innerWidth < 768) setIsSidebarOpen(false);
+          },
+        },
+      ],
     }
   ];
 
@@ -94,7 +126,7 @@ export default function SummaryPage() {
     >
       <div className="flex-1 min-w-0 px-4 sm:px-6 lg:px-8 2xl:px-[8vw] py-8 pt-20 md:pt-8 custom-scrollbar transition-all duration-300">
         <div className="@container w-full space-y-6">
-          <SummaryMain activeTab={activeTab} />
+          <SummaryMain activeTab={activeTab} onNavigateTab={setActiveTab} />
         </div>
       </div>
 

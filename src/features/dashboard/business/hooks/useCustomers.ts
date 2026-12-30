@@ -146,7 +146,6 @@ function reducer(state: State, action: Action): State {
         .map((c) => {
           if (c.customerId !== customerId) return c;
           const prevOverdue = c.overdueAmount ?? 0;
-          // FIFO: payment reduces oldest overdue debt first
           const nextOverdue = Math.max(0, prevOverdue - amount);
           return {
             ...c,
@@ -267,7 +266,6 @@ export default function useCustomers() {
     [tenantId, filterType, searchQuery]
   );
 
-  // Debounced fetch when searchQuery or filterType changes
   useEffect(() => {
     if (!tenantId) return;
     const delay = searchQuery.trim() ? 300 : 0;

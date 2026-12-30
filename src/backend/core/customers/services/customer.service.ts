@@ -1,5 +1,6 @@
 import customerRepository from '../repositories/customer.repository';
 import { PaginationOptions } from '@/backend/core/sales/repositories/sales.repository';
+import { SalesHistoryPeriod } from '@/backend/utils/dateRange';
 import { CreateCustomerDTO, UpdateCustomerDTO, CustomerPaymentDTO } from '../types';
 
 const customerService = {
@@ -63,6 +64,14 @@ const customerService = {
 
   async getPaymentsInPeriod(tenantId: string, start: Date, end: Date) {
     return customerRepository.getPaymentsInPeriod(tenantId, start, end);
+  },
+
+  async getPaymentsHistoryByPeriod(
+    tenantId: string,
+    period: SalesHistoryPeriod = 'today',
+    pagination?: PaginationOptions
+  ) {
+    return customerRepository.getPaymentsHistoryByPeriod(tenantId, period, pagination);
   },
 
   async addDebt(tenantId: string, customerId: string, amount: number) {

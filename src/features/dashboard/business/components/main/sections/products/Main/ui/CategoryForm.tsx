@@ -99,7 +99,6 @@ export default function CategoryForm({
       aria-label={editingCategory ? 'Editar categoría' : 'Nueva categoría'}
       className="w-full pb-16 animate-in fade-in duration-500"
     >
-      {/* Header estilo VariantForm con botón circular Atrás */}
       <header className="mb-8 flex flex-wrap items-center justify-between gap-4 border-b border-primary/10 pb-5">
         <div className="flex min-w-0 items-center gap-3.5">
           <button
@@ -145,7 +144,6 @@ export default function CategoryForm({
         <fieldset className="space-y-10" disabled={isSaving}>
           <legend className="sr-only">Datos de la categoría</legend>
 
-          {/* Nombre */}
           <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,0.75fr)_minmax(0,1.25fr)] lg:items-start lg:gap-14">
             <div className="space-y-1">
               <label htmlFor="category-name" className={fieldLabelClass}>
@@ -174,7 +172,6 @@ export default function CategoryForm({
             </div>
           </div>
 
-          {/* Descripción */}
           <div className="grid grid-cols-1 gap-5 border-t border-primary/10 pt-10 lg:grid-cols-[minmax(0,0.75fr)_minmax(0,1.25fr)] lg:items-start lg:gap-14">
             <div className="space-y-1">
               <label htmlFor="category-description" className={fieldLabelClass}>
@@ -207,7 +204,6 @@ export default function CategoryForm({
 
         <input type="hidden" name="icon" value={formData.icon} />
 
-        {/* Acción principal estilo Auth (sin botón Cancelar) */}
         <div className="flex flex-col-reverse gap-3 border-t border-primary/10 pt-8 sm:flex-row sm:items-center sm:justify-between">
           <div>
             {editingCategory && onDelete && (

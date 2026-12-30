@@ -19,6 +19,7 @@ import SummarySectionHeader from '@/features/dashboard/business/components/main/
 
 interface FinancesProps {
   activeTab: string;
+  onNavigateTab: (tab: string) => void;
 }
 
 const PERIOD_OPTIONS: Array<{ value: FinancePeriod; label: string }> = [
@@ -26,7 +27,7 @@ const PERIOD_OPTIONS: Array<{ value: FinancePeriod; label: string }> = [
   { value: 'previous_month', label: 'Mes pasado' },
 ];
 
-export default function Finances({ activeTab }: FinancesProps) {
+export default function Finances({ activeTab, onNavigateTab }: FinancesProps) {
   const [period, setPeriod] = useState<FinancePeriod>('current_month');
   const { data, isLoading, error } = useTabStats<FinanceStats>(activeTab, {
     period,
@@ -53,8 +54,8 @@ export default function Finances({ activeTab }: FinancesProps) {
               badge={{
                 text: `${data.salesMonth.totalOrders} ${data.salesMonth.totalOrders === 1 ? 'venta' : 'ventas'}`,
               }}
-              actionHref="/dashboard/business/sales"
-              actionLabel="Ir a Ventas"
+              actionLabel="Ver historial de ventas"
+              onAction={() => onNavigateTab('sales')}
               footer={
                 <p>
                   Contado{' '}
@@ -90,8 +91,16 @@ export default function Finances({ activeTab }: FinancesProps) {
                     ? 'text-red-600 font-medium'
                     : undefined,
               }}
-              actionHref="/dashboard/business/products"
-              actionLabel="Revisar costos en Productos"
+              actionHref={
+                data.profitMonth.itemsWithoutCost > 0
+                  ? '/dashboard/business/products'
+                  : undefined
+              }
+              actionLabel={
+                data.profitMonth.itemsWithoutCost > 0
+                  ? 'Revisar costos en Productos'
+                  : undefined
+              }
               footer={
                 <p>
                   {data.profitMonth.itemsWithoutCost > 0 ? (

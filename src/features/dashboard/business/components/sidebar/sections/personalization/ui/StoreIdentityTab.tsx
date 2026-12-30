@@ -4,25 +4,33 @@ import { useEffect, useState, useRef } from "react";
 import Image from "next/image";
 import { useSession } from "next-auth/react";
 import {
-  CheckIcon,
   CaretDownIcon,
+  CheckIcon,
   CopyIcon,
+  ImageIcon,
+  LinkSimpleIcon,
+  ShareNetworkIcon,
   SpinnerGapIcon,
+  StorefrontIcon,
   UploadSimpleIcon,
 } from "@phosphor-icons/react";
 import Button from "@/shared/components/Button";
 import AccountSectionHeader from "@/features/dashboard/business/components/sidebar/ui/AccountSectionHeader";
 import Toaster from "@/shared/components/Toaster";
 import useToast from "@/shared/hooks/useToast";
-
-const fieldLabelClass = "block text-base font-medium leading-snug text-primary sm:text-lg";
-const fieldInputClass =
-  "w-full rounded-2xl border border-primary/15 bg-background px-4 py-4 text-base font-normal text-primary placeholder:text-foreground/40 outline-none transition-colors duration-200 focus:border-[#4c83df] focus:ring-2 focus:ring-[#4c83df]/20 sm:text-lg";
+import {
+  formatColombianPhoneInput,
+  normalizeCustomerPhone,
+} from "@/features/dashboard/business/schemas/customers.schemas";
 import {
   fetchTenantSettingsApi,
   updateTenantSettingsApi,
   uploadTenantLogoApi,
 } from "@/features/dashboard/business/api/settings.api";
+
+const fieldLabelClass = "block text-sm font-medium leading-snug text-primary/80 sm:text-base";
+const fieldInputClass =
+  "w-full rounded-2xl border border-primary/15 bg-background px-4 py-3.5 text-base font-normal text-primary placeholder:text-foreground/40 outline-none transition-colors duration-200 focus:border-[#4c83df] focus:ring-2 focus:ring-[#4c83df]/20";
 
 export default function StoreIdentityTab() {
   const { data: session } = useSession();
@@ -57,7 +65,9 @@ export default function StoreIdentityTab() {
           setBusinessName(data.tenant.businessName ?? "");
           setDescription(data.tenant.description ?? "");
           setType(data.tenant.type ?? "ropa");
-          setWhatsApp(data.tenant.whatsApp?.trim() ?? "");
+          setWhatsApp(
+            data.tenant.whatsApp ? formatColombianPhoneInput(data.tenant.whatsApp.trim()) : ""
+          );
           setSlug(data.tenant.slug ?? "");
         }
         if (data.aboutUs) {
@@ -93,7 +103,7 @@ export default function StoreIdentityTab() {
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
     } catch {
-      // Ignore clipboard failures
+      showToast("error", "No pudimos copiar el enlace.");
     }
   };
 
@@ -143,7 +153,7 @@ export default function StoreIdentityTab() {
         businessName: businessName.trim(),
         description: description.trim(),
         type: type.trim(),
-        whatsApp: whatsApp.trim(),
+        whatsApp: normalizeCustomerPhone(whatsApp.trim()),
         slug: slug.trim(),
         socialLinks: {
           instagram: instagram.trim(),
@@ -165,28 +175,44 @@ export default function StoreIdentityTab() {
 
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center py-20 text-primary/60 gap-2 text-sm font-medium">
-        <SpinnerGapIcon size={18} className="animate-spin" />
-        Cargando datos de tu tienda...
+      <div className="flex items-center justify-center gap-2 py-20 text-sm font-medium text-foreground/60">
+        <SpinnerGapIcon size={18} className="animate-spin text-primary" aria-hidden="true" />
+        <span>Cargando datos de tu tienda...</span>
       </div>
     );
   }
 
   return (
-    <form onSubmit={handleSave} className="space-y-8">
+    <form onSubmit={handleSave} className="space-y-6 pb-4">
       <Toaster toasts={toasts} removeToast={removeToast} />
       <AccountSectionHeader
         title="Identidad."
         description="Así te reconocen tus clientes."
       />
 
-      <section className="space-y-5" aria-labelledby="business-logo-title">
-        <h4
-          id="business-logo-title"
-          className="text-xl font-semibold leading-[1.08] tracking-[-0.035em] text-editorial-blue sm:text-2xl"
-        >
-          Logo del negocio
-        </h4>
+      <section
+        aria-labelledby="business-logo-title"
+        className="space-y-5 border-t border-primary/10 pt-7"
+      >
+        <header className="flex items-start gap-3">
+          <ImageIcon
+            size={24}
+            weight="regular"
+            aria-hidden="true"
+            className="mt-0.5 shrink-0 text-primary"
+          />
+          <div className="min-w-0">
+            <h4
+              id="business-logo-title"
+              className="text-base font-semibold leading-snug tracking-[-0.02em] text-primary sm:text-lg"
+            >
+              Logo del negocio
+            </h4>
+            <p className="mt-0.5 text-xs font-medium text-foreground/55 sm:text-sm">
+              PNG, JPG o WebP. Lo ajustamos automáticamente hasta 400 × 400 px.
+            </p>
+          </div>
+        </header>
 
         <div
           onDragEnter={(event) => {
@@ -198,204 +224,246 @@ export default function StoreIdentityTab() {
             if (event.currentTarget === event.target) setIsLogoDragActive(false);
           }}
           onDrop={handleLogoDrop}
-          className={`relative flex min-h-64 overflow-hidden rounded-[2rem] border border-dashed p-6 transition-colors sm:min-h-72 sm:p-8 ${
+          className={`flex flex-col items-start gap-5 rounded-2xl border border-dashed p-5 transition-colors sm:flex-row sm:items-center ${
             isLogoDragActive
-              ? "border-primary/50 bg-primary/[0.04]"
-              : "border-primary/20 bg-background"
+              ? "border-[#4c83df] bg-[#4c83df]/[0.04]"
+              : "border-primary/15 bg-background/60"
           }`}
         >
-          {logoUrl ? (
-            <>
-              <div className="absolute inset-0 bg-primary/[0.015]" aria-hidden="true" />
+          <div className="relative flex size-24 shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-[#f5f5f7] sm:size-28">
+            {logoUrl ? (
               <Image
                 src={logoUrl}
                 alt={businessName || "Logo de la tienda"}
                 fill
-                sizes="(max-width: 640px) 100vw, 640px"
-                className="object-contain p-10 sm:p-12"
+                sizes="112px"
+                className="object-contain p-2.5"
               />
-              <div className="relative z-10 mt-auto">
-                <input
-                  ref={fileInputRef}
-                  type="file"
-                  accept="image/png,image/jpeg,image/webp"
-                  onChange={handleLogoChange}
-                  className="hidden"
-                />
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="md"
-                  shape="pill"
-                  disabled={isUploadingLogo}
-                  onClick={() => fileInputRef.current?.click()}
-                  className="bg-background/90 backdrop-blur-sm"
-                >
-                  {isUploadingLogo ? (
-                    <>
-                      <SpinnerGapIcon size={15} className="animate-spin" />
-                      Subiendo...
-                    </>
-                  ) : (
-                    <>
-                      <UploadSimpleIcon size={15} weight="bold" />
-                      Cambiar logo
-                    </>
-                  )}
-                </Button>
-              </div>
-            </>
-          ) : (
-            <div className="relative z-10 m-auto flex max-w-sm flex-col items-center text-center">
-              <div className="mb-5 inline-flex size-16 items-center justify-center rounded-2xl border border-primary/10 bg-primary/[0.03] text-primary/60 shadow-sm">
-                <UploadSimpleIcon size={28} weight="regular" aria-hidden="true" />
-              </div>
-              <p className="text-base font-semibold tracking-[-0.02em] text-primary">
-                Arrastra tu logo aquí
-              </p>
-              <p className="mt-1 text-sm font-medium text-foreground/55">
-                O selecciónalo desde tu equipo.
-              </p>
-              <input
-                ref={fileInputRef}
-                type="file"
-                accept="image/png,image/jpeg,image/webp"
-                onChange={handleLogoChange}
-                className="hidden"
+            ) : (
+              <UploadSimpleIcon
+                size={28}
+                weight="regular"
+                aria-hidden="true"
+                className="text-primary/35"
               />
-              <Button
-                type="button"
-                variant="outline"
-                size="md"
-                shape="pill"
-                disabled={isUploadingLogo}
-                onClick={() => fileInputRef.current?.click()}
-                className="mt-5"
-              >
-                {isUploadingLogo ? (
-                  <>
-                    <SpinnerGapIcon size={15} className="animate-spin" />
-                    Subiendo...
-                  </>
-                ) : (
-                  <>
-                    <UploadSimpleIcon size={15} weight="bold" />
-                    Seleccionar logo
-                  </>
-                )}
-              </Button>
-            </div>
-          )}
-        </div>
+            )}
+          </div>
 
-        <p className="text-sm font-medium leading-relaxed text-foreground/60">
-          Puedes subir PNG, JPG o WebP. Lo ajustamos hasta 400 × 400 px.
-        </p>
+          <div className="min-w-0 flex-1 space-y-3">
+            <div>
+              <p className="text-sm font-semibold text-primary sm:text-base">
+                {logoUrl ? "Tu logo actual" : "Sube el logo de tu tienda"}
+              </p>
+              <p className="mt-0.5 text-xs text-foreground/55 sm:text-sm">
+                Arrastra una imagen aquí o selecciónala desde tu equipo.
+              </p>
+            </div>
+
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="image/png,image/jpeg,image/webp"
+              onChange={handleLogoChange}
+              className="hidden"
+            />
+            <Button
+              type="button"
+              variant="outline"
+              size="md"
+              shape="pill"
+              disabled={isUploadingLogo}
+              onClick={() => fileInputRef.current?.click()}
+              className="gap-2"
+            >
+              {isUploadingLogo ? (
+                <>
+                  <SpinnerGapIcon size={15} className="animate-spin" aria-hidden="true" />
+                  Subiendo...
+                </>
+              ) : (
+                <>
+                  <UploadSimpleIcon size={15} weight="regular" aria-hidden="true" />
+                  {logoUrl ? "Cambiar logo" : "Seleccionar logo"}
+                </>
+              )}
+            </Button>
+          </div>
+        </div>
       </section>
 
-      <fieldset className="space-y-5">
-        <legend className="text-xl font-semibold leading-[1.08] tracking-[-0.035em] text-editorial-blue sm:text-2xl">
-          Información del negocio
-        </legend>
-        <div className="grid grid-cols-1 gap-x-6 gap-y-6 md:grid-cols-2">
-          <div className="space-y-2">
-          <label className={fieldLabelClass}>
-            Nombre comercial
-          </label>
-          <input
-            type="text"
-            value={businessName}
-            onChange={(e) => setBusinessName(e.target.value)}
-            required
-            maxLength={100}
-            className={fieldInputClass}
+      <section
+        aria-labelledby="business-info-title"
+        className="space-y-5 border-t border-primary/10 pt-8"
+      >
+        <header className="flex items-start gap-3">
+          <StorefrontIcon
+            size={24}
+            weight="regular"
+            aria-hidden="true"
+            className="mt-0.5 shrink-0 text-primary"
           />
-          </div>
-
-          <div className="space-y-2">
-          <label className={fieldLabelClass}>
-            WhatsApp (10 dígitos)
-          </label>
-          <input
-            type="tel"
-            value={whatsApp}
-            onChange={(e) => setWhatsApp(e.target.value.replace(/\D/g, "").slice(0, 10))}
-            required
-            maxLength={10}
-            placeholder="3001234567"
-            className={fieldInputClass}
-          />
-          </div>
-
-          <div className="space-y-2 md:col-span-2">
-          <label className={fieldLabelClass}>
-            Descripción corta
-          </label>
-          <textarea
-            value={description}
-            onChange={(e) => setDescription(e.target.value)}
-            rows={4}
-            placeholder="Cuéntales a tus clientes qué vende tu tienda..."
-            className={`${fieldInputClass} min-h-32 resize-y`}
-          />
-          </div>
-
-          <div className="space-y-2">
-          <label className={fieldLabelClass}>
-            Tipo de negocio
-          </label>
-          <div className="group relative">
-            <select
-            value={type}
-            onChange={(e) => setType(e.target.value)}
-              className={`${fieldInputClass} appearance-none pr-12`}
+          <div className="min-w-0">
+            <h4
+              id="business-info-title"
+              className="text-base font-semibold leading-snug tracking-[-0.02em] text-primary sm:text-lg"
             >
-              <option value="ropa">Ropa</option>
-              <option value="calzado">Calzado</option>
-              <option value="accesorios">Accesorios</option>
-            </select>
-            <CaretDownIcon
-              className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-foreground/45 transition-colors duration-200 group-focus-within:text-primary"
-              size={20}
-              aria-hidden="true"
-            />
+              Información del negocio
+            </h4>
+            <p className="mt-0.5 text-xs font-medium text-foreground/55 sm:text-sm">
+              Datos principales visibles en tu tienda pública y comprobantes.
+            </p>
           </div>
-          </div>
+        </header>
 
-          <div className="space-y-2">
-          <label className={fieldLabelClass}>
-            Enlace público (slug)
-          </label>
-          <div className="flex items-center gap-2.5">
+        <fieldset className="grid grid-cols-1 gap-5 md:grid-cols-2" disabled={isSaving}>
+          <legend className="sr-only">Información del negocio</legend>
+
+          <div className="space-y-1.5">
+            <label htmlFor="identity-business-name" className={fieldLabelClass}>
+              Nombre comercial
+            </label>
             <input
+              id="identity-business-name"
               type="text"
-              value={slug}
-              onChange={(e) => setSlug(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, ""))}
-              maxLength={50}
-              className={`flex-1 ${fieldInputClass}`}
+              value={businessName}
+              onChange={(e) => setBusinessName(e.target.value)}
+              required
+              maxLength={100}
+              placeholder="Ej: Moda Stilos"
+              className={fieldInputClass}
             />
-            <button
-              type="button"
-              onClick={handleCopySlug}
-              title="Copiar enlace de la tienda"
-              className="inline-flex h-14 w-14 shrink-0 cursor-pointer items-center justify-center rounded-full border border-primary/15 bg-background text-primary/70 transition-colors hover:bg-primary/5 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-            >
-              {copied ? <CheckIcon size={18} weight="bold" className="text-emerald-600" /> : <CopyIcon size={18} />}
-            </button>
           </div>
-          </div>
-        </div>
-      </fieldset>
 
-      {/* Redes sociales */}
-      <section className="space-y-5 border-t border-primary/10 pt-8" aria-labelledby="social-networks-title">
-        <h4 id="social-networks-title" className="text-xl font-semibold leading-[1.08] tracking-[-0.035em] text-editorial-blue sm:text-2xl">
-          Redes sociales
-        </h4>
-        <div className="grid grid-cols-1 gap-x-5 gap-y-6 md:grid-cols-3">
-          <div className="space-y-2">
-            <label className={fieldLabelClass}>Instagram</label>
+          <div className="space-y-1.5">
+            <label htmlFor="identity-whatsapp" className={fieldLabelClass}>
+              WhatsApp
+            </label>
             <input
+              id="identity-whatsapp"
+              type="tel"
+              inputMode="tel"
+              autoComplete="tel"
+              value={whatsApp}
+              onChange={(e) => setWhatsApp(formatColombianPhoneInput(e.target.value))}
+              required
+              placeholder="300 123 4567"
+              className={`${fieldInputClass} tabular-nums`}
+            />
+          </div>
+
+          <div className="space-y-1.5 md:col-span-2">
+            <label htmlFor="identity-description" className={fieldLabelClass}>
+              Descripción corta
+            </label>
+            <textarea
+              id="identity-description"
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+              rows={3}
+              placeholder="Cuéntales a tus clientes qué vende tu tienda..."
+              className={`${fieldInputClass} min-h-28 resize-y`}
+            />
+          </div>
+
+          <div className="space-y-1.5">
+            <label htmlFor="identity-type" className={fieldLabelClass}>
+              Tipo de negocio
+            </label>
+            <div className="group relative">
+              <select
+                id="identity-type"
+                value={type}
+                onChange={(e) => setType(e.target.value)}
+                className={`${fieldInputClass} cursor-pointer appearance-none pr-12`}
+              >
+                <option value="ropa">Ropa</option>
+                <option value="calzado">Calzado</option>
+                <option value="accesorios">Accesorios</option>
+              </select>
+              <CaretDownIcon
+                className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-foreground/45 transition-colors duration-200 group-focus-within:text-primary"
+                size={18}
+                aria-hidden="true"
+              />
+            </div>
+          </div>
+
+          <div className="space-y-1.5">
+            <label htmlFor="identity-slug" className={fieldLabelClass}>
+              Enlace público
+            </label>
+            <div className="flex items-center gap-2">
+              <div className="relative flex min-w-0 flex-1 items-center rounded-2xl border border-primary/15 bg-background transition-colors duration-200 focus-within:border-[#4c83df] focus-within:ring-2 focus-within:ring-[#4c83df]/20">
+                <LinkSimpleIcon
+                  size={18}
+                  weight="regular"
+                  aria-hidden="true"
+                  className="ml-3.5 shrink-0 text-foreground/40"
+                />
+                <input
+                  id="identity-slug"
+                  type="text"
+                  value={slug}
+                  onChange={(e) =>
+                    setSlug(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, ""))
+                  }
+                  maxLength={50}
+                  placeholder="tu-tienda"
+                  className="w-full min-w-0 bg-transparent px-3 py-3.5 text-base font-normal text-primary placeholder:text-foreground/40 outline-none"
+                />
+              </div>
+
+              <button
+                type="button"
+                onClick={handleCopySlug}
+                aria-label="Copiar enlace público de la tienda"
+                title={copied ? "Enlace copiado" : "Copiar enlace de la tienda"}
+                className="inline-flex size-12 shrink-0 cursor-pointer items-center justify-center rounded-full bg-primary/7 text-primary/75 transition-colors hover:bg-primary/12 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+              >
+                {copied ? (
+                  <CheckIcon size={18} weight="bold" aria-hidden="true" className="text-emerald-600" />
+                ) : (
+                  <CopyIcon size={18} weight="regular" aria-hidden="true" />
+                )}
+              </button>
+            </div>
+          </div>
+        </fieldset>
+      </section>
+
+      <section
+        aria-labelledby="social-networks-title"
+        className="space-y-5 border-t border-primary/10 pt-8"
+      >
+        <header className="flex items-start gap-3">
+          <ShareNetworkIcon
+            size={24}
+            weight="regular"
+            aria-hidden="true"
+            className="mt-0.5 shrink-0 text-primary"
+          />
+          <div className="min-w-0">
+            <h4
+              id="social-networks-title"
+              className="text-base font-semibold leading-snug tracking-[-0.02em] text-primary sm:text-lg"
+            >
+              Redes sociales
+            </h4>
+            <p className="mt-0.5 text-xs font-medium text-foreground/55 sm:text-sm">
+              Opcional. Se mostrarán en el pie de página de tu tienda.
+            </p>
+          </div>
+        </header>
+
+        <fieldset className="grid grid-cols-1 gap-5 md:grid-cols-3" disabled={isSaving}>
+          <legend className="sr-only">Redes sociales</legend>
+
+          <div className="space-y-1.5">
+            <label htmlFor="identity-instagram" className={fieldLabelClass}>
+              Instagram
+            </label>
+            <input
+              id="identity-instagram"
               type="text"
               value={instagram}
               onChange={(e) => setInstagram(e.target.value)}
@@ -403,9 +471,13 @@ export default function StoreIdentityTab() {
               className={fieldInputClass}
             />
           </div>
-          <div className="space-y-2">
-            <label className={fieldLabelClass}>Facebook</label>
+
+          <div className="space-y-1.5">
+            <label htmlFor="identity-facebook" className={fieldLabelClass}>
+              Facebook
+            </label>
             <input
+              id="identity-facebook"
               type="text"
               value={facebook}
               onChange={(e) => setFacebook(e.target.value)}
@@ -413,9 +485,13 @@ export default function StoreIdentityTab() {
               className={fieldInputClass}
             />
           </div>
-          <div className="space-y-2">
-            <label className={fieldLabelClass}>TikTok</label>
+
+          <div className="space-y-1.5">
+            <label htmlFor="identity-tiktok" className={fieldLabelClass}>
+              TikTok
+            </label>
             <input
+              id="identity-tiktok"
               type="text"
               value={tiktok}
               onChange={(e) => setTiktok(e.target.value)}
@@ -423,14 +499,14 @@ export default function StoreIdentityTab() {
               className={fieldInputClass}
             />
           </div>
-        </div>
+        </fieldset>
       </section>
 
-      <div className="flex justify-end pt-2">
+      <div className="flex justify-end pt-1">
         <Button type="submit" variant="dark" size="lg" shape="pill" disabled={isSaving}>
           {isSaving ? (
             <>
-              <SpinnerGapIcon size={16} className="animate-spin" />
+              <SpinnerGapIcon size={16} className="animate-spin" aria-hidden="true" />
               Guardando...
             </>
           ) : (

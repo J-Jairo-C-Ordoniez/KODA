@@ -181,7 +181,6 @@ export default function CustomersMain({
 
       {activeView === 'grid' && (
         <section className="space-y-6 animate-in fade-in duration-500">
-          {/* Buscador estilo Store */}
           <div className="border-b border-primary/10 pb-3 transition-colors focus-within:border-primary/30">
             <form
               role="search"

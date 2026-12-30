@@ -21,9 +21,10 @@ import SummarySectionHeader from '@/features/dashboard/business/components/main/
 
 interface ViewGeneralProps {
   activeTab: string;
+  onNavigateTab: (tab: string) => void;
 }
 
-export default function ViewGeneral({ activeTab }: ViewGeneralProps) {
+export default function ViewGeneral({ activeTab, onNavigateTab }: ViewGeneralProps) {
   const [trendDays, setTrendDays] = useState<7 | 30>(30);
   const { data, isLoading, error } = useTabStats<GeneralStats>(activeTab, {
     trendDays,
@@ -52,8 +53,8 @@ export default function ViewGeneral({ activeTab }: ViewGeneralProps) {
               icon={MoneyIcon}
               accentColorClassName="text-emerald-600"
               badge={{ text: 'Caja real' }}
-              actionHref="/dashboard/business/sales"
-              actionLabel="Ir a Ventas"
+              actionLabel="Ir a Finanzas"
+              onAction={() => onNavigateTab('finances')}
               footer={
                 <p>
                   Efectivo{' '}
@@ -76,8 +77,8 @@ export default function ViewGeneral({ activeTab }: ViewGeneralProps) {
               badge={{
                 text: `${data.salesToday.totalOrders} ${data.salesToday.totalOrders === 1 ? 'venta' : 'ventas'} · ${data.salesToday.totalItems} ${data.salesToday.totalItems === 1 ? 'prenda' : 'prendas'}`,
               }}
-              actionHref="/dashboard/business/sales"
-              actionLabel="Ir a Ventas"
+              actionLabel="Ver ventas de hoy"
+              onAction={() => onNavigateTab('sales')}
               footer={
                 <p>
                   Contado{' '}
@@ -111,8 +112,8 @@ export default function ViewGeneral({ activeTab }: ViewGeneralProps) {
                     }
                   : { text: 'Sin abonos' }
               }
-              actionHref="/dashboard/business/customers"
-              actionLabel="Ir a Clientes"
+              actionLabel="Ver abonos de hoy"
+              onAction={() => onNavigateTab('payments')}
               footer={
                 data.paymentsToday.totalPayments === 0 ? (
                   <p>Aún no te abonan a fiados.</p>
@@ -153,15 +154,22 @@ export default function ViewGeneral({ activeTab }: ViewGeneralProps) {
                     }
                   : { text: 'Todo al día' }
               }
-              actionHref={
+              onAction={
                 data.urgentAlerts.criticalStockCount > 0
-                  ? '/dashboard/business/products'
-                  : '/dashboard/business/customers'
+                  ? () => onNavigateTab('inventory')
+                  : undefined
+              }
+              actionHref={
+                data.urgentAlerts.criticalStockCount === 0 && data.urgentAlerts.severeDebtsCount > 0
+                  ? '/dashboard/business/customers'
+                  : undefined
               }
               actionLabel={
                 data.urgentAlerts.criticalStockCount > 0
-                  ? 'Ir a Productos'
-                  : 'Ir a Clientes'
+                  ? 'Revisar inventario'
+                  : data.urgentAlerts.severeDebtsCount > 0
+                    ? 'Ir a Clientes'
+                    : undefined
               }
               footer={
                 <ul className="space-y-1">

@@ -2,6 +2,7 @@ import { ensureOnline } from '@/shared/utils/network';
 
 export type FinancePeriod = 'current_month' | 'previous_month';
 export type InventoryPeriod = 'last_30_days' | 'previous_month' | 'all_time';
+export type SalesHistoryPeriod = 'today' | 'last_7_days' | 'current_month';
 
 export type ApiResponse<T> =
   | { success: true; data: T }
@@ -196,6 +197,79 @@ export interface InventoryStats {
   outOfStockItems: OutOfStockVariant[];
 }
 
+export interface SalesHistoryItemDetail {
+  name: string;
+  size: string;
+  color: string;
+  quantity: number;
+  unitPrice: number;
+  finalPrice: number;
+  discountAmount: number;
+}
+
+export interface SalesHistoryItem {
+  saleId: string;
+  subtotal: number;
+  discountTotal: number;
+  total: number;
+  paymentMethod: 'cash' | 'transfer' | 'debt' | 'online';
+  notes?: string;
+  createdAt: string;
+  customerName?: string;
+  customerPhone?: string;
+  sellerName?: string;
+  items: SalesHistoryItemDetail[];
+}
+
+export interface SalesSummaryStats {
+  period: SalesHistoryPeriod;
+  periodLabel: string;
+  summary: {
+    totalRevenue: number;
+    totalOrders: number;
+    cashRevenue: number;
+    transferRevenue: number;
+    debtRevenue: number;
+    cashOrders: number;
+    transferOrders: number;
+    debtOrders: number;
+    averageTicket: number;
+  };
+  items: SalesHistoryItem[];
+  page: number;
+  limit: number;
+  total: number;
+  hasMore: boolean;
+}
+
+export interface PaymentsHistoryItem {
+  paymentId: string;
+  amount: number;
+  paymentMethod: 'cash' | 'transfer' | 'online';
+  note?: string;
+  createdAt: string;
+  customerName: string;
+  customerPhone?: string;
+  receivedBy?: string;
+}
+
+export interface PaymentsSummaryStats {
+  period: SalesHistoryPeriod;
+  periodLabel: string;
+  summary: {
+    totalRevenue: number;
+    totalPayments: number;
+    cashRevenue: number;
+    transferRevenue: number;
+    averagePayment: number;
+  };
+  items: PaymentsHistoryItem[];
+  page: number;
+  limit: number;
+  total: number;
+  hasMore: boolean;
+}
+
 async function fetchSummaryJson<T>(
   url: string,
   messages: {
@@ -296,6 +370,52 @@ export async function fetchInventoryStatsApi(
       network: 'No pudimos conectarnos para cargar el estado de tu mercancía. Intenta de nuevo.',
       parse: 'No pudimos procesar la respuesta de inventario en este momento.',
       fallback: 'No pudimos cargar el estado del inventario.',
+    },
+    signal
+  );
+}
+
+export async function fetchSalesSummaryStatsApi(
+  tenantId: string,
+  period: SalesHistoryPeriod = 'today',
+  page = 1,
+  limit = 20,
+  signal?: AbortSignal
+): Promise<SalesSummaryStats> {
+  const params = new URLSearchParams({
+    period,
+    page: String(page),
+    limit: String(limit),
+  });
+  return fetchSummaryJson<SalesSummaryStats>(
+    `/api/${encodeURIComponent(tenantId)}/summary/sales?${params.toString()}`,
+    {
+      network: 'No pudimos conectarnos para cargar el historial de ventas. Intenta de nuevo.',
+      parse: 'No pudimos procesar la respuesta de ventas en este momento.',
+      fallback: 'No pudimos cargar el historial de ventas.',
+    },
+    signal
+  );
+}
+
+export async function fetchPaymentsSummaryStatsApi(
+  tenantId: string,
+  period: SalesHistoryPeriod = 'today',
+  page = 1,
+  limit = 20,
+  signal?: AbortSignal
+): Promise<PaymentsSummaryStats> {
+  const params = new URLSearchParams({
+    period,
+    page: String(page),
+    limit: String(limit),
+  });
+  return fetchSummaryJson<PaymentsSummaryStats>(
+    `/api/${encodeURIComponent(tenantId)}/summary/payments?${params.toString()}`,
+    {
+      network: 'No pudimos conectarnos para cargar el historial de abonos. Intenta de nuevo.',
+      parse: 'No pudimos procesar la respuesta de abonos en este momento.',
+      fallback: 'No pudimos cargar el historial de abonos.',
     },
     signal
   );

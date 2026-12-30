@@ -21,6 +21,15 @@ const inventoryQuerySchema = z.object({
     .default('last_30_days'),
 });
 
+const salesHistoryQuerySchema = z.object({
+  period: z
+    .enum(['today', 'last_7_days', 'current_month'])
+    .optional()
+    .default('today'),
+  page: z.coerce.number().int().min(1).optional().default(1),
+  limit: z.coerce.number().int().min(1).max(100).optional().default(20),
+});
+
 const dashboardController = {
   async getSidebarStats(tenantId: string) {
     try {
@@ -62,6 +71,50 @@ const dashboardController = {
         period: query?.period ?? undefined,
       });
       const stats = await dashboardService.getInventoryStats(tenantId, parsed.period);
+      return apiResponse.success(stats);
+    } catch (error) {
+      return handleApiError(error);
+    }
+  },
+
+  async getSalesHistoryStats(
+    tenantId: string,
+    query?: { period?: string | null; page?: string | null; limit?: string | null }
+  ) {
+    try {
+      const parsed = salesHistoryQuerySchema.parse({
+        period: query?.period ?? undefined,
+        page: query?.page ?? undefined,
+        limit: query?.limit ?? undefined,
+      });
+      const stats = await dashboardService.getSalesHistoryStats(
+        tenantId,
+        parsed.period,
+        parsed.page,
+        parsed.limit
+      );
+      return apiResponse.success(stats);
+    } catch (error) {
+      return handleApiError(error);
+    }
+  },
+
+  async getPaymentsHistoryStats(
+    tenantId: string,
+    query?: { period?: string | null; page?: string | null; limit?: string | null }
+  ) {
+    try {
+      const parsed = salesHistoryQuerySchema.parse({
+        period: query?.period ?? undefined,
+        page: query?.page ?? undefined,
+        limit: query?.limit ?? undefined,
+      });
+      const stats = await dashboardService.getPaymentsHistoryStats(
+        tenantId,
+        parsed.period,
+        parsed.page,
+        parsed.limit
+      );
       return apiResponse.success(stats);
     } catch (error) {
       return handleApiError(error);

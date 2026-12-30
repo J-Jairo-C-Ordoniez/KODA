@@ -124,8 +124,6 @@ export default function Inventory({ activeTab }: InventoryProps) {
               icon={ChartLineUpIcon}
               accentColorClassName="text-emerald-600"
               badge={{ text: 'A costo' }}
-              actionHref="/dashboard/business/products"
-              actionLabel="Ir a Productos"
               footer={<p>Invertido en tu inventario actual.</p>}
             />
           </div>

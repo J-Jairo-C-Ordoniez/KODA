@@ -1,6 +1,6 @@
 import salesRepository, { PaginationOptions } from '../repositories/sales.repository';
 import customerService from '@/backend/core/customers/services/customer.service';
-import { FinancePeriod } from '@/backend/utils/dateRange';
+import { FinancePeriod, SalesHistoryPeriod } from '@/backend/utils/dateRange';
 import { CreateSaleDTO } from '../types';
 
 export { type CreateSaleDTO } from '../types';
@@ -56,6 +56,14 @@ const salesService = {
       };
     }
     return salesRepository.getSalesMonth(tenantId, period);
+  },
+
+  async getSalesHistoryByPeriod(
+    tenantId: string,
+    period: SalesHistoryPeriod = 'today',
+    pagination?: PaginationOptions
+  ) {
+    return salesRepository.getSalesHistoryByPeriod(tenantId, period, pagination);
   },
 
   async getProfitMonth(tenantId?: string, period: FinancePeriod = 'current_month') {

@@ -119,7 +119,6 @@ export default function TicketCard({
 
   return (
     <li className="space-y-3 py-4 first:pt-0 last:pb-0">
-      {/* Fila principal estilo StoreSearchSuggestions */}
       <div className="flex items-center gap-3.5">
         <div className="relative h-20 w-16 shrink-0 overflow-hidden rounded-2xl bg-[#f5f5f7]">
           <Image
@@ -159,7 +158,6 @@ export default function TicketCard({
         </div>
       </div>
 
-      {/* Fila de acciones: descuento con mayor peso visual + stepper + eliminar */}
       <div className="flex flex-wrap items-center justify-between gap-2">
         {onUpdateDiscount ? (
           <button

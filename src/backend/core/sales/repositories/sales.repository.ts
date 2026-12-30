@@ -4,8 +4,10 @@ import { DiscountType, PaymentMethod } from '@prisma/client';
 import {
   DateBounds,
   FinancePeriod,
+  SalesHistoryPeriod,
   getBogotaDayBounds,
   getBogotaPeriodBounds,
+  getBogotaSalesHistoryBounds,
   getBogotaTrendRange,
 } from '@/backend/utils/dateRange';
 
@@ -390,6 +392,104 @@ const salesRepository = {
     return {
       ...summary,
       periodLabel: bounds.label,
+    };
+  },
+
+  async getSalesHistoryByPeriod(
+    tenantId: string,
+    period: SalesHistoryPeriod = 'today',
+    { page = 1, limit = 20 }: PaginationOptions = {}
+  ) {
+    const bounds = getBogotaSalesHistoryBounds(period);
+    const skip = (page - 1) * limit;
+
+    const where = {
+      tenantId,
+      createdAt: {
+        gte: bounds.start,
+        lte: bounds.end,
+      },
+    };
+
+    const [summary, items, total] = await Promise.all([
+      salesRepository.getSalesInRange(tenantId, bounds.start, bounds.end),
+      prisma.sale.findMany({
+        where,
+        orderBy: { createdAt: 'desc' },
+        skip,
+        take: limit,
+        select: {
+          saleId: true,
+          subtotal: true,
+          discountTotal: true,
+          total: true,
+          paymentMethod: true,
+          notes: true,
+          createdAt: true,
+          customer: {
+            select: { name: true, phone: true },
+          },
+          user: {
+            select: { name: true },
+          },
+          items: {
+            select: {
+              quantity: true,
+              priceAtSale: true,
+              finalPriceAtSale: true,
+              discountAmount: true,
+              variant: {
+                select: {
+                  name: true,
+                  size: true,
+                  color: true,
+                  product: {
+                    select: { name: true },
+                  },
+                },
+              },
+            },
+          },
+        },
+      }),
+      prisma.sale.count({ where }),
+    ]);
+
+    const averageTicket =
+      summary.totalOrders > 0 ? roundMoney(summary.totalRevenue / summary.totalOrders) : 0;
+
+    return {
+      period,
+      periodLabel: bounds.label,
+      summary: {
+        ...summary,
+        averageTicket,
+      },
+      items: items.map((sale) => ({
+        saleId: sale.saleId,
+        subtotal: Number(sale.subtotal),
+        discountTotal: Number(sale.discountTotal),
+        total: Number(sale.total),
+        paymentMethod: sale.paymentMethod,
+        notes: sale.notes ?? undefined,
+        createdAt: sale.createdAt.toISOString(),
+        customerName: sale.customer?.name ?? undefined,
+        customerPhone: sale.customer?.phone ?? undefined,
+        sellerName: sale.user?.name ?? undefined,
+        items: sale.items.map((item) => ({
+          name: `${item.variant.product.name} · ${item.variant.name}`,
+          size: item.variant.size,
+          color: item.variant.color,
+          quantity: item.quantity,
+          unitPrice: Number(item.priceAtSale),
+          finalPrice: Number(item.finalPriceAtSale),
+          discountAmount: Number(item.discountAmount),
+        })),
+      })),
+      page,
+      limit,
+      total,
+      hasMore: skip + items.length < total,
     };
   },
 

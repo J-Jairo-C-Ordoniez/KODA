@@ -15,7 +15,7 @@ import {
   UploadSimpleIcon,
 } from "@phosphor-icons/react";
 import Button from "@/shared/components/Button";
-import AccountSectionHeader from "@/features/dashboard/business/components/sidebar/ui/AccountSectionHeader";
+import AccountSectionHeader from "@/shared/components/dashboard-menu/account/AccountSectionHeader";
 import Toaster from "@/shared/components/Toaster";
 import useToast from "@/shared/hooks/useToast";
 import {

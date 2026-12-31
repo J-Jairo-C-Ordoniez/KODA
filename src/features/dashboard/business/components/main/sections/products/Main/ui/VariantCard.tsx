@@ -22,7 +22,7 @@ interface VariantCardProps {
   productName: string;
   isProductPublic?: boolean;
   eager?: boolean;
-  onClick: () => void;
+  onClick?: () => void;
   onUpdateStock: (variantId: string, newStock: number) => Promise<any>;
 }
 
@@ -163,11 +163,14 @@ export default function VariantCard({
       ? 'bg-amber-500/12'
       : 'bg-primary/[0.06]';
 
+  const isInteractive = Boolean(onClick);
+
   return (
     <article
       onClick={onClick}
       className={cn(
-        'group flex cursor-pointer flex-col justify-between rounded-3xl border p-6 transition-all duration-200 hover:-translate-y-0.5',
+        'group flex flex-col justify-between rounded-3xl border p-6 transition-all duration-200',
+        isInteractive && 'cursor-pointer hover:-translate-y-0.5',
         cardSurfaceClass
       )}
     >
@@ -229,7 +232,8 @@ export default function VariantCard({
         <div className="mt-5">
           <h3
             className={cn(
-              'text-xl font-semibold leading-[1.15] tracking-[-0.025em] transition-colors group-hover:text-editorial-blue sm:text-2xl',
+              'text-xl font-semibold leading-[1.15] tracking-[-0.025em] transition-colors sm:text-2xl',
+              isInteractive && 'group-hover:text-editorial-blue',
               isHiddenCard ? 'text-primary/60' : 'text-primary'
             )}
           >

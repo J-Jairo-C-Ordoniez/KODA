@@ -2,9 +2,9 @@
 
 import { useState } from "react";
 import { ShieldCheckIcon, UserCircleIcon } from "@phosphor-icons/react";
-import ProfileInfoTab from "@/features/dashboard/business/components/sidebar/sections/profile/ui/ProfileInfoTab";
-import ProfileSecurityTab from "@/features/dashboard/business/components/sidebar/sections/profile/ui/ProfileSecurityTab";
-import AccountDialog from "@/features/dashboard/business/components/sidebar/ui/AccountDialog";
+import ProfileInfoTab from "@/shared/components/dashboard-menu/profile/ProfileInfoTab";
+import ProfileSecurityTab from "@/shared/components/dashboard-menu/profile/ProfileSecurityTab";
+import AccountDialog from "@/shared/components/dashboard-menu/account/AccountDialog";
 
 type TabId = "info" | "security";
 

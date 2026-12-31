@@ -11,13 +11,13 @@ import {
   SpinnerGapIcon,
 } from "@phosphor-icons/react";
 import Button from "@/shared/components/Button";
-import AccountSectionHeader from "@/features/dashboard/business/components/sidebar/ui/AccountSectionHeader";
+import AccountSectionHeader from "@/shared/components/dashboard-menu/account/AccountSectionHeader";
 import Toaster from "@/shared/components/Toaster";
 import useToast from "@/shared/hooks/useToast";
 import {
   changePasswordApi,
   revokeAllSessionsApi,
-} from "@/features/dashboard/business/api/profile.api";
+} from "@/shared/api/profile.api";
 
 const fieldLabelClass = "block text-sm font-medium leading-snug text-primary/80 sm:text-base";
 const fieldInputClass =

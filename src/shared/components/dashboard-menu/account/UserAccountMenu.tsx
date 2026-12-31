@@ -13,20 +13,20 @@ import UserAvatar from "@/shared/components/UserAvatar";
 
 interface UserAccountMenuProps {
   userName: string;
-  userPlan: string;
+  userSubtitle: string;
   avatarSeed: string;
   userImage?: string | null;
   storeUrl: string;
   onOpenPersonalization: () => void;
   onOpenProfile: () => void;
-  onOpenSubscription: () => void;
+  onOpenSubscription?: () => void;
   onClose: () => void;
   onSignOut: () => void;
 }
 
 export default function UserAccountMenu({
   userName,
-  userPlan,
+  userSubtitle,
   avatarSeed,
   userImage,
   storeUrl,
@@ -53,15 +53,19 @@ export default function UserAccountMenu({
         onOpenProfile();
       },
     },
-    {
-      label: "Suscripción",
-      icon: CreditCardIcon,
-      onClick: () => {
-        onClose();
-        onOpenSubscription();
-      },
-    }
-  ]
+    ...(onOpenSubscription
+      ? [
+          {
+            label: "Suscripción",
+            icon: CreditCardIcon,
+            onClick: () => {
+              onClose();
+              onOpenSubscription();
+            },
+          },
+        ]
+      : []),
+  ];
 
   return (
     <>
@@ -78,7 +82,7 @@ export default function UserAccountMenu({
             {userName}
           </p>
           <p className="mt-1 truncate text-sm font-medium leading-tight text-foreground/55">
-            {userPlan}
+            {userSubtitle}
           </p>
         </div>
       </header>

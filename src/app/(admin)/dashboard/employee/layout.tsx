@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 
 import { authOptions } from "@/lib/auth";
 import { getDashboardHomeByRole } from "@/lib/dashboardRoutes";
+import prisma from "@/infrastructure/db/client";
 import Sidebar from "@/features/dashboard/employee/components/sidebar/Sidebar";
 import TabBar from "@/features/dashboard/employee/components/sidebar/TabBar";
 import MobileUserMenu from "@/features/dashboard/employee/components/sidebar/MobileUserMenu";
@@ -14,8 +15,23 @@ export default async function EmployeeDashboardLayout({ children }: { children: 
     redirect("/auth/login");
   }
 
+  if (session.user.suspended) {
+    redirect("/suspended");
+  }
+
   if (session.user.role !== "employee") {
     redirect(getDashboardHomeByRole(session.user.role));
+  }
+
+  if (session.user.tenantId) {
+    const tenant = await prisma.tenant.findUnique({
+      where: { tenantId: session.user.tenantId },
+      select: { status: true },
+    });
+
+    if (tenant?.status === "suspended") {
+      redirect("/suspended");
+    }
   }
 
   return (

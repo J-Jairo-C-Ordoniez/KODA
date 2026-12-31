@@ -5,10 +5,16 @@ import { useSession, signOut } from "next-auth/react";
 import { gsap } from "gsap";
 import { cn } from "@/shared/utils/cn";
 import UserAvatar from "@/shared/components/UserAvatar";
-import UserAccountMenu from "@/shared/components/dashboard-menu/account/UserAccountMenu";
+import UserAccountMenu, {
+  type AccountExtraMenuItem,
+} from "@/shared/components/dashboard-menu/account/UserAccountMenu";
 
 interface DashboardMobileUserMenuProps {
   userSubtitle: string;
+  showStoreLink?: boolean;
+  showHelpLink?: boolean;
+  extraMenuItems?: AccountExtraMenuItem[];
+  extraModals?: ReactNode;
   renderPersonalizationModal: (props: { isOpen: boolean; onClose: () => void }) => ReactNode;
   renderProfileModal: (props: { isOpen: boolean; onClose: () => void }) => ReactNode;
   renderSubscriptionModal?: (props: { isOpen: boolean; onClose: () => void }) => ReactNode;
@@ -16,6 +22,10 @@ interface DashboardMobileUserMenuProps {
 
 export default function DashboardMobileUserMenu({
   userSubtitle,
+  showStoreLink = true,
+  showHelpLink = true,
+  extraMenuItems,
+  extraModals,
   renderPersonalizationModal,
   renderProfileModal,
   renderSubscriptionModal,
@@ -114,6 +124,9 @@ export default function DashboardMobileUserMenu({
             avatarSeed={avatarSeed}
             userImage={userImage}
             storeUrl={storeUrl}
+            showStoreLink={showStoreLink}
+            showHelpLink={showHelpLink}
+            extraMenuItems={extraMenuItems}
             onOpenPersonalization={() => setIsPersonalizationOpen(true)}
             onOpenProfile={() => setIsProfileOpen(true)}
             onOpenSubscription={
@@ -161,6 +174,8 @@ export default function DashboardMobileUserMenu({
         isOpen: isSubscriptionOpen,
         onClose: () => setIsSubscriptionOpen(false),
       })}
+
+      {extraModals}
     </div>
   );
 }

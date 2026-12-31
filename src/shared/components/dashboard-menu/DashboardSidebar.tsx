@@ -9,7 +9,9 @@ import { gsap } from "gsap";
 import { cn } from "@/shared/utils/cn";
 import Logo from "@/shared/components/Logo";
 import UserAvatar from "@/shared/components/UserAvatar";
-import UserAccountMenu from "@/shared/components/dashboard-menu/account/UserAccountMenu";
+import UserAccountMenu, {
+  type AccountExtraMenuItem,
+} from "@/shared/components/dashboard-menu/account/UserAccountMenu";
 import type { DashboardNavItem } from "@/shared/components/dashboard-menu/types";
 import {
   applyVisualPreferences,
@@ -20,6 +22,10 @@ interface DashboardSidebarProps {
   navItems: DashboardNavItem[];
   userSubtitle: string;
   ariaLabel?: string;
+  showStoreLink?: boolean;
+  showHelpLink?: boolean;
+  extraMenuItems?: AccountExtraMenuItem[];
+  extraModals?: ReactNode;
   renderPersonalizationModal: (props: { isOpen: boolean; onClose: () => void }) => ReactNode;
   renderProfileModal: (props: { isOpen: boolean; onClose: () => void }) => ReactNode;
   renderSubscriptionModal?: (props: { isOpen: boolean; onClose: () => void }) => ReactNode;
@@ -29,6 +35,10 @@ export default function DashboardSidebar({
   navItems,
   userSubtitle,
   ariaLabel = "Navegación principal",
+  showStoreLink = true,
+  showHelpLink = true,
+  extraMenuItems,
+  extraModals,
   renderPersonalizationModal,
   renderProfileModal,
   renderSubscriptionModal,
@@ -227,6 +237,9 @@ export default function DashboardSidebar({
                 avatarSeed={avatarSeed}
                 userImage={userImage}
                 storeUrl={storeUrl}
+                showStoreLink={showStoreLink}
+                showHelpLink={showHelpLink}
+                extraMenuItems={extraMenuItems}
                 onOpenPersonalization={() => setIsPersonalizationOpen(true)}
                 onOpenProfile={() => setIsProfileOpen(true)}
                 onOpenSubscription={
@@ -301,6 +314,8 @@ export default function DashboardSidebar({
         isOpen: isSubscriptionOpen,
         onClose: () => setIsSubscriptionOpen(false),
       })}
+
+      {extraModals}
     </aside>
   );
 }

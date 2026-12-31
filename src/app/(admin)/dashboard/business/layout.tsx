@@ -15,22 +15,35 @@ export default async function BusinessDashboardLayout({ children }: { children: 
     redirect("/auth/login");
   }
 
+  if (session.user.suspended) {
+    redirect("/suspended");
+  }
+
   if (session.user.role !== "admin") {
     redirect(getDashboardHomeByRole(session.user.role));
   }
 
-  const subscription = session.user.tenantId
-    ? await prisma.subscription.findUnique({
+  const tenant = session.user.tenantId
+    ? await prisma.tenant.findUnique({
         where: { tenantId: session.user.tenantId },
         select: {
-          plan: {
-            select: { name: true },
+          status: true,
+          subscription: {
+            select: {
+              plan: {
+                select: { name: true },
+              },
+            },
           },
         },
       })
     : null;
 
-  const planName = subscription?.plan?.name ?? "Sin plan";
+  if (tenant?.status === "suspended") {
+    redirect("/suspended");
+  }
+
+  const planName = tenant?.subscription?.plan?.name ?? "Sin plan";
 
   return (
     <div className="flex flex-col h-screen overflow-hidden bg-background">

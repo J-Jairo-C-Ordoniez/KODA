@@ -107,6 +107,7 @@ export const authOptions: AuthOptions = {
         token.tenantSlug = user.tenantSlug;
         token.tokenVersion = user.tokenVersion;
         token.revoked = false;
+        token.suspended = false;
         return token;
       }
 
@@ -116,12 +117,23 @@ export const authOptions: AuthOptions = {
 
       try {
         const currentUser = await authRepository.getUserTokenVersion(token.id);
-        if (!currentUser || currentUser.tokenVersion !== (token.tokenVersion ?? 0)) {
+        const isTenantSuspended =
+          token.role !== "superAdmin" && currentUser?.tenant?.status === "suspended";
+
+        if (isTenantSuspended) {
           token.id = "";
           token.tenantId = null;
           token.role = "";
           token.tenantSlug = null;
           token.revoked = true;
+          token.suspended = true;
+        } else if (!currentUser || currentUser.tokenVersion !== (token.tokenVersion ?? 0)) {
+          token.id = "";
+          token.tenantId = null;
+          token.role = "";
+          token.tenantSlug = null;
+          token.revoked = true;
+          token.suspended = false;
         }
       } catch (error) {
         console.error("[AUTH_TOKEN_VERSION_CHECK_ERROR]", error);
@@ -135,6 +147,7 @@ export const authOptions: AuthOptions = {
         session.user.tenantId = null;
         session.user.role = "";
         session.user.tenantSlug = null;
+        session.user.suspended = Boolean(token.suspended);
         return session;
       }
 

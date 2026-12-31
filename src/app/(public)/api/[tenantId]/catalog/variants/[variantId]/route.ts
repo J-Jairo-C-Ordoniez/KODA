@@ -1,4 +1,4 @@
-import { NextRequest } from 'next/server';
+import { NextRequest, NextResponse } from 'next/server';
 import {
   getTenantContext,
   requireRoles,
@@ -47,13 +47,13 @@ export async function PATCH(
 
     if (!isStockOnly) {
       return secureHeaders(
-        new Response(
-          JSON.stringify({
+        NextResponse.json(
+          {
             success: false,
             error: 'Solo tienes permiso para actualizar el stock de la variante',
             code: 'FORBIDDEN',
-          }),
-          { status: 403, headers: { 'Content-Type': 'application/json' } }
+          },
+          { status: 403 }
         )
       );
     }

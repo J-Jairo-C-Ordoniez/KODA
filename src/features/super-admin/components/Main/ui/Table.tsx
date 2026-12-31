@@ -1,161 +1,238 @@
-import { EllipsisVertical, Play, Pause } from "lucide-react";
+'use client';
+
+import {
+  DotsThreeVerticalIcon,
+  PauseIcon,
+  PlayIcon,
+} from '@phosphor-icons/react';
+import { cn } from '@/shared/utils/cn';
 
 interface Column {
-    accessorKey: string;
-    header: string;
+  accessorKey: string;
+  header: string;
 }
 
 interface Row {
-    [key: string]: any;
+  [key: string]: any;
 }
 
 interface TableProps {
-    columns: Column[];
-    data: Row[];
-    isSearching: boolean;
-    onStatusChange?: (tenantId: string, currentStatus: string) => void;
-    onPaymentClick?: (row: any) => void;
+  columns: Column[];
+  data: Row[];
+  isSearching: boolean;
+  onStatusChange?: (tenantId: string, currentStatus: string) => void;
+  onPaymentClick?: (row: any) => void;
 }
 
-export default function Table({ columns, data, isSearching, onStatusChange, onPaymentClick }: TableProps) {
-    return (
-        <div className={`${isSearching ? 'opacity-50 pointer-events-none' : 'opacity-100'} w-full bg-transparent lg:bg-background lg:border border-foreground/5 lg:p-6 lg:rounded-[32px] lg:shadow-sm transition-opacity duration-200 overflow-x-auto`}>
-            <table className="w-full text-left lg:border-collapse border-separate border-spacing-y-4 lg:border-spacing-y-0">
-                <thead className="hidden lg:table-header-group">
-                    <tr className="border-b border-foreground/5">
-                        {columns.map((column) => (
-                            <th
-                                key={column.accessorKey}
-                                className="px-6 py-4 text-center text-xs font-semibold uppercase tracking-wider text-secondary"
-                            >
-                                {column.header}
-                            </th>
-                        ))}
-                    </tr>
-                </thead>
-                <tbody className="flex flex-col gap-4 lg:block lg:table-row-group lg:divide-y divide-foreground/5">
-                    {data.length === 0
-                        ? (
-                            <tr className="block lg:table-row">
-                                <td colSpan={columns.length} className="block lg:table-cell text-center py-8 text-secondary font-medium bg-foreground/5 rounded-3xl border border-dashed border-foreground/10">
-                                    No se encontraron negocios.
-                                </td>
-                            </tr>
-                        ) : (
-                            data.map((row) => (
-                                <tr
-                                    key={row.tenantId}
-                                    className="flex flex-col lg:table-row bg-background lg:bg-transparent rounded-[24px] lg:rounded-none border border-foreground/10 lg:border-none p-5 lg:p-0 shadow-lg shadow-black/5 lg:shadow-none hover:border-contrast/30 lg:hover:bg-foreground/2 transition-all group lg:border-b"
+const STATUS_META: Record<string, { label: string; className: string }> = {
+  active: { label: 'Activo', className: 'bg-emerald-500/12 text-emerald-700' },
+  noVerify: { label: 'Pendiente', className: 'bg-amber-500/12 text-amber-700' },
+  pastDue: { label: 'Vencida', className: 'bg-amber-500/12 text-amber-700' },
+  suspended: { label: 'Suspendido', className: 'bg-red-500/12 text-red-600' },
+  mora: { label: 'En mora', className: 'bg-red-500/12 text-red-600' },
+  canceled: { label: 'Cancelado', className: 'bg-primary/8 text-foreground/65' },
+};
+
+function formatDate(value?: string | null) {
+  if (!value) return 'N/A';
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return 'N/A';
+  return date.toLocaleDateString('es-CO', {
+    year: 'numeric',
+    month: 'short',
+    day: 'numeric',
+  });
+}
+
+export default function Table({
+  columns,
+  data,
+  isSearching,
+  onStatusChange,
+  onPaymentClick,
+}: TableProps) {
+  return (
+    <div
+      className={cn(
+        'w-full overflow-x-auto transition-opacity duration-200',
+        isSearching ? 'pointer-events-none opacity-55' : 'opacity-100'
+      )}
+    >
+      <table className="w-full border-separate border-spacing-y-3 text-left lg:border-collapse lg:border-spacing-y-0">
+        <thead className="hidden lg:table-header-group">
+          <tr className="border-b border-primary/10">
+            {columns.map((column, index) => {
+              const isLast = index === columns.length - 1;
+              return (
+                <th
+                  key={column.accessorKey}
+                  className={cn(
+                    'py-3.5 text-xs font-semibold uppercase tracking-wider text-foreground/50',
+                    index === 0 ? 'pl-2 pr-4' : isLast ? 'pl-4 pr-2 text-right' : 'px-4'
+                  )}
+                >
+                  {column.header}
+                </th>
+              );
+            })}
+          </tr>
+        </thead>
+        <tbody className="flex flex-col gap-3 lg:table-row-group lg:divide-y lg:divide-primary/8">
+          {data.length === 0 ? (
+            <tr className="block lg:table-row">
+              <td
+                colSpan={columns.length}
+                className="block rounded-2xl border border-dashed border-primary/15 bg-primary/[0.02] py-12 text-center text-sm font-medium text-foreground/55 lg:table-cell"
+              >
+                No se encontraron negocios.
+              </td>
+            </tr>
+          ) : (
+            data.map((row) => (
+              <tr
+                key={row.tenantId}
+                className="flex flex-col rounded-2xl border border-primary/10 bg-background p-4 shadow-[0_6px_20px_rgba(9,9,11,0.04)] transition-colors hover:bg-primary/[0.015] lg:table-row lg:rounded-none lg:border-none lg:bg-transparent lg:p-0 lg:shadow-none"
+              >
+                {columns.map((column, index) => {
+                  const isLast = index === columns.length - 1;
+                  return (
+                    <td
+                      key={column.accessorKey}
+                      className={cn(
+                        'block border-b border-dashed border-primary/8 py-2.5 text-sm text-foreground/75 last:border-b-0 last:pb-0 first:pt-0 lg:table-cell lg:border-none lg:py-4',
+                        index === 0 ? 'lg:pl-2 lg:pr-4' : isLast ? 'lg:pl-4 lg:pr-2 lg:text-right' : 'lg:px-4'
+                      )}
+                    >
+                      <div
+                        className={cn(
+                          'flex items-center justify-between gap-3 lg:block',
+                          isLast ? 'lg:text-right' : 'lg:text-left'
+                        )}
+                      >
+                        <span className="text-xs font-semibold uppercase tracking-wider text-foreground/45 lg:hidden">
+                          {column.header}
+                        </span>
+                        <div className={cn('text-right', isLast ? 'lg:text-right' : 'lg:text-left')}>
+                          {(() => {
+                            const value = row[column.accessorKey];
+
+                            if (column.accessorKey === 'slug') {
+                              return (
+                                <span className="font-mono text-xs font-medium text-foreground/65">
+                                  /{value}
+                                </span>
+                              );
+                            }
+
+                            if (column.accessorKey === 'businessName') {
+                              return (
+                                <span className="font-semibold text-primary">
+                                  {value}
+                                </span>
+                              );
+                            }
+
+                            if (column.accessorKey === 'plan') {
+                              return (
+                                <span className="font-medium capitalize text-primary/85">
+                                  {row.subscription?.plan?.name || row.plan?.name || 'Sin plan'}
+                                </span>
+                              );
+                            }
+
+                            if (column.accessorKey === 'status') {
+                              const meta = STATUS_META[row.status] ?? {
+                                label: String(row.status || 'N/A'),
+                                className: 'bg-primary/6 text-foreground/65',
+                              };
+                              return (
+                                <span
+                                  className={cn(
+                                    'inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold',
+                                    meta.className
+                                  )}
                                 >
-                                    {columns.map((column) => (
-                                        <td
-                                            key={column.accessorKey}
-                                            className="block lg:table-cell px-0 lg:px-6 py-3 lg:py-4 text-sm lg:text-center text-secondary border-b border-dashed border-foreground/10 lg:border-none last:border-b-0 last:pb-0 first:pt-0"
-                                        >
-                                            <div className="flex items-center justify-between lg:justify-center">
-                                                <span className="lg:hidden text-[10px] font-black uppercase tracking-[0.15em] text-secondary/40">
-                                                    {column.header}
-                                                </span>
-                                                <div className="text-right lg:text-center">
-                                                {(() => {
-                                                    const value = row[column.accessorKey];
+                                  {meta.label}
+                                </span>
+                              );
+                            }
 
-                                                    if (column.accessorKey === "slug" || column.accessorKey === "businessName") {
-                                                        return <span className="font-bold text-primary">{value}</span>;
-                                                    }
+                            if (column.accessorKey === 'registeredAt') {
+                              return (
+                                <span className="tabular-nums text-foreground/70">
+                                  {formatDate(row.createdAt)}
+                                </span>
+                              );
+                            }
 
-                                                    if (column.accessorKey === "plan") {
-                                                        return (
-                                                            <span className="capitalize text-primary font-medium">
-                                                                {row.subscription?.plan.name || "Sin Plan"}
-                                                            </span>
-                                                        );
-                                                    }
+                            if (column.accessorKey === 'endDate') {
+                              return (
+                                <span className="tabular-nums text-foreground/70">
+                                  {formatDate(row.endDate)}
+                                </span>
+                              );
+                            }
 
-                                                    if (column.accessorKey === "status") {
-                                                        const statusStyles: any = {
-                                                            active: "bg-[#00C896]/10 text-[#00C896] border border-[#00C896]/20",
-                                                            noVerify: "bg-orange-500/10 text-orange-500 border border-orange-500/20",
-                                                            pastDue: "bg-orange-500/10 text-orange-500 border border-orange-500/20",
-                                                            suspended: "bg-red-500/10 text-red-500 border border-red-500/20",
-                                                            mora: "bg-red-500/10 text-red-500 border border-red-500/20",
-                                                            canceled: "bg-foreground/10 text-secondary border border-foreground/20",
-                                                        };
-                                                        return (
-                                                            <span className={`px-3 py-1.5 rounded-xl text-[10px] font-black tracking-widest uppercase ${statusStyles[row.status] || "bg-foreground/5 text-secondary border border-foreground/10"}`}>
-                                                                {row.status}
-                                                            </span>
-                                                        );
-                                                    }
+                            if (column.accessorKey === 'actions' && onStatusChange) {
+                              const isSuspended = row.status === 'suspended';
+                              return (
+                                <button
+                                  type="button"
+                                  onClick={() => onStatusChange(row.tenantId, row.status)}
+                                  className={cn(
+                                    'inline-flex cursor-pointer items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors',
+                                    isSuspended
+                                      ? 'bg-emerald-500/12 text-emerald-700 hover:bg-emerald-500/20'
+                                      : 'bg-red-500/12 text-red-600 hover:bg-red-500/20'
+                                  )}
+                                >
+                                  {isSuspended ? (
+                                    <PlayIcon size={13} weight="fill" aria-hidden="true" />
+                                  ) : (
+                                    <PauseIcon size={13} weight="fill" aria-hidden="true" />
+                                  )}
+                                  {isSuspended ? 'Activar' : 'Suspender'}
+                                </button>
+                              );
+                            }
 
-                                                    if (column.accessorKey === "registeredAt") {
-                                                        return <span className="text-primary font-medium">{new Date(row.createdAt).toLocaleDateString("es-ES", {
-                                                            year: "numeric",
-                                                            month: "short",
-                                                            day: "numeric",
-                                                        })}</span>;
-                                                    }
+                            if (column.accessorKey === 'actions' && onPaymentClick) {
+                              const needsAction =
+                                row.status === 'mora' ||
+                                row.status === 'pastDue' ||
+                                row.status === 'noVerify';
+                              return (
+                                <button
+                                  type="button"
+                                  onClick={() => onPaymentClick(row)}
+                                  className={cn(
+                                    'inline-flex cursor-pointer items-center gap-1.5 rounded-full px-4 py-1.5 text-xs font-semibold transition-colors',
+                                    needsAction
+                                      ? 'bg-primary text-background hover:bg-primary/90'
+                                      : 'border border-primary/15 bg-background text-primary hover:bg-primary/6'
+                                  )}
+                                >
+                                  {row.subscriptionId ? 'Registrar pago' : 'Asignar plan'}
+                                </button>
+                              );
+                            }
 
-                                                    if (column.accessorKey === "endDate") {
-                                                        if (!row.endDate) return <span className="text-foreground-muted font-medium">N/A</span>;
-                                                        return <span className="text-secondary font-medium">{new Date(row.endDate).toLocaleDateString("es-ES", {
-                                                            year: "numeric",
-                                                            month: "short",
-                                                            day: "numeric",
-                                                        })}</span>;
-                                                    }
-
-                                                    if (column.accessorKey === "actions" && onStatusChange) {
-                                                        const isSuspended = row.status === 'suspended';
-                                                        return (
-                                                            <div className="flex items-center gap-2 justify-end lg:justify-center mt-1 lg:mt-0">
-                                                              <button 
-                                                                onClick={() => onStatusChange(row.tenantId, row.status)}
-                                                                className={`flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold transition-all ${
-                                                                  isSuspended 
-                                                                    ? 'bg-[#00C896]/10 text-[#00C896] hover:bg-[#00C896]/20 shadow-sm shadow-[#00C896]/5' 
-                                                                    : 'bg-red-500/10 text-red-400 hover:bg-red-500/20 shadow-sm shadow-red-500/5'
-                                                                }`}
-                                                              >
-                                                                {isSuspended ? <Play size={14} /> : <Pause size={14} />}
-                                                                {isSuspended ? 'Activar' : 'Suspender'}
-                                                              </button>
-                                                            </div>
-                                                        );
-                                                    }
-                                                    
-                                                    if (column.accessorKey === "actions" && onPaymentClick) {
-                                                        const isOverdue = row.status === 'mora' || row.status === 'pastDue' || row.status === 'noVerify';
-                                                        return (
-                                                            <div className="flex items-center gap-2 justify-end lg:justify-center mt-1 lg:mt-0">
-                                                              <button 
-                                                                onClick={() => onPaymentClick(row)}
-                                                                className={`flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold transition-all ${
-                                                                  isOverdue
-                                                                    ? 'bg-contrast text-white hover:bg-contrast-hover shadow-md shadow-contrast/20'
-                                                                    : 'bg-foreground/5 text-primary hover:bg-foreground/10'
-                                                                }`}
-                                                              >
-                                                                Registrar Pago
-                                                              </button>
-                                                            </div>
-                                                        );
-                                                    }
-
-                                                    return (
-                                                        <button className="cursor-pointer text-secondary hover:text-primary transition-colors inline-flex">
-                                                            <EllipsisVertical className="w-5 h-5" />
-                                                        </button>
-                                                    );
-                                                })()}
-                                                </div>
-                                            </div>
-                                        </td>
-                                    ))}
-                                </tr>
-                            )))}
-                </tbody>
-            </table>
-        </div>
-    )
+                            return (
+                              <span className="inline-flex text-foreground/45">
+                                <DotsThreeVerticalIcon size={18} aria-hidden="true" />
+                              </span>
+                            );
+                          })()}
+                        </div>
+                      </div>
+                    </td>
+                  );
+                })}
+              </tr>
+            ))
+          )}
+        </tbody>
+      </table>
+    </div>
+  );
 }

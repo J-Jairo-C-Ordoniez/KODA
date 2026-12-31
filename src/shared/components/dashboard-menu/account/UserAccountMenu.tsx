@@ -1,5 +1,6 @@
 "use client";
 
+import type { ElementType } from "react";
 import Link from "next/link";
 import {
   CreditCardIcon,
@@ -11,25 +12,37 @@ import {
 } from "@phosphor-icons/react";
 import UserAvatar from "@/shared/components/UserAvatar";
 
+export interface AccountExtraMenuItem {
+  label: string;
+  icon: ElementType;
+  onClick: () => void;
+}
+
 interface UserAccountMenuProps {
   userName: string;
-  userPlan: string;
+  userSubtitle: string;
   avatarSeed: string;
   userImage?: string | null;
   storeUrl: string;
+  showStoreLink?: boolean;
+  showHelpLink?: boolean;
+  extraMenuItems?: AccountExtraMenuItem[];
   onOpenPersonalization: () => void;
   onOpenProfile: () => void;
-  onOpenSubscription: () => void;
+  onOpenSubscription?: () => void;
   onClose: () => void;
   onSignOut: () => void;
 }
 
 export default function UserAccountMenu({
   userName,
-  userPlan,
+  userSubtitle,
   avatarSeed,
   userImage,
   storeUrl,
+  showStoreLink = true,
+  showHelpLink = true,
+  extraMenuItems = [],
   onOpenPersonalization,
   onOpenProfile,
   onOpenSubscription,
@@ -53,15 +66,26 @@ export default function UserAccountMenu({
         onOpenProfile();
       },
     },
-    {
-      label: "Suscripción",
-      icon: CreditCardIcon,
+    ...(onOpenSubscription
+      ? [
+          {
+            label: "Suscripción",
+            icon: CreditCardIcon,
+            onClick: () => {
+              onClose();
+              onOpenSubscription();
+            },
+          },
+        ]
+      : []),
+    ...extraMenuItems.map((item) => ({
+      ...item,
       onClick: () => {
         onClose();
-        onOpenSubscription();
+        item.onClick();
       },
-    }
-  ]
+    })),
+  ];
 
   return (
     <>
@@ -78,7 +102,7 @@ export default function UserAccountMenu({
             {userName}
           </p>
           <p className="mt-1 truncate text-sm font-medium leading-tight text-foreground/55">
-            {userPlan}
+            {userSubtitle}
           </p>
         </div>
       </header>
@@ -98,35 +122,39 @@ export default function UserAccountMenu({
               </button>
             </li>
           ))}
-          <li>
-            <Link
-              href={storeUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              role="menuitem"
-              onClick={onClose}
-              className="flex w-full items-center gap-3 rounded-2xl px-3.5 py-2.5 text-sm font-medium text-foreground/75 outline-offset-2 transition-colors hover:bg-primary/8 hover:text-foreground focus-visible:outline-2 focus-visible:outline-accent"
-            >
-              <StorefrontIcon size={20} weight="regular" className="shrink-0" aria-hidden="true" />
-              <span>Tienda</span>
-            </Link>
-          </li>
+          {showStoreLink && (
+            <li>
+              <Link
+                href={storeUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                role="menuitem"
+                onClick={onClose}
+                className="flex w-full items-center gap-3 rounded-2xl px-3.5 py-2.5 text-sm font-medium text-foreground/75 outline-offset-2 transition-colors hover:bg-primary/8 hover:text-foreground focus-visible:outline-2 focus-visible:outline-accent"
+              >
+                <StorefrontIcon size={20} weight="regular" className="shrink-0" aria-hidden="true" />
+                <span>Tienda</span>
+              </Link>
+            </li>
+          )}
         </ul>
       </nav>
 
       <footer className="border-t border-primary/10 p-1.5">
         <ul className="space-y-0.5">
-          <li>
-            <Link
-              href="/help"
-              role="menuitem"
-              onClick={onClose}
-              className="flex w-full items-center gap-3 rounded-2xl px-3.5 py-2.5 text-sm font-medium text-foreground/75 outline-offset-2 transition-colors hover:bg-primary/8 hover:text-foreground focus-visible:outline-2 focus-visible:outline-accent"
-            >
-              <LifebuoyIcon size={20} weight="regular" className="shrink-0" aria-hidden="true" />
-              <span>Ayuda</span>
-            </Link>
-          </li>
+          {showHelpLink && (
+            <li>
+              <Link
+                href="/help"
+                role="menuitem"
+                onClick={onClose}
+                className="flex w-full items-center gap-3 rounded-2xl px-3.5 py-2.5 text-sm font-medium text-foreground/75 outline-offset-2 transition-colors hover:bg-primary/8 hover:text-foreground focus-visible:outline-2 focus-visible:outline-accent"
+              >
+                <LifebuoyIcon size={20} weight="regular" className="shrink-0" aria-hidden="true" />
+                <span>Ayuda</span>
+              </Link>
+            </li>
+          )}
           <li>
             <button
               type="button"

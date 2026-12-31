@@ -34,7 +34,12 @@ const authRepository = {
   async getUserTokenVersion(userId: string) {
     return prisma.user.findUnique({
       where: { userId },
-      select: { tokenVersion: true },
+      select: {
+        tokenVersion: true,
+        tenant: {
+          select: { status: true },
+        },
+      },
     });
   },
 

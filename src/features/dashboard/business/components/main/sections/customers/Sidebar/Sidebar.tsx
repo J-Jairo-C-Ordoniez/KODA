@@ -16,7 +16,8 @@ interface SidebarProps {
   onCloseMobile?: () => void;
   filterType: CustomerFilterType;
   onFilterChange: (type: CustomerFilterType) => void;
-  onNewCustomer: () => void;
+  onNewCustomer?: () => void;
+  canCreate?: boolean;
   totalWithDebt: number;
   totalPaid: number;
   totalDebtSum: number;
@@ -27,6 +28,7 @@ export default function Sidebar({
   filterType,
   onFilterChange,
   onNewCustomer,
+  canCreate = true,
   totalWithDebt,
   totalPaid,
   totalDebtSum,
@@ -95,22 +97,24 @@ export default function Sidebar({
       </h2>
 
       <nav className="flex w-full flex-col gap-6" aria-label="Navegación de Clientes">
-        <div className="flex flex-col gap-2">
-          <h3 className="px-3 text-xs font-medium uppercase tracking-wider text-foreground/45 sm:text-sm">
-            Acciones
-          </h3>
-          <button
-            type="button"
-            onClick={() => {
-              onNewCustomer();
-              triggerMobileClose();
-            }}
-            className="gsap-menu-item flex w-full cursor-pointer items-center gap-3 rounded-full px-4 py-2.5 text-left text-base font-normal leading-relaxed text-foreground/75 outline-offset-2 transition-colors duration-200 hover:bg-primary/8 hover:text-foreground focus-visible:outline-2 focus-visible:outline-accent sm:px-5 sm:text-lg"
-          >
-            <PlusIcon size={22} weight="regular" className="shrink-0" aria-hidden="true" />
-            <span className="truncate">Nuevo cliente</span>
-          </button>
-        </div>
+        {canCreate && onNewCustomer && (
+          <div className="flex flex-col gap-2">
+            <h3 className="px-3 text-xs font-medium uppercase tracking-wider text-foreground/45 sm:text-sm">
+              Acciones
+            </h3>
+            <button
+              type="button"
+              onClick={() => {
+                onNewCustomer();
+                triggerMobileClose();
+              }}
+              className="gsap-menu-item flex w-full cursor-pointer items-center gap-3 rounded-full px-4 py-2.5 text-left text-base font-normal leading-relaxed text-foreground/75 outline-offset-2 transition-colors duration-200 hover:bg-primary/8 hover:text-foreground focus-visible:outline-2 focus-visible:outline-accent sm:px-5 sm:text-lg"
+            >
+              <PlusIcon size={22} weight="regular" className="shrink-0" aria-hidden="true" />
+              <span className="truncate">Nuevo cliente</span>
+            </button>
+          </div>
+        )}
 
         <div className="flex flex-col gap-2">
           <h3 className="px-3 text-xs font-medium uppercase tracking-wider text-foreground/45 sm:text-sm">

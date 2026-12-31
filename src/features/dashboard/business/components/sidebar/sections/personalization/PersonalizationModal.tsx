@@ -8,8 +8,8 @@ import {
 } from "@phosphor-icons/react";
 import StoreIdentityTab from "@/features/dashboard/business/components/sidebar/sections/personalization/ui/StoreIdentityTab";
 import StoreHeroTab from "@/features/dashboard/business/components/sidebar/sections/personalization/ui/StoreHeroTab";
-import AppearanceTab from "@/features/dashboard/business/components/sidebar/sections/personalization/ui/AppearanceTab";
-import AccountDialog from "@/features/dashboard/business/components/sidebar/ui/AccountDialog";
+import AppearanceTab from "@/shared/components/dashboard-menu/appearance/AppearanceTab";
+import AccountDialog from "@/shared/components/dashboard-menu/account/AccountDialog";
 
 type TabId = "identity" | "hero" | "appearance";
 

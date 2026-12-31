@@ -1,130 +1,202 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { Store, Search, ArrowRight, CheckCircle, XCircle, Plus } from 'lucide-react';
-import { SectionHeader } from '@/shared/components/SectionHeader';
+import {
+  CaretDownIcon,
+  CheckCircleIcon,
+  MagnifyingGlassIcon,
+  StorefrontIcon,
+  XCircleIcon,
+} from '@phosphor-icons/react';
 import Loader from '@/shared/components/Loader';
-import Metric from '@/features/super-admin/components/Main/ui/Metric';
+import Button from '@/shared/components/Button';
+import KPIs from '@/features/dashboard/business/components/main/sections/summary/Main/ui/KPIs';
+import SummarySectionHeader from '@/features/dashboard/business/components/main/sections/summary/Main/ui/SummarySectionHeader';
 import Table from '@/features/super-admin/components/Main/ui/Table';
+import Toaster from '@/shared/components/Toaster';
+import useToast from '@/shared/hooks/useToast';
 import { useTenants } from '@/features/super-admin/hooks/useTenants';
 
 export default function Ecosystem() {
-  const { tenants, totalCount, activeCount, suspendedCount, isLoading, isSearching, error, fetchTenants, fetchCounts, updateStatus } = useTenants();
+  const {
+    tenants,
+    totalCount,
+    activeCount,
+    suspendedCount,
+    isLoading,
+    isSearching,
+    error,
+    fetchTenants,
+    fetchCounts,
+    updateStatus,
+  } = useTenants();
+  const { toasts, showToast, removeToast } = useToast();
   const [searchQuery, setSearchQuery] = useState('');
   const [status, setStatus] = useState('');
 
   useEffect(() => {
-    fetchCounts();
+    void fetchCounts();
   }, [fetchCounts]);
 
   useEffect(() => {
     const timer = setTimeout(() => {
-      fetchTenants(searchQuery, status);
+      void fetchTenants(searchQuery, status);
     }, 300);
     return () => clearTimeout(timer);
   }, [searchQuery, status, fetchTenants]);
 
+  const handleStatusChange = async (tenantId: string, currentStatus: string) => {
+    const newStatus = currentStatus === 'suspended' ? 'active' : 'suspended';
+    const res = await updateStatus(tenantId, newStatus);
+    if (res.success) {
+      showToast(
+        'success',
+        newStatus === 'active' ? 'Negocio activado.' : 'Negocio suspendido.'
+      );
+    } else {
+      showToast('error', 'No se pudo actualizar el estado.', res.error);
+    }
+  };
+
   return (
-    <main className="space-y-8 bg-background w-full min-h-full pt-6 px-4 sm:px-6 lg:px-10 pb-24">
-      <SectionHeader
-        title="Ecosistema Koda"
-        action={
-          <button className="w-full sm:w-auto px-6 py-3 rounded-2xl bg-contrast text-white font-bold text-sm hover:bg-contrast-hover active:scale-[0.98] transition-all flex items-center justify-center gap-2 shadow-lg shadow-contrast/20">
-            <Plus size={16} aria-hidden="true" /> Nuevo Negocio
-          </button>
-        }
-      />
+    <main className="@container min-h-screen w-full space-y-6 bg-background px-4 py-8 pt-20 sm:px-6 md:pt-8 lg:px-8 2xl:px-[8vw]">
+      <Toaster toasts={toasts} removeToast={removeToast} />
 
-      {isLoading && <Loader />}
-      {error && (
-        <p className="text-red-500 text-sm font-semibold bg-red-50 px-4 py-3 rounded-2xl border border-red-100 w-fit">
-          {error}
-        </p>
-      )}
+      <section className="space-y-5 animate-in fade-in duration-500">
+        <SummarySectionHeader
+          title="Ecosistema"
+          highlight="Koda."
+        />
 
-      {!isLoading && !error && (
-        <section className="space-y-6">
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-6">
-            <Metric
-              stat={{
-                label: 'Total Negocios',
-                value: `${totalCount}`.padStart(2, '0'),
-                icon: Store,
-                color: 'bg-foreground/5 text-secondary'
-              }}
-            />
-            <Metric
-              stat={{
-                label: 'Activos',
-                value: `${activeCount}`.padStart(2, '0'),
-                icon: CheckCircle,
-                color: 'bg-[#00C896]/10 text-[#00C896]'
-              }}
-            />
-            <Metric
-              stat={{
-                label: 'Suspendidos',
-                value: `${suspendedCount}`.padStart(2, '0'),
-                icon: XCircle,
-                color: 'bg-red-500/10 text-red-400'
-              }}
-            />
+        {isLoading && (
+          <div className="flex min-h-[50svh] w-full items-center justify-center py-20">
+            <Loader />
           </div>
+        )}
 
-          <div className="bg-background-elevated border border-foreground/8 p-6 lg:p-8 rounded-[32px]">
-            <header className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-8">
-              <div>
-                <h3 className="text-xl font-black text-primary tracking-tight">Negocios Registrados</h3>
-                <p className="text-foreground-muted text-sm font-medium mt-1">Administra y revisa los negocios de la plataforma.</p>
-              </div>
-
-              <div className="flex flex-col sm:flex-row gap-3 w-full md:w-auto">
-                <div className="relative group">
-                  <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-secondary group-focus-within:text-contrast transition-colors" size={18} />
-                  <input
-                    type="text"
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                    placeholder="Buscar negocio..."
-                    className="w-full pl-12 pr-4 py-3.5 bg-background border border-foreground/10 rounded-2xl focus:ring-2 focus:ring-contrast/20 focus:border-contrast outline-none transition-all font-medium placeholder:text-secondary/80 text-sm"
-                  />
-                </div>
-
-                <div className="relative group">
-                  <select
-                    value={status}
-                    onChange={(e) => setStatus(e.target.value)}
-                    className="w-full px-5 py-3.5 bg-background border border-foreground/10 rounded-2xl focus:ring-2 focus:ring-contrast/20 focus:border-contrast outline-none transition-all font-bold appearance-none pr-12 text-sm text-primary"
-                  >
-                    <option value="">Todos</option>
-                    <option value="active">Activos</option>
-                    <option value="noVerify">Pendientes</option>
-                    <option value="suspended">Suspendidos</option>
-                  </select>
-                  <ArrowRight className="absolute right-4 top-1/2 -translate-y-1/2 text-secondary rotate-90 pointer-events-none" size={16} />
-                </div>
-              </div>
+        {!isLoading && error && (
+          <article
+            aria-label="Error al cargar ecosistema"
+            className="mx-auto flex min-h-[48svh] w-full max-w-3xl flex-col items-center justify-center px-6 py-20 text-center sm:px-8"
+          >
+            <header className="space-y-4 sm:space-y-5">
+              <h2 className="text-[clamp(2rem,4.5vw,3.25rem)] font-medium leading-[1.04] tracking-tight text-primary">
+                No pudimos cargar el ecosistema.
+              </h2>
+              <p className="mx-auto max-w-lg text-lg font-normal leading-relaxed text-pretty text-foreground/75 sm:text-xl">
+                {error}
+              </p>
             </header>
 
-            <Table
-              columns={[
-                { accessorKey: 'slug', header: 'SLUG' },
-                { accessorKey: 'businessName', header: 'Negocio' },
-                { accessorKey: 'plan', header: 'Plan' },
-                { accessorKey: 'status', header: 'Estado' },
-                { accessorKey: 'registeredAt', header: 'Registro' },
-                { accessorKey: 'actions', header: 'Acciones' },
-              ]}
-              data={tenants}
-              isSearching={isSearching}
-              onStatusChange={async (id, currentStatus) => {
-                const newStatus = currentStatus === 'suspended' ? 'active' : 'suspended';
-                await updateStatus(id, newStatus);
-              }}
-            />
-          </div>
-        </section>
-      )}
+            <div className="mt-8 sm:mt-10">
+              <Button
+                variant="dark"
+                shape="pill"
+                size="lg"
+                onClick={() => {
+                  void fetchCounts();
+                  void fetchTenants(searchQuery, status);
+                }}
+              >
+                Reintentar
+              </Button>
+            </div>
+          </article>
+        )}
+
+        {!isLoading && !error && (
+          <>
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+              <KPIs
+                title="Total negocios"
+                value={`${totalCount}`.padStart(2, '0')}
+                icon={StorefrontIcon}
+                accentColorClassName="text-editorial-blue"
+                footer={<p>Comercios registrados en la plataforma.</p>}
+              />
+              <KPIs
+                title="Activos"
+                value={`${activeCount}`.padStart(2, '0')}
+                icon={CheckCircleIcon}
+                accentColorClassName="text-emerald-600"
+                footer={<p>Operando con acceso habilitado.</p>}
+              />
+              <KPIs
+                title="Suspendidos"
+                value={`${suspendedCount}`.padStart(2, '0')}
+                icon={XCircleIcon}
+                accentColorClassName={suspendedCount > 0 ? 'text-red-600' : 'text-foreground/55'}
+                footer={<p>Acceso pausado temporalmente.</p>}
+              />
+            </div>
+
+            <div className="rounded-3xl border border-primary/[0.06] bg-background p-5 shadow-[0_14px_38px_rgba(9,9,11,0.06)] sm:p-7">
+              <header className="mb-6 flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+                <div>
+                  <h3 className="text-lg font-semibold tracking-tight text-primary sm:text-xl">
+                    Negocios registrados
+                  </h3>
+                  <p className="mt-0.5 text-sm text-foreground/55">
+                    Administra el estado de acceso de cada comercio.
+                  </p>
+                </div>
+
+                <div className="flex flex-col gap-2.5 sm:flex-row">
+                  <div className="flex items-center gap-2.5 rounded-full border border-primary/15 bg-background px-4 py-2.5 transition-colors focus-within:border-accent focus-within:ring-2 focus-within:ring-accent/20 sm:w-64">
+                    <MagnifyingGlassIcon
+                      size={18}
+                      aria-hidden="true"
+                      className="shrink-0 text-foreground/45"
+                    />
+                    <input
+                      type="search"
+                      value={searchQuery}
+                      onChange={(e) => setSearchQuery(e.target.value)}
+                      placeholder="Buscar negocio..."
+                      aria-label="Buscar negocio"
+                      className="w-full min-w-0 bg-transparent text-sm font-normal text-primary placeholder:text-foreground/45 outline-none [&::-webkit-search-cancel-button]:hidden"
+                    />
+                  </div>
+
+                  <div className="relative">
+                    <select
+                      value={status}
+                      onChange={(e) => setStatus(e.target.value)}
+                      aria-label="Filtrar por estado"
+                      className="w-full appearance-none rounded-full border border-primary/15 bg-background py-2.5 pl-4 pr-10 text-sm font-medium text-primary outline-none transition-colors focus:border-accent focus:ring-2 focus:ring-accent/20 sm:w-44"
+                    >
+                      <option value="">Todos</option>
+                      <option value="active">Activos</option>
+                      <option value="noVerify">Pendientes</option>
+                      <option value="suspended">Suspendidos</option>
+                    </select>
+                    <CaretDownIcon
+                      size={15}
+                      weight="bold"
+                      aria-hidden="true"
+                      className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-foreground/50"
+                    />
+                  </div>
+                </div>
+              </header>
+
+              <Table
+                columns={[
+                  { accessorKey: 'slug', header: 'Slug' },
+                  { accessorKey: 'businessName', header: 'Negocio' },
+                  { accessorKey: 'plan', header: 'Plan' },
+                  { accessorKey: 'status', header: 'Estado' },
+                  { accessorKey: 'registeredAt', header: 'Registro' },
+                  { accessorKey: 'actions', header: 'Acciones' },
+                ]}
+                data={tenants}
+                isSearching={isSearching}
+                onStatusChange={handleStatusChange}
+              />
+            </div>
+          </>
+        )}
+      </section>
     </main>
   );
 }

@@ -13,7 +13,7 @@ import {
 } from "@/features/dashboard/business/api/subscription.api";
 import SubscriptionPlanTab from "@/features/dashboard/business/components/sidebar/sections/subscription/ui/SubscriptionPlanTab";
 import SubscriptionHistoryTab from "@/features/dashboard/business/components/sidebar/sections/subscription/ui/SubscriptionHistoryTab";
-import AccountDialog from "@/features/dashboard/business/components/sidebar/ui/AccountDialog";
+import AccountDialog from "@/shared/components/dashboard-menu/account/AccountDialog";
 
 type TabId = "plan" | "history";
 

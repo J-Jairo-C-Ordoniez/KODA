@@ -7,6 +7,7 @@ declare module "next-auth" {
       tenantId: string | null;
       role: string;
       tenantSlug: string | null;
+      suspended?: boolean;
     } & DefaultSession["user"]
   }
 
@@ -27,5 +28,6 @@ declare module "next-auth/jwt" {
     tenantSlug: string | null;
     tokenVersion: number;
     revoked?: boolean;
+    suspended?: boolean;
   }
 }

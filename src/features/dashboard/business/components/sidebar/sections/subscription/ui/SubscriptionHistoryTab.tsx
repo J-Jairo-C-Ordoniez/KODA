@@ -2,7 +2,7 @@
 
 import { ReceiptIcon } from "@phosphor-icons/react";
 import { formatCurrency } from "@/lib/formatters";
-import AccountSectionHeader from "@/features/dashboard/business/components/sidebar/ui/AccountSectionHeader";
+import AccountSectionHeader from "@/shared/components/dashboard-menu/account/AccountSectionHeader";
 import type { SubscriptionTransactionData } from "@/features/dashboard/business/api/subscription.api";
 
 const METHOD_LABELS: Record<string, string> = {

@@ -63,6 +63,18 @@ export async function proxy(req: NextRequest) {
   const tenantMatch = TENANT_API_REGEX.exec(pathname);
   if (tenantMatch) {
     const token = await getToken({ req, secret: process.env.NEXTAUTH_SECRET });
+    if (token?.suspended) {
+      const res = NextResponse.json(
+        {
+          success: false,
+          error:
+            "Tu tienda se encuentra suspendida temporalmente. Comunícate con soporte para reactivar el acceso.",
+          code: "TENANT_SUSPENDED",
+        },
+        { status: 403 }
+      );
+      return applySecurityHeaders(res);
+    }
     if (!token || token.revoked || !token.id) return unauthorized();
 
     const tenantIdFromPath = tenantMatch[1];
@@ -105,6 +117,9 @@ export async function proxy(req: NextRequest) {
 
   if (pathname.startsWith("/dashboard")) {
     const token = await getToken({ req, secret: process.env.NEXTAUTH_SECRET });
+    if (token?.suspended) {
+      return NextResponse.redirect(new URL("/suspended", req.url));
+    }
     if (!token || token.revoked || !token.id) {
       const loginUrl = new URL("/auth/login", req.url);
       loginUrl.searchParams.set("callbackUrl", pathname);

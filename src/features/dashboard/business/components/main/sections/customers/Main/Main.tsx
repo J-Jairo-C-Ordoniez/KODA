@@ -46,6 +46,7 @@ interface CustomersMainProps {
   isSidebarOpen: boolean;
   onFullWidthChange?: (isFullWidth: boolean) => void;
   businessName?: string;
+  canManageCustomers?: boolean;
 }
 
 export default function CustomersMain({
@@ -71,6 +72,7 @@ export default function CustomersMain({
   isSidebarOpen,
   onFullWidthChange,
   businessName,
+  canManageCustomers = true,
 }: CustomersMainProps) {
   const [activeView, setActiveView] = useState<ActiveView>('grid');
   const [editingCustomer, setEditingCustomer] = useState<Customer | null>(null);
@@ -103,12 +105,14 @@ export default function CustomersMain({
 
   useEffect(() => {
     if (onNewCustomerRef) {
-      onNewCustomerRef.current = () => {
-        setEditingCustomer(null);
-        setActiveView('create-customer');
-      };
+      onNewCustomerRef.current = canManageCustomers
+        ? () => {
+            setEditingCustomer(null);
+            setActiveView('create-customer');
+          }
+        : null;
     }
-  }, [onNewCustomerRef]);
+  }, [onNewCustomerRef, canManageCustomers]);
 
   const handleSaveCustomer = async (formData: any, customerId?: string) => {
     const res = await saveCustomer(formData, customerId);
@@ -150,7 +154,7 @@ export default function CustomersMain({
 
   return (
     <main className="w-full space-y-6">
-      {(activeView === 'create-customer' || activeView === 'edit-customer') && (
+      {canManageCustomers && (activeView === 'create-customer' || activeView === 'edit-customer') && (
         <CustomerForm
           editingCustomer={editingCustomer}
           onCancel={() => {
@@ -276,7 +280,7 @@ export default function CustomersMain({
                 </p>
               </header>
 
-              {!searchQuery && (
+              {canManageCustomers && !searchQuery && (
                 <div className="mt-8 sm:mt-10">
                   <Button
                     type="button"
@@ -300,16 +304,22 @@ export default function CustomersMain({
                     key={customer.customerId}
                     customer={customer}
                     businessName={businessName}
+                    canEdit={canManageCustomers}
+                    canDelete={canManageCustomers}
                     onOpenPayment={(cust) => setSelectedPaymentCustomer(cust)}
                     onOpenHistory={(cust) => {
                       setSelectedHistoryCustomer(cust);
                       setActiveView('history');
                     }}
-                    onEdit={(cust) => {
-                      setEditingCustomer(cust);
-                      setActiveView('edit-customer');
-                    }}
-                    onDelete={handleDeleteCustomer}
+                    onEdit={
+                      canManageCustomers
+                        ? (cust) => {
+                            setEditingCustomer(cust);
+                            setActiveView('edit-customer');
+                          }
+                        : undefined
+                    }
+                    onDelete={canManageCustomers ? handleDeleteCustomer : undefined}
                   />
                 ))}
               </div>

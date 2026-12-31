@@ -62,20 +62,16 @@ export async function deletePlanApi(id: string): Promise<any> {
 }
 
 export async function fetchSubscriptionsApi(): Promise<{ subs: any[]; stats: any; plans: any[] }> {
-  const [subsRes, statsRes, plansRes] = await Promise.all([
-    fetch('/api/subscriptions', { cache: 'no-store' }),
-    fetch('/api/subscriptions/stats', { cache: 'no-store' }),
-    fetch('/api/plans', { cache: 'no-store' }),
-  ]);
-
-  const [subsData, statsData, plansData] = await Promise.all([
-    subsRes.json(), statsRes.json(), plansRes.json()
+  const [subs, stats, plans] = await Promise.all([
+    fetchJsonSafe('/api/subscriptions', 'No se pudieron cargar las suscripciones'),
+    fetchJsonSafe('/api/subscriptions/stats', 'No se pudieron cargar las estadísticas'),
+    fetchJsonSafe('/api/plans', 'No se pudieron cargar los planes'),
   ]);
 
   return {
-    subs: subsData.success ? subsData.data || [] : [],
-    stats: statsData.success ? statsData.data : { mrr: 0, activeCount: 0, pastDueCount: 0 },
-    plans: plansData.success ? plansData.data || [] : [],
+    subs: Array.isArray(subs) ? subs : [],
+    stats: stats ?? { mrr: 0, activeCount: 0, pastDueCount: 0 },
+    plans: Array.isArray(plans) ? plans : [],
   };
 }
 
@@ -101,17 +97,26 @@ export async function assignPlanApi(data: { tenantId: string; planId: string; am
   return json;
 }
 
+function extractCount(val: unknown): number {
+  if (typeof val === 'number') return Number.isFinite(val) ? val : 0;
+  if (val && typeof val === 'object' && 'count' in val) {
+    const num = Number((val as { count?: unknown }).count);
+    return Number.isFinite(num) ? num : 0;
+  }
+  const num = Number(val);
+  return Number.isFinite(num) ? num : 0;
+}
+
 export async function fetchTenantCountsApi(): Promise<{ total: number; active: number; suspended: number }> {
-  const [allRes, activeRes, suspendedRes] = await Promise.all([
-    fetch('/api/tenants/counts?type=all', { cache: 'no-store' }),
-    fetch('/api/tenants/counts?type=active', { cache: 'no-store' }),
-    fetch('/api/tenants/counts?type=suspended', { cache: 'no-store' }),
+  const [total, active, suspended] = await Promise.all([
+    fetchJsonSafe('/api/tenants/counts?type=all', 'No se pudo cargar el total de negocios'),
+    fetchJsonSafe('/api/tenants/counts?type=active', 'No se pudo cargar los negocios activos'),
+    fetchJsonSafe('/api/tenants/counts?type=suspended', 'No se pudo cargar los negocios suspendidos'),
   ]);
-  const [allData, activeData, suspendedData] = await Promise.all([allRes.json(), activeRes.json(), suspendedRes.json()]);
   return {
-    total: allData.success ? allData.data : 0,
-    active: activeData.success ? activeData.data : 0,
-    suspended: suspendedData.success ? suspendedData.data : 0,
+    total: extractCount(total),
+    active: extractCount(active),
+    suspended: extractCount(suspended),
   };
 }
 
@@ -120,10 +125,8 @@ export async function fetchTenantsApi(searchQuery = '', status = ''): Promise<an
   if (searchQuery) params.append('search', searchQuery);
   if (status) params.append('status', status);
   const url = params.toString() ? `/api/tenants/search?${params.toString()}` : '/api/tenants';
-  const res = await fetch(url, { cache: 'no-store' });
-  const data = await res.json();
-  if (data.error) throw new Error(data.error);
-  return data.data || [];
+  const data = await fetchJsonSafe(url, 'No se pudo cargar la lista de negocios');
+  return Array.isArray(data) ? data : [];
 }
 
 export async function updateTenantStatusApi(tenantId: string, status: string): Promise<any> {
@@ -137,26 +140,38 @@ export async function updateTenantStatusApi(tenantId: string, status: string): P
   return data;
 }
 
-export async function fetchTenantMetricsApi(): Promise<any> {
-  const [activeTenantRes, mrrRes, onboardingRes, churnCountRes, churnRateRes] = await Promise.all([
-    fetch('/api/tenants/counts?type=active', { cache: 'no-store' }),
-    fetch('/api/tenants/mrr', { cache: 'no-store' }),
-    fetch('/api/tenants/onboarding', { cache: 'no-store' }),
-    fetch('/api/tenants/churn?type=MonthlyChurnCount', { cache: 'no-store' }),
-    fetch('/api/tenants/churn?type=ChurnRate', { cache: 'no-store' }),
-  ]);
-  const [activeData, mrrData, onboardingData, churnCountData, churnRateData] = await Promise.all([
-    activeTenantRes.json(), mrrRes.json(), onboardingRes.json(), churnCountRes.json(), churnRateRes.json(),
-  ]);
-  if (!activeData.success || !mrrData.success || !onboardingData.success || !churnCountData.success || !churnRateData.success) {
-    throw new Error('Error al cargar las métricas del ecosistema');
+export interface TenantMetricsSummary {
+  activeCount: number;
+  mrr: number;
+  onboardingPercentage: number;
+  churnCount: number;
+  churnRate: number;
+}
+
+async function fetchJsonSafe(url: string, fallbackError: string) {
+  const res = await fetch(url, { cache: 'no-store' });
+  const payload = await res.json().catch(() => null);
+  if (!res.ok || !payload || payload.success === false) {
+    throw new Error(payload?.error || fallbackError);
   }
+  return payload.data;
+}
+
+export async function fetchTenantMetricsApi(): Promise<TenantMetricsSummary> {
+  const [activeData, mrrData, onboardingData, churnCountData, churnRateData] = await Promise.all([
+    fetchJsonSafe('/api/tenants/counts?type=active', 'No se pudo cargar el conteo de negocios'),
+    fetchJsonSafe('/api/tenants/mrr', 'No se pudo cargar el MRR'),
+    fetchJsonSafe('/api/tenants/onboarding', 'No se pudo cargar la tasa de conversión'),
+    fetchJsonSafe('/api/tenants/churn?type=MonthlyChurnCount', 'No se pudo cargar el churn mensual'),
+    fetchJsonSafe('/api/tenants/churn?type=ChurnRate', 'No se pudo cargar el churn rate'),
+  ]);
+
   return {
-    activeCount: Number(activeData.data) || 0,
-    mrr: Number(mrrData.data) || 0,
-    onboardingPercentage: onboardingData.data?.percentage ? Number(onboardingData.data.percentage) : 0,
-    churnCount: Number(churnCountData.data) || 0,
-    churnRate: churnRateData.data ? Number(churnRateData.data) : 0,
+    activeCount: extractCount(activeData),
+    mrr: Number(mrrData) || 0,
+    onboardingPercentage: onboardingData?.percentage ? Number(onboardingData.percentage) : 0,
+    churnCount: extractCount(churnCountData),
+    churnRate: churnRateData ? Number(churnRateData) : 0,
   };
 }
 

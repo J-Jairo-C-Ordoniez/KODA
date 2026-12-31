@@ -251,9 +251,20 @@ const tenantRepository = {
   },
 
   async updateTenantStatus(tenantId: string, status: string) {
-    return prisma.tenant.update({
-      where: { tenantId },
-      data: { status: status as SubscriptionStatus }
+    return prisma.$transaction(async (tx) => {
+      const updated = await tx.tenant.update({
+        where: { tenantId },
+        data: { status: status as SubscriptionStatus },
+      });
+
+      if (status === 'suspended') {
+        await tx.user.updateMany({
+          where: { tenantId },
+          data: { tokenVersion: { increment: 1 } },
+        });
+      }
+
+      return updated;
     });
   },
 

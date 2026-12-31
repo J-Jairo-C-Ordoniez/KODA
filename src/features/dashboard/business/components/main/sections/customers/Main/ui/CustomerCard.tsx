@@ -20,8 +20,10 @@ interface CustomerCardProps {
   businessName?: string;
   onOpenPayment: (customer: Customer) => void;
   onOpenHistory: (customer: Customer) => void;
-  onEdit: (customer: Customer) => void;
-  onDelete: (customerId: string) => void;
+  onEdit?: (customer: Customer) => void;
+  onDelete?: (customerId: string) => void;
+  canEdit?: boolean;
+  canDelete?: boolean;
 }
 
 export default function CustomerCard({
@@ -31,6 +33,8 @@ export default function CustomerCard({
   onOpenHistory,
   onEdit,
   onDelete,
+  canEdit = true,
+  canDelete = true,
 }: CustomerCardProps) {
   const hasDebt = customer.totalDebt > 0;
   const isOverdue = hasDebt && Boolean(customer.isOverdue);
@@ -141,36 +145,42 @@ export default function CustomerCard({
           </Button>
         </div>
 
-        <div className="flex shrink-0 items-center gap-1">
-          <button
-            type="button"
-            onClick={() => onEdit(customer)}
-            className="flex size-9 cursor-pointer items-center justify-center rounded-full text-foreground/50 transition-colors hover:bg-primary/7 hover:text-primary"
-            title="Editar cliente"
-            aria-label={`Editar a ${customer.name}`}
-          >
-            <PencilSimpleIcon size={18} weight="regular" aria-hidden="true" />
-          </button>
-          <button
-            type="button"
-            onClick={() => onDelete(customer.customerId)}
-            disabled={hasDebt}
-            className={cn(
-              'flex size-9 items-center justify-center rounded-full transition-colors',
-              hasDebt
-                ? 'cursor-not-allowed text-foreground/20'
-                : 'cursor-pointer text-foreground/50 hover:bg-red-500/10 hover:text-red-600'
+        {(canEdit && onEdit) || (canDelete && onDelete) ? (
+          <div className="flex shrink-0 items-center gap-1">
+            {canEdit && onEdit && (
+              <button
+                type="button"
+                onClick={() => onEdit(customer)}
+                className="flex size-9 cursor-pointer items-center justify-center rounded-full text-foreground/50 transition-colors hover:bg-primary/7 hover:text-primary"
+                title="Editar cliente"
+                aria-label={`Editar a ${customer.name}`}
+              >
+                <PencilSimpleIcon size={18} weight="regular" aria-hidden="true" />
+              </button>
             )}
-            title={hasDebt ? 'No puedes eliminar un cliente con deuda' : 'Eliminar cliente'}
-            aria-label={
-              hasDebt
-                ? `No puedes eliminar a ${customer.name} porque tiene deuda`
-                : `Eliminar a ${customer.name}`
-            }
-          >
-            <TrashIcon size={18} weight="regular" aria-hidden="true" />
-          </button>
-        </div>
+            {canDelete && onDelete && (
+              <button
+                type="button"
+                onClick={() => onDelete(customer.customerId)}
+                disabled={hasDebt}
+                className={cn(
+                  'flex size-9 items-center justify-center rounded-full transition-colors',
+                  hasDebt
+                    ? 'cursor-not-allowed text-foreground/20'
+                    : 'cursor-pointer text-foreground/50 hover:bg-red-500/10 hover:text-red-600'
+                )}
+                title={hasDebt ? 'No puedes eliminar un cliente con deuda' : 'Eliminar cliente'}
+                aria-label={
+                  hasDebt
+                    ? `No puedes eliminar a ${customer.name} porque tiene deuda`
+                    : `Eliminar a ${customer.name}`
+                }
+              >
+                <TrashIcon size={18} weight="regular" aria-hidden="true" />
+              </button>
+            )}
+          </div>
+        ) : null}
       </footer>
     </article>
   );

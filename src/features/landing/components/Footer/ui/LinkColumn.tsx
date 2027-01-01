@@ -1,4 +1,7 @@
+"use client";
+
 import Link from "next/link";
+import { useLandingPlansContext } from "@/features/landing/context/LandingPlansContext";
 
 export type FooterLink = {
   name: string;
@@ -12,13 +15,18 @@ type LinkColumnProps = {
 };
 
 export default function LinkColumn({ title, ariaLabel, links }: LinkColumnProps) {
+  const { showPlansLink } = useLandingPlansContext();
+  const visibleLinks = showPlansLink
+    ? links
+    : links.filter((link) => link.href !== "#plans");
+
   return (
     <nav aria-label={ariaLabel}>
       <h2 className="mb-4 text-sm font-semibold tracking-tight text-primary">
         {title}
       </h2>
       <ul className="space-y-2.5">
-        {links.map((link) => (
+        {visibleLinks.map((link) => (
           <li key={link.href}>
             <Link
               href={link.href}

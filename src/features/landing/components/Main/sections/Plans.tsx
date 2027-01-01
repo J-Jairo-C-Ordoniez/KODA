@@ -5,7 +5,7 @@ import { useGSAP } from "@gsap/react";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import gsap from "gsap";
 
-import useLandingPlans from "@/features/landing/hooks/useLandingPlans";
+import { useLandingPlansContext } from "@/features/landing/context/LandingPlansContext";
 import Loader from "@/shared/components/Loader";
 import Error from "@/shared/components/Error";
 import PlanCard from "@/features/landing/components/Main/ui/PlanCard";
@@ -16,10 +16,11 @@ if (typeof window !== "undefined") {
 
 export default function Plans() {
   const sectionRef = useRef<HTMLElement>(null);
-  const { plans, isLoading, error } = useLandingPlans();
+  const { plans, isLoading, error, hasConfirmedNoPlans } = useLandingPlansContext();
 
   useGSAP(
     () => {
+      if (!sectionRef.current) return;
       if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
 
       const select = gsap.utils.selector(sectionRef);
@@ -57,8 +58,12 @@ export default function Plans() {
 
       return () => timeline.kill();
     },
-    { scope: sectionRef, dependencies: [isLoading, plans.length] }
+    { scope: sectionRef, dependencies: [isLoading, error, plans.length, hasConfirmedNoPlans] }
   );
+
+  if (hasConfirmedNoPlans) {
+    return null;
+  }
 
   return (
     <section
@@ -85,18 +90,19 @@ export default function Plans() {
         </header>
 
         {isLoading && (
-          <div className="mt-14">
+          <div className="mt-14" role="status" aria-live="polite">
             <Loader />
+            <span className="sr-only">Cargando planes...</span>
           </div>
         )}
 
-        {error && (
-          <div className="mt-14">
+        {!isLoading && error && (
+          <div className="mt-14" role="alert">
             <Error message={error} />
           </div>
         )}
 
-        {!isLoading && !error && (
+        {!isLoading && !error && plans.length > 0 && (
           <ul
             className="mt-14 grid grid-cols-1 items-stretch justify-center gap-6 sm:mt-16 md:grid-cols-2 lg:mx-auto lg:max-w-4xl lg:gap-8"
             aria-label="Planes disponibles en KODA"

@@ -10,6 +10,7 @@ import {
   consumeRateLimit,
   resetRateLimit,
 } from "@/backend/utils/rateLimiter";
+import { isValidDashboardRole } from "@/lib/dashboardRoutes";
 
 const LOGIN_RATE_LIMIT = {
   maxAttempts: 5,
@@ -112,6 +113,16 @@ export const authOptions: AuthOptions = {
       }
 
       if (!token.id || token.revoked) {
+        return token;
+      }
+
+      if (!isValidDashboardRole(token.role as string | undefined)) {
+        token.id = "";
+        token.tenantId = null;
+        token.role = "";
+        token.tenantSlug = null;
+        token.revoked = true;
+        token.suspended = false;
         return token;
       }
 

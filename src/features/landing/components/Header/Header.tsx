@@ -5,6 +5,7 @@ import Link from "next/link";
 import { ListIcon, UserCircleIcon, XIcon } from "@phosphor-icons/react";
 
 import Nav from "@/features/landing/components/Header/ui/Menu";
+import { useLandingPlansContext } from "@/features/landing/context/LandingPlansContext";
 import { lockBodyScroll } from "@/shared/utils/bodyScrollLock";
 
 const navLinks = [
@@ -18,6 +19,10 @@ export default function Header() {
   const triggerRef = useRef<HTMLDivElement>(null);
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isVisible, setIsVisible] = useState(false);
+  const { showPlansLink } = useLandingPlansContext();
+  const visibleNavLinks = showPlansLink
+    ? navLinks
+    : navLinks.filter((link) => link.href !== "#plans");
 
   useEffect(() => {
     const updateVisibility = () => {
@@ -82,7 +87,7 @@ export default function Header() {
           </div>
 
           <nav className="hidden items-center justify-center gap-1 lg:flex" aria-label="Navegación principal">
-            {navLinks.map((link) => (
+            {visibleNavLinks.map((link) => (
               <Link
                 key={link.href}
                 href={link.href}
@@ -127,7 +132,7 @@ export default function Header() {
         aria-label="Menú de navegación"
         className={`fixed inset-0 z-1500 lg:hidden ${isMenuOpen ? "pointer-events-auto" : "pointer-events-none"}`}
       >
-        <Nav navLinks={navLinks} setIsMenuOpen={setIsMenuOpen} isOpen={isMenuOpen} />
+        <Nav navLinks={visibleNavLinks} setIsMenuOpen={setIsMenuOpen} isOpen={isMenuOpen} />
       </div>
     </>
   );

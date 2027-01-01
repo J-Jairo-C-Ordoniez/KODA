@@ -1,3 +1,18 @@
+export const VALID_DASHBOARD_ROLES = [
+  "superAdmin",
+  "admin",
+  "employee",
+] as const;
+
+export type DashboardRole = (typeof VALID_DASHBOARD_ROLES)[number];
+
+export function isValidDashboardRole(role?: string | null): role is DashboardRole {
+  return (
+    typeof role === "string" &&
+    VALID_DASHBOARD_ROLES.includes(role as DashboardRole)
+  );
+}
+
 /**
  * Devuelve la ruta inicial del panel según el rol del usuario.
  * Si el rol no corresponde a ningún panel válido, retorna "/auth/login"

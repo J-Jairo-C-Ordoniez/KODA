@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getToken } from "next-auth/jwt";
-import { getDashboardHomeByRole } from "@/lib/dashboardRoutes";
+import { getDashboardHomeByRole, isValidDashboardRole } from "@/lib/dashboardRoutes";
 
 const TENANT_API_REGEX = /^\/api\/([^/]+)\/(sales|customers|employees|settings|catalog|variants|summary|profile|subscription)/;
 const ADMIN_API_REGEX = /^\/api\/(tenants|subscriptions|plans)(\/|$)/;
@@ -57,8 +57,58 @@ function createSanitizedRequestHeaders(
   return requestHeaders;
 }
 
+function clearNextAuthSessionCookies(req: NextRequest, res: NextResponse): NextResponse {
+  const cookiesToClear = new Set([
+    "next-auth.session-token",
+    "__Secure-next-auth.session-token",
+  ]);
+
+  for (const cookie of req.cookies.getAll()) {
+    if (
+      cookie.name.startsWith("next-auth.session-token") ||
+      cookie.name.startsWith("__Secure-next-auth.session-token")
+    ) {
+      cookiesToClear.add(cookie.name);
+    }
+  }
+
+  for (const name of cookiesToClear) {
+    res.cookies.set(name, "", {
+      httpOnly: true,
+      sameSite: "lax",
+      path: "/",
+      secure: name.startsWith("__Secure-"),
+      maxAge: 0,
+      expires: new Date(0),
+    });
+  }
+
+  return res;
+}
+
 export async function proxy(req: NextRequest) {
   const { pathname } = req.nextUrl;
+
+  if (pathname === "/") {
+    const token = await getToken({ req, secret: process.env.NEXTAUTH_SECRET });
+    const hasInvalidSession =
+      Boolean(token) &&
+      (Boolean(token?.revoked) ||
+        !token?.id ||
+        !isValidDashboardRole(token?.role as string | undefined));
+
+    const requestHeaders = createSanitizedRequestHeaders(req);
+    const res = NextResponse.next({
+      request: { headers: requestHeaders },
+    });
+
+    if (hasInvalidSession) {
+      clearNextAuthSessionCookies(req, res);
+      res.headers.set("Cache-Control", "no-store");
+    }
+
+    return applySecurityHeaders(res);
+  }
 
   const tenantMatch = TENANT_API_REGEX.exec(pathname);
   if (tenantMatch) {
@@ -127,6 +177,13 @@ export async function proxy(req: NextRequest) {
     }
 
     const role = token.role as string | undefined;
+
+    if (!isValidDashboardRole(role)) {
+      const homeRedirect = NextResponse.redirect(new URL("/", req.url));
+      clearNextAuthSessionCookies(req, homeRedirect);
+      return applySecurityHeaders(homeRedirect);
+    }
+
     const roleHome = getDashboardHomeByRole(role);
 
     if (pathname === "/dashboard") {
@@ -155,6 +212,7 @@ export async function proxy(req: NextRequest) {
 
 export const config = {
   matcher: [
+    "/",
     "/dashboard/:path*",
     "/api/:tenantId/sales/:path*",
     "/api/:tenantId/customers/:path*",

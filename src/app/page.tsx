@@ -2,7 +2,10 @@ import LandingPage from "@/features/landing/components/LandingPage";
 import { getServerSession } from "next-auth/next";
 import { redirect } from "next/navigation";
 import { authOptions } from "@/lib/auth";
-import { getDashboardHomeByRole } from "@/lib/dashboardRoutes";
+import {
+  getDashboardHomeByRole,
+  isValidDashboardRole,
+} from "@/lib/dashboardRoutes";
 
 export const metadata = {
   title: "KODA — Gestión para tiendas de ropa",
@@ -11,15 +14,15 @@ export const metadata = {
 
 export default async function Home() {
   const session = await getServerSession(authOptions);
+  let clearInvalidSession = false;
 
-  if (session?.user?.role) {
-    const dashboardHome = getDashboardHomeByRole(session.user.role);
-    if (dashboardHome !== "/auth/login") {
-      redirect(dashboardHome);
+  if (session) {
+    const role = session.user?.role;
+    if (isValidDashboardRole(role)) {
+      redirect(getDashboardHomeByRole(role));
     }
+    clearInvalidSession = true;
   }
 
-  return (
-    <LandingPage />
-  );
+  return <LandingPage clearInvalidSession={clearInvalidSession} />;
 }

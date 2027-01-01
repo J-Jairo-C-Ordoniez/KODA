@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getToken } from "next-auth/jwt";
+import { authSecret } from "@/lib/authSecret";
 import { getDashboardHomeByRole, isValidDashboardRole } from "@/lib/dashboardRoutes";
 
 const TENANT_API_REGEX = /^\/api\/([^/]+)\/(sales|customers|employees|settings|catalog|variants|summary|profile|subscription)/;
@@ -90,7 +91,7 @@ export async function proxy(req: NextRequest) {
   const { pathname } = req.nextUrl;
 
   if (pathname === "/") {
-    const token = await getToken({ req, secret: process.env.NEXTAUTH_SECRET });
+    const token = await getToken({ req, secret: authSecret });
     const hasInvalidSession =
       Boolean(token) &&
       (Boolean(token?.revoked) ||
@@ -112,7 +113,7 @@ export async function proxy(req: NextRequest) {
 
   const tenantMatch = TENANT_API_REGEX.exec(pathname);
   if (tenantMatch) {
-    const token = await getToken({ req, secret: process.env.NEXTAUTH_SECRET });
+    const token = await getToken({ req, secret: authSecret });
     if (token?.suspended) {
       const res = NextResponse.json(
         {
@@ -149,7 +150,7 @@ export async function proxy(req: NextRequest) {
   }
 
   if (ADMIN_API_REGEX.test(pathname) && req.method !== "GET") {
-    const token = await getToken({ req, secret: process.env.NEXTAUTH_SECRET });
+    const token = await getToken({ req, secret: authSecret });
     if (!token || token.revoked || !token.id) return unauthorized();
     if (token.role !== "superAdmin") return forbidden();
 
@@ -166,21 +167,23 @@ export async function proxy(req: NextRequest) {
   }
 
   if (pathname.startsWith("/dashboard")) {
-    const token = await getToken({ req, secret: process.env.NEXTAUTH_SECRET });
-    if (token?.suspended) {
-      return NextResponse.redirect(new URL("/suspended", req.url));
-    }
-    if (!token || token.revoked || !token.id) {
+    const token = await getToken({ req, secret: authSecret });
+    if (!token) {
       const loginUrl = new URL("/auth/login", req.url);
       loginUrl.searchParams.set("callbackUrl", pathname);
       return NextResponse.redirect(loginUrl);
     }
 
+    if (token.suspended) {
+      return NextResponse.redirect(new URL("/suspended", req.url));
+    }
+
     const role = token.role as string | undefined;
 
-    if (!isValidDashboardRole(role)) {
+    if (token.revoked || !token.id || !isValidDashboardRole(role)) {
       const homeRedirect = NextResponse.redirect(new URL("/", req.url));
       clearNextAuthSessionCookies(req, homeRedirect);
+      homeRedirect.headers.set("Cache-Control", "no-store");
       return applySecurityHeaders(homeRedirect);
     }
 

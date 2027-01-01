@@ -10,6 +10,7 @@ import {
   consumeRateLimit,
   resetRateLimit,
 } from "@/backend/utils/rateLimiter";
+import { authSecret } from "@/lib/authSecret";
 import { isValidDashboardRole } from "@/lib/dashboardRoutes";
 
 const LOGIN_RATE_LIMIT = {
@@ -171,7 +172,5 @@ export const authOptions: AuthOptions = {
       return session;
     },
   },
-  secret:
-    process.env.NEXTAUTH_SECRET ??
-    (process.env.NODE_ENV === "production" ? undefined : "koda-dev-only-secret"),
+  secret: authSecret,
 };

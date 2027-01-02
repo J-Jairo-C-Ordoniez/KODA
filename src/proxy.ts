@@ -171,11 +171,11 @@ export async function proxy(req: NextRequest) {
     if (!token) {
       const loginUrl = new URL("/auth/login", req.url);
       loginUrl.searchParams.set("callbackUrl", pathname);
-      return NextResponse.redirect(loginUrl);
+      return applySecurityHeaders(NextResponse.redirect(loginUrl));
     }
 
     if (token.suspended) {
-      return NextResponse.redirect(new URL("/suspended", req.url));
+      return applySecurityHeaders(NextResponse.redirect(new URL("/suspended", req.url)));
     }
 
     const role = token.role as string | undefined;
@@ -190,19 +190,19 @@ export async function proxy(req: NextRequest) {
     const roleHome = getDashboardHomeByRole(role);
 
     if (pathname === "/dashboard") {
-      return NextResponse.redirect(new URL(roleHome, req.url));
+      return applySecurityHeaders(NextResponse.redirect(new URL(roleHome, req.url)));
     }
 
     if (pathname.startsWith("/dashboard/admin") && role !== "superAdmin") {
-      return NextResponse.redirect(new URL(roleHome, req.url));
+      return applySecurityHeaders(NextResponse.redirect(new URL(roleHome, req.url)));
     }
 
     if (pathname.startsWith("/dashboard/business") && role !== "admin") {
-      return NextResponse.redirect(new URL(roleHome, req.url));
+      return applySecurityHeaders(NextResponse.redirect(new URL(roleHome, req.url)));
     }
 
     if (pathname.startsWith("/dashboard/employee") && role !== "employee") {
-      return NextResponse.redirect(new URL(roleHome, req.url));
+      return applySecurityHeaders(NextResponse.redirect(new URL(roleHome, req.url)));
     }
   }
 

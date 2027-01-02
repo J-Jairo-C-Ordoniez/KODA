@@ -13,8 +13,15 @@ export const metadata = {
 };
 
 export default async function Home() {
-  const session = await getServerSession(authOptions);
+  let session = null;
   let clearInvalidSession = false;
+
+  try {
+    session = await getServerSession(authOptions);
+  } catch (error) {
+    console.error("[HOME_SESSION_ERROR]", error);
+    clearInvalidSession = true;
+  }
 
   if (session) {
     const role = session.user?.role;

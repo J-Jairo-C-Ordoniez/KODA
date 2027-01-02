@@ -59,7 +59,7 @@ export default function OnboardingMigrationFrame() {
   return (
     <article
       ref={frameRef}
-      className="mx-auto flex min-h-svh w-full max-w-[84rem] flex-col justify-center px-4 py-16 sm:px-8 sm:py-24 lg:px-10"
+      className="mx-auto flex min-h-svh w-full max-w-336 flex-col justify-center px-4 py-16 sm:px-8 sm:py-24 lg:px-10"
       aria-labelledby="onboarding-migration-heading"
     >
       <header className="max-w-3xl">
@@ -84,7 +84,7 @@ export default function OnboardingMigrationFrame() {
                 alt={card.image.alt}
                 fill
                 sizes="(max-width: 767px) 100vw, 33vw"
-                className="object-cover object-center transition-transform duration-500 hover:scale-[1.03]"
+                className="object-cover object-center transition-transform duration-500 hover:scale-103"
               />
             </figure>
 

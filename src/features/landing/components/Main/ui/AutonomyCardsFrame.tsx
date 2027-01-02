@@ -81,24 +81,24 @@ export default function AutonomyCardsFrame() {
       <ul
         ref={trackRef}
         onScroll={updateScrollState}
-        className="flex snap-x snap-proximity gap-8 overflow-x-auto px-6 pb-4 [scrollbar-width:none] sm:gap-10 sm:px-8 lg:gap-12 lg:pl-[35vw] lg:pr-16 [&::-webkit-scrollbar]:hidden"
+        className="flex snap-x snap-proximity gap-8 overflow-x-auto px-6 pb-4 scrollbar-none sm:gap-10 sm:px-8 lg:gap-12 lg:pl-[35vw] lg:pr-16 [&::-webkit-scrollbar]:hidden"
       >
         {autonomyCards.map((card, index) => (
           <li
             key={card.id}
             className={`autonomy-card-item flex shrink-0 snap-start flex-col ${
               index === 0
-                ? "w-[84vw] sm:w-[34rem] md:w-[40rem]"
-                : "w-[80vw] sm:w-[26rem] md:w-[29rem]"
+                ? "w-[84vw] sm:w-136 md:w-160"
+                : "w-[80vw] sm:w-104 md:w-116"
             }`}
           >
-            <figure className="relative h-[22rem] w-full overflow-hidden rounded-3xl bg-primary/5 shadow-[0_14px_38px_rgba(9,9,11,0.08)] sm:h-[26rem] md:h-[29rem] md:rounded-4xl">
+            <figure className="relative h-88 w-full overflow-hidden rounded-3xl bg-primary/5 shadow-[0_14px_38px_rgba(9,9,11,0.08)] sm:h-104 md:h-116 md:rounded-4xl">
               <Image
                 src={card.image.src}
                 alt={card.image.alt}
                 fill
                 sizes={index === 0 ? "(max-width: 767px) 84vw, 640px" : "(max-width: 767px) 80vw, 464px"}
-                className="object-cover object-center transition-transform duration-500 hover:scale-[1.03]"
+                className="object-cover object-center transition-transform duration-500 hover:scale-103"
               />
             </figure>
 

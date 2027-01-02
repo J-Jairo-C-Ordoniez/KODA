@@ -4,7 +4,7 @@ import { Metadata } from "next";
 import "../styles/globals.css";
 
 export const metadata: Metadata = {
-  metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL || 'https://koda.app'),
+  metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL || 'https://kodaebon.vercel.app/'),
   title: {
     default: "KODA",
     template: "%s | KODA"

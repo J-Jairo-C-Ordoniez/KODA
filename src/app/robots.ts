@@ -1,7 +1,7 @@
 import { MetadataRoute } from 'next';
 
 export default function robots(): MetadataRoute.Robots {
-  const baseUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://koda.app';
+  const baseUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://kodaebon.vercel.app/';
 
   return {
     rules: {

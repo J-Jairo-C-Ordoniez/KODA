@@ -9,7 +9,7 @@ export default function PlanCard({ plan, isPopular }: { plan: Plan; isPopular?: 
     <article
       className={`flex h-full w-full flex-col rounded-3xl p-8 transition-colors duration-300 sm:p-10 md:rounded-4xl ${
         isPopular
-          ? "border-2 border-[#4c83df]/45 bg-background shadow-[0_18px_50px_rgba(9,9,11,0.08)]"
+          ? "border-2 border-editorial-blue/45 bg-background shadow-[0_18px_50px_rgba(9,9,11,0.08)]"
           : "border border-primary/10 bg-primary/5 hover:border-primary/20"
       }`}
     >
@@ -19,7 +19,7 @@ export default function PlanCard({ plan, isPopular }: { plan: Plan; isPopular?: 
             {plan.name}
           </h3>
           {isPopular && (
-            <span className="rounded-full bg-[#4c83df]/12 px-3 py-1 text-xs font-semibold text-[#4c83df]">
+            <span className="rounded-full bg-editorial-blue/12 px-3 py-1 text-xs font-semibold text-editorial-blue">
               Popular
             </span>
           )}
@@ -45,7 +45,7 @@ export default function PlanCard({ plan, isPopular }: { plan: Plan; isPopular?: 
             className="flex items-start gap-3 text-base font-normal leading-snug text-foreground/80"
           >
             <CheckIcon
-              className="mt-1 size-4 shrink-0 text-[#4c83df]"
+              className="mt-1 size-4 shrink-0 text-editorial-blue"
               weight="bold"
               aria-hidden="true"
             />

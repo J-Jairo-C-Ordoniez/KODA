@@ -71,13 +71,13 @@ export default function OnboardingMethodFrame() {
       className="mx-auto flex min-h-svh w-full max-w-7xl flex-col items-center justify-center overflow-hidden px-6 py-16 sm:px-8 lg:px-12"
       aria-labelledby="onboarding-method-heading"
     >
-      <div className="relative flex min-h-[11rem] w-full max-w-5xl items-center justify-center sm:min-h-[10rem]">
+      <div className="relative flex min-h-44 w-full max-w-5xl items-center justify-center sm:min-h-40">
         <p
           id="onboarding-method-heading"
           className="onboarding-method-phase-1 mx-auto max-w-3xl text-center text-lg font-normal leading-relaxed text-foreground/75 sm:text-xl md:text-2xl"
         >
           {onboardingMethod.intro.prefix}
-          <strong className="font-semibold text-[#4c83df]">
+          <strong className="font-semibold text-editorial-blue">
             {onboardingMethod.intro.highlight}
           </strong>
           {onboardingMethod.intro.suffix}
@@ -85,7 +85,7 @@ export default function OnboardingMethodFrame() {
 
         <p className="onboarding-method-phase-2 absolute inset-x-0 mx-auto max-w-2xl text-center text-xl font-medium leading-snug tracking-tight text-foreground sm:text-2xl md:text-3xl">
           {onboardingMethod.highlights.leadPrefix}
-          <span className="text-[#4c83df]">
+          <span className="text-editorial-blue">
             {onboardingMethod.highlights.leadHighlight}
           </span>{" "}
           {onboardingMethod.highlights.leadSuffix}
@@ -93,8 +93,8 @@ export default function OnboardingMethodFrame() {
       </div>
 
       <figure className="onboarding-method-visual mt-8 w-full max-w-4xl sm:mt-10">
-        <div className="mx-auto w-[92%] overflow-hidden rounded-t-2xl border-[8px] border-b-0 border-zinc-900 bg-zinc-900 shadow-[0_24px_64px_rgba(9,9,11,0.14)] sm:rounded-t-3xl sm:border-[12px] sm:border-b-0">
-          <div className="relative aspect-[16/10] w-full overflow-hidden rounded-t-lg bg-background">
+        <div className="mx-auto w-[92%] overflow-hidden rounded-t-2xl border-8 border-b-0 border-zinc-900 bg-zinc-900 shadow-[0_24px_64px_rgba(9,9,11,0.14)] sm:rounded-t-3xl sm:border-12 sm:border-b-0">
+          <div className="relative aspect-16/10 w-full overflow-hidden rounded-t-lg bg-background">
             <Image
               src={onboardingMethod.image.src}
               alt={onboardingMethod.image.alt}
@@ -104,7 +104,7 @@ export default function OnboardingMethodFrame() {
             />
           </div>
         </div>
-        <div className="mx-auto h-3 w-full rounded-b-xl bg-gradient-to-b from-zinc-300 to-zinc-400 shadow-md sm:h-4" />
+        <div className="mx-auto h-3 w-full rounded-b-xl bg-linear-to-b from-zinc-300 to-zinc-400 shadow-md sm:h-4" />
       </figure>
     </article>
   );

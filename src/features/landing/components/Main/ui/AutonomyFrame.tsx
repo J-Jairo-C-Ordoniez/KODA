@@ -9,13 +9,13 @@ export default function AutonomyFrame() {
         id="autonomy-heading"
         className="autonomy-intro-copy w-full max-w-2xl text-left text-xl font-medium leading-snug tracking-tight sm:text-2xl md:text-3xl"
       >
-        <span className="text-[#4c83df]">{autonomyIntro.highlight}</span>{" "}
+        <span className="text-editorial-blue">{autonomyIntro.highlight}</span>{" "}
         <span id="autonomy-description" className="text-foreground">
           {autonomyIntro.description}
         </span>
       </h2>
 
-      <figure className="autonomy-intro-visual relative mt-8 aspect-[16/10] w-full max-w-4xl overflow-hidden rounded-3xl bg-primary/5 shadow-[0_18px_50px_rgba(9,9,11,0.08)] sm:mt-10 md:rounded-4xl">
+      <figure className="autonomy-intro-visual relative mt-8 aspect-16/10 w-full max-w-4xl overflow-hidden rounded-3xl bg-primary/5 shadow-[0_18px_50px_rgba(9,9,11,0.08)] sm:mt-10 md:rounded-4xl">
         <Image
           src={autonomyIntro.image.src}
           alt={autonomyIntro.image.alt}

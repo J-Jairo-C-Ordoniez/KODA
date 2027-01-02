@@ -25,7 +25,7 @@ export default function ClarityScreens() {
               </p>
             </header>
 
-            <figure className="clarity-screen-visual relative aspect-[4/3] w-full overflow-hidden rounded-3xl bg-primary/5 shadow-[0_18px_50px_rgba(9,9,11,0.1)] md:rounded-4xl">
+            <figure className="clarity-screen-visual relative aspect-4/3 w-full overflow-hidden rounded-3xl bg-primary/5 shadow-[0_18px_50px_rgba(9,9,11,0.1)] md:rounded-4xl">
               <Image
                 src={screen.image.src}
                 alt={screen.image.alt}
